@@ -1,136 +1,134 @@
-import { useState, useMemo } from 'react'
-import { Package, Filter, AlertCircle, DollarSign } from 'lucide-react'
-import { toast } from '@/shared/components/ui/use-toast'
-import { formatCurrency } from '@/utils/currency'
-import { repuestosData } from '../services/repuestosApi'
-import type { RepuestoItem, NewRepuestoForm, KpiItem, StatusBadge } from '../types/repuestos.types'
+import { useState, useEffect, useCallback } from 'react';
+import { Package, Filter, AlertCircle, DollarSign } from 'lucide-react';
+import { toast } from '@/shared/components/ui/use-toast';
+import { formatCurrency } from '@/utils/currency';
+import { repuestosService } from '@/services/repuestosService';
+import type { RepuestoItem } from '@/services/repuestosService';
+
+export interface KpiItem {
+  label: string;
+  value: string | number;
+  icon: React.ElementType;
+  color: string;
+}
+
+export interface StatusBadge {
+  variant: 'success' | 'warning' | 'destructive' | 'info';
+  label: string;
+}
 
 export function useRepuestos() {
-  const [searchTerm, setSearchTerm] = useState('')
-  const [activeCategory, setActiveCategory] = useState('all')
-  const [activeStatus, setActiveStatus] = useState('all')
-  const [loading, setLoading] = useState(false)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [newRepuesto, setNewRepuesto] = useState<NewRepuestoForm>({
-    name: '',
-    sku: '',
-    category: '',
-    quantity: 0,
-    price: 0,
-    description: '',
-    compatibleWith: [],
-  })
-  const [compatibilityInput, setCompatibilityInput] = useState('')
+  const [searchTerm, setSearchTerm] = useState('');
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [activeStatus, setActiveStatus] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<RepuestoItem[]>([]);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const filteredItems = useMemo(() => {
-    return repuestosData.filter((item) => {
-      const matchesSearch =
-        item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.sku.toLowerCase().includes(searchTerm.toLowerCase())
-      const matchesCategory =
-        activeCategory === 'all' || item.category.toLowerCase() === activeCategory
-      const matchesStatus =
-        activeStatus === 'all' ||
-        (activeStatus === 'good' && item.status === 'Good') ||
-        (activeStatus === 'low' && item.status === 'Low') ||
-        (activeStatus === 'out' && item.status === 'Out')
-      return matchesSearch && matchesCategory && matchesStatus
-    })
-  }, [searchTerm, activeCategory, activeStatus])
+  const fetchItems = useCallback(async () => {
+    try {
+      setLoading(true);
+      const [data, cats] = await Promise.all([
+        repuestosService.list({ limit: 200 }),
+        repuestosService.getCategories().catch(() => []),
+      ]);
+      // Filter to only repuestos (tipo_producto = 'repuesto')
+      const repuestos = data.filter((item: any) => (item.tipo_producto || 'repuesto') === 'repuesto');
+      setItems(repuestos);
+      setCategories(Array.isArray(cats) ? cats : []);
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  const totalItems = repuestosData.length
-  const totalCategories = new Set(repuestosData.map((i) => i.category)).size
-  const lowStockItems = repuestosData.filter((i) => i.quantity < 5 && i.quantity > 0).length
-  const totalValue = repuestosData.reduce((sum, i) => sum + i.price * i.quantity, 0)
+  useEffect(() => { fetchItems(); }, [fetchItems]);
+
+  const filteredItems = items.filter(item => {
+    const matchSearch = !searchTerm ||
+      item.nombre.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.codigo.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchCategory = activeCategory === 'all' || item.categoria_dispositivo === activeCategory || item.categoria === activeCategory;
+    const matchStatus = activeStatus === 'all' || item.estado === activeStatus;
+    return matchSearch && matchCategory && matchStatus;
+  });
+
+  const totalItems = items.length;
+  const totalCategories = new Set(items.map(i => i.categoria_dispositivo || i.categoria)).size;
+  const lowStockItems = items.filter(i => i.stock_actual > 0 && i.stock_actual <= i.stock_minimo).length;
+  const totalValue = items.reduce((sum, i) => sum + i.precio_venta * i.stock_actual, 0);
 
   const kpiData: KpiItem[] = [
-    {
-      label: 'Repuestos totales',
-      value: totalItems,
-      icon: Package,
-      trend: 'Sin datos',
-      trendUp: false,
-      color: 'text-blue-600',
-    },
-    {
-      label: 'Categorías',
-      value: totalCategories,
-      icon: Filter,
-      trend: 'Sin datos',
-      trendUp: false,
-      color: 'text-indigo-600',
-    },
-    {
-      label: 'Stock bajo',
-      value: lowStockItems,
-      icon: AlertCircle,
-      trend: 'Sin datos',
-      trendUp: false,
-      color: 'text-amber-600',
-    },
-    {
-      label: 'Valor total',
-      value: formatCurrency(totalValue),
-      icon: DollarSign,
-      trend: 'Sin datos',
-      trendUp: false,
-      color: 'text-emerald-600',
-    },
-  ]
+    { label: 'Repuestos', value: loading ? '—' : totalItems, icon: Package, color: 'text-blue-600 dark:text-blue-400' },
+    { label: 'Categorías', value: loading ? '—' : totalCategories, icon: Filter, color: 'text-indigo-600 dark:text-indigo-400' },
+    { label: 'Stock bajo', value: loading ? '—' : lowStockItems, icon: AlertCircle, color: 'text-amber-600 dark:text-amber-400' },
+    { label: 'Valor total', value: loading ? '—' : formatCurrency(totalValue), icon: DollarSign, color: 'text-emerald-600 dark:text-emerald-400' },
+  ];
 
-  const getStatusBadge = (status: string, quantity: number): StatusBadge => {
-    if (quantity === 0) return { variant: 'destructive', label: 'Agotado' }
-    if (quantity < 5) return { variant: 'warning', label: 'Bajo stock' }
-    return { variant: 'success', label: 'En stock' }
-  }
+  const getStatusBadge = (item: RepuestoItem): StatusBadge => {
+    if (item.stock_actual === 0) return { variant: 'destructive', label: 'Agotado' };
+    if (item.stock_actual <= item.stock_minimo) return { variant: 'warning', label: 'Bajo stock' };
+    return { variant: 'success', label: 'En stock' };
+  };
 
-  const handleNewRepuestoChange = (field: string, value: string | number) => {
-    setNewRepuesto((prev) => ({ ...prev, [field]: value }))
-  }
-
-  const addCompatibility = (device: string) => {
-    const newDevice = device || compatibilityInput
-    if (newDevice && !newRepuesto.compatibleWith.includes(newDevice)) {
-      setNewRepuesto((prev) => ({
-        ...prev,
-        compatibleWith: [...prev.compatibleWith, newDevice],
-      }))
-      setCompatibilityInput('')
+  const handleSaveRepuesto = async (data: {
+    nombre: string;
+    codigo: string;
+    categoria: string;
+    marca?: string;
+    modelo?: string;
+    descripcion?: string;
+    stock_actual: number;
+    stock_minimo: number;
+    costo_unitario: number;
+    precio_venta: number;
+    ubicacion_almacen?: string;
+    notas?: string;
+    compatibleWith?: string[];
+  }) => {
+    try {
+      await repuestosService.create({
+        codigo: data.codigo,
+        nombre: data.nombre,
+        categoria: data.categoria,
+        tipo_producto: 'repuesto',
+        marca: data.marca,
+        modelo: data.compatibleWith?.join(', ') || data.modelo,
+        descripcion: data.descripcion,
+        stock_actual: data.stock_actual,
+        stock_minimo: data.stock_minimo,
+        costo_unitario: data.costo_unitario,
+        precio_venta: data.precio_venta,
+        ubicacion_almacen: data.ubicacion_almacen,
+        notas: data.notas,
+      });
+      toast({ title: 'Repuesto agregado', description: `"${data.nombre}" se agregó al inventario.` });
+      setIsModalOpen(false);
+      fetchItems();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Error al guardar';
+      toast({ title: 'Error', description: Array.isArray(msg) ? msg.join(', ') : msg, variant: 'destructive' });
     }
-  }
+  };
 
-  const removeCompatibility = (device: string) => {
-    setNewRepuesto((prev) => ({
-      ...prev,
-      compatibleWith: prev.compatibleWith.filter((d) => d !== device),
-    }))
-  }
-
-  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      addCompatibility(compatibilityInput)
+  const handleDeleteRepuesto = async (id: string, name: string) => {
+    try {
+      await repuestosService.delete(id);
+      toast({ title: 'Repuesto eliminado', description: `"${name}" fue eliminado.` });
+      fetchItems();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Error al eliminar';
+      toast({ title: 'Error', description: Array.isArray(msg) ? msg.join(', ') : msg, variant: 'destructive' });
     }
-  }
-
-  const handleSaveRepuesto = () => {
-    if (!newRepuesto.name || !newRepuesto.sku || !newRepuesto.category) {
-      toast({ title: 'Error', description: 'Por favor completa los campos obligatorios: Nombre, SKU y Categoría.', variant: 'destructive' })
-      return
-    }
-    toast({ title: 'Éxito', description: 'Repuesto guardado correctamente.' })
-    setIsModalOpen(false)
-    setNewRepuesto({
-      name: '', sku: '', category: '', quantity: 0, price: 0, description: '', compatibleWith: [],
-    })
-    setCompatibilityInput('')
-  }
+  };
 
   const clearFilters = () => {
-    setActiveCategory('all')
-    setActiveStatus('all')
-    setSearchTerm('')
-  }
+    setActiveCategory('all');
+    setActiveStatus('all');
+    setSearchTerm('');
+  };
 
   return {
     searchTerm, setSearchTerm,
@@ -138,17 +136,14 @@ export function useRepuestos() {
     activeStatus, setActiveStatus,
     loading,
     isModalOpen, setIsModalOpen,
-    newRepuesto,
-    compatibilityInput, setCompatibilityInput,
     filteredItems,
     totalItems,
     kpiData,
+    categories,
     getStatusBadge,
-    handleNewRepuestoChange,
-    addCompatibility,
-    removeCompatibility,
-    handleKeyPress,
     handleSaveRepuesto,
+    handleDeleteRepuesto,
     clearFilters,
-  }
+    fetchItems,
+  };
 }

@@ -59,6 +59,7 @@ model Company {
   repairCosts         RepairCost[]
   bookings            Booking[]
   standaloneBudgets   StandaloneBudget[]
+  purchaseOrders      PurchaseOrder[]
 
   @@index([codigo_empresa])
   @@index([activo])
@@ -304,56 +305,126 @@ model RepairPart {
 }
 
 model StockItem {
-  id                  String          @id @default(uuid())
-  codigo              String
-  nombre              String
-  descripcion         String?
-  categoria           String
-  marca               String?
-  modelo              String?
-  imagen_url          String?
-  proveedor_nombre    String?
-  tipo_producto       String          @default("repuesto") // venta | repuesto | ambos
-  tipo_precio         String          @default("minorista") // mayorista | minorista
-  canales_venta       Json            @default("[]")
-  es_por_encargo      Boolean         @default(false)
-  codigo_barra        String?
-  stock_actual        Int             @default(0)
-  stock_minimo        Int             @default(0)
-  stock_maximo        Int?
-  costo_unitario      Decimal         @db.Decimal(10, 2)
-  precio_venta        Decimal         @db.Decimal(10, 2)
-  proveedor_id        String?
-  ubicacion_almacen   String?
-  estado              String          @default("activo")
-  empresa_id          String
-  fecha_ingreso       DateTime        @default(now())
-  fecha_actualizacion DateTime?
-  ultima_compra       DateTime?
-  notas               String?
-  partsUsed           RepairPart[]
-  saleItems           SaleItem[]
-  empresa             Company         @relation(fields: [empresa_id], references: [id])
-  proveedor           Supplier?       @relation(fields: [proveedor_id], references: [id])
-  movements           StockMovement[]
+  id                     String          @id @default(uuid())
+  codigo                 String
+  nombre                 String
+  descripcion            String?
+  categoria              String
+  tipo_producto          String          @default("repuesto")
+  categoria_dispositivo  String?
+  subcategoria_tecnica   String?
+  marca                  String?
+  modelo                 String?
+  imagen_url             String?
+  canal_venta            String[]        @default([])
+  por_encargo            Boolean         @default(false)
+  encargo_busqueda       String?
+  precio_mayorista       Decimal?        @db.Decimal(10, 2)
+  codigo_barras          String?
+  stock_actual           Int             @default(0)
+  stock_minimo           Int             @default(0)
+  stock_maximo           Int?
+  costo_unitario         Decimal         @db.Decimal(10, 2)
+  precio_venta           Decimal         @db.Decimal(10, 2)
+  proveedor_id           String?
+  ubicacion_almacen      String?
+  estado                 String          @default("activo")
+  empresa_id             String
+  fecha_ingreso          DateTime        @default(now())
+  fecha_actualizacion    DateTime?
+  ultima_compra          DateTime?
+  notas                  String?
+  partsUsed              RepairPart[]
+  saleItems              SaleItem[]
+  empresa                Company         @relation(fields: [empresa_id], references: [id])
+  proveedor              Supplier?       @relation(fields: [proveedor_id], references: [id])
+  movements              StockMovement[]
+  purchaseOrderItems     PurchaseOrderItem[]
 
   @@unique([codigo, empresa_id])
   @@index([empresa_id])
   @@index([categoria])
+  @@index([tipo_producto])
+  @@index([categoria_dispositivo])
   @@index([estado])
   @@index([stock_actual])
 }
 
 model Supplier {
-  id         String      @id @default(uuid())
-  nombre     String
-  contacto   String?
-  telefono   String?
-  email      String?
-  direccion  String?
-  created_at DateTime    @default(now())
-  updated_at DateTime    @updatedAt
-  stockItems StockItem[]
+  id              String      @id @default(uuid())
+  nombre          String
+  contacto        String?
+  dni             String?
+  telefono        String?
+  email           String?
+  direccion       String?
+  cuit            String?
+  ciudad          String?
+  provincia       String?
+  codigo_postal   String?
+  tipo_mercancia  String?
+  terminos_envio  String?
+  tiempo_entrega  String?
+  formas_pago     String?
+  notas           String?
+  activo          Boolean     @default(true)
+  created_at      DateTime    @default(now())
+  updated_at      DateTime    @updatedAt
+  stockItems      StockItem[]
+  purchaseOrders  PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id                   String                @id @default(uuid())
+  numero_orden         String
+  proveedor_id         String
+  empresa_id           String
+  fecha_emision        DateTime              @default(now())
+  fecha_entrega_estimada DateTime?
+  fecha_entrega_real   DateTime?
+  estado               String                @default("pendiente")
+  subtotal             Decimal               @db.Decimal(12, 2)
+  iva                  Decimal               @db.Decimal(12, 2)
+  total                Decimal               @db.Decimal(12, 2)
+  notas                String?
+  motivo_cancelacion   String?
+  created_at           DateTime              @default(now())
+  updated_at           DateTime              @updatedAt
+  proveedor            Supplier              @relation(fields: [proveedor_id], references: [id])
+  empresa              Company               @relation(fields: [empresa_id], references: [id])
+  items                PurchaseOrderItem[]
+  statusHistory        PurchaseOrderStatus[]
+
+  @@unique([numero_orden, empresa_id])
+  @@index([empresa_id])
+  @@index([proveedor_id])
+  @@index([estado])
+}
+
+model PurchaseOrderItem {
+  id                 String        @id @default(uuid())
+  orden_compra_id    String
+  stock_item_id      String?
+  nombre_producto    String
+  cantidad           Int
+  precio_unitario    Decimal       @db.Decimal(10, 2)
+  subtotal           Decimal       @db.Decimal(12, 2)
+  orden_compra       PurchaseOrder @relation(fields: [orden_compra_id], references: [id], onDelete: Cascade)
+  stockItem          StockItem?    @relation(fields: [stock_item_id], references: [id])
+
+  @@index([orden_compra_id])
+  @@index([stock_item_id])
+}
+
+model PurchaseOrderStatus {
+  id              String        @id @default(uuid())
+  orden_compra_id String
+  estado          String
+  fecha           DateTime      @default(now())
+  notas           String?
+  orden_compra    PurchaseOrder @relation(fields: [orden_compra_id], references: [id], onDelete: Cascade)
+
+  @@index([orden_compra_id])
 }
 
 model StockMovement {

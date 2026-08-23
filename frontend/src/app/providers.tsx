@@ -4,6 +4,7 @@ import { LoadingProvider } from "@/contexts/LoadingContext"
 import { ThemeProvider } from "@/contexts/ThemeContext"
 import { GlobalLoader } from "@/shared/components/GlobalLoader"
 import { Toaster } from "@/shared/components/ui/toaster"
+import { InactivityWarningModal } from "@/shared/components/ui/InactivityWarningModal"
 import { TutorialProvider } from "@/features/tutorial"
 import { GuidedTour, HelpTourButton } from "@/features/tutorial"
 import { TourProvider } from "@/features/tutorial"
@@ -24,6 +25,7 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
               <TourProvider>
                 <GlobalLoader />
                 <Toaster />
+                <InactivityWarningModal />
                 <GuidedTour />
                 <HelpTourButton />
                 <LayoutContent>{children}</LayoutContent>

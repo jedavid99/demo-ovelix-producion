@@ -5,16 +5,18 @@ import { Input } from '@/shared/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { formatCurrency } from '../constants';
 import type { OrderItem } from '../types';
+import type { OrderProduct } from '../../services/purchaseOrdersApi';
 
 interface OrderItemsTableProps {
   items: OrderItem[];
+  products: OrderProduct[];
   errors: Record<string, string>;
   onUpdateItem: (itemId: string, field: keyof OrderItem, value: string | number) => void;
   onRemoveItem: (itemId: string) => void;
   onAddItem: () => void;
 }
 
-export function OrderItemsTable({ items, errors, onUpdateItem, onRemoveItem, onAddItem }: OrderItemsTableProps) {
+export function OrderItemsTable({ items, products, errors, onUpdateItem, onRemoveItem, onAddItem }: OrderItemsTableProps) {
   return (
     <Card>
       <CardHeader><CardTitle>Productos</CardTitle></CardHeader>
@@ -39,7 +41,9 @@ export function OrderItemsTable({ items, errors, onUpdateItem, onRemoveItem, onA
                         <SelectValue placeholder="Seleccionar producto" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="placeholder">Producto</SelectItem>
+                        {products.map(p => (
+                          <SelectItem key={p.id} value={p.id}>{p.codigo} - {p.nombre}</SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     {errors[`item-${index}-product`] && <p className="text-sm text-destructive mt-1">{errors[`item-${index}-product`]}</p>}

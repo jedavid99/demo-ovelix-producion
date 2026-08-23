@@ -71,7 +71,7 @@ export const PAGE_PERMISSIONS = {
   stock: {
     title: 'Stock',
     icon: '📦',
-    permissions: [PERMISSIONS.STOCK_VIEW, PERMISSIONS.STOCK_CREATE, PERMISSIONS.STOCK_EDIT, PERMISSIONS.STOCK_DELETE, PERMISSIONS.STOCK_MOVEMENTS],
+    permissions: [PERMISSIONS.STOCK_VIEW, PERMISSIONS.STOCK_CREATE, PERMISSIONS.STOCK_EDIT, PERMISSIONS.STOCK_DELETE],
   },
   providers: {
     title: 'Proveedores',
@@ -159,7 +159,6 @@ export const ROUTE_PERMISSIONS: Record<string, Permission[]> = {
   '/stock/iphone': [PERMISSIONS.STOCK_VIEW],
   '/stock/iphone-add': [PERMISSIONS.STOCK_CREATE],
   '/stock/iphone-insurance': [PERMISSIONS.STOCK_VIEW],
-  '/stock/adjustments': [PERMISSIONS.STOCK_MOVEMENTS],
   '/reparaciones/list': [PERMISSIONS.REPAIRS_VIEW],
   '/reparaciones/add': [PERMISSIONS.REPAIRS_CREATE],
   '/reparaciones/add-simple': [PERMISSIONS.REPAIRS_CREATE],

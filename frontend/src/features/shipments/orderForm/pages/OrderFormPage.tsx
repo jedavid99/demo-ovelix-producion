@@ -11,7 +11,7 @@ import { OrderSummary } from '../components/OrderSummary';
 export default function OrderFormPage() {
   const {
     loading, saving, isEditing, errors, orderNumber, providerId, issueDate, deliveryDate, status, notes, items,
-    subtotal, total,
+    subtotal, total, providers, products, ivaRate,
     setOrderNumber, setProviderId, setIssueDate, setDeliveryDate, setStatus, setNotes,
     addItem, removeItem, updateItem, handleSubmit, navigate,
   } = useOrderForm();
@@ -26,12 +26,13 @@ export default function OrderFormPage() {
           <OrderDataCard
             orderNumber={orderNumber} providerId={providerId} issueDate={issueDate}
             deliveryDate={deliveryDate} status={status} notes={notes} errors={errors}
+            providers={providers}
             onOrderNumberChange={setOrderNumber} onProviderChange={setProviderId}
             onIssueDateChange={setIssueDate} onDeliveryDateChange={setDeliveryDate}
             onStatusChange={setStatus} onNotesChange={setNotes}
           />
-          <OrderItemsTable items={items} errors={errors} onUpdateItem={updateItem} onRemoveItem={removeItem} onAddItem={addItem} />
-          <OrderSummary subtotal={subtotal} total={total} />
+          <OrderItemsTable items={items} products={products} errors={errors} onUpdateItem={updateItem} onRemoveItem={removeItem} onAddItem={addItem} />
+          <OrderSummary subtotal={subtotal} total={total} ivaRate={ivaRate} />
           <div className="flex gap-4 justify-end">
             <Button type="button" variant="outline" onClick={() => navigate('/providers/orders')} disabled={saving}>Cancelar</Button>
             <Button type="submit" disabled={saving}>

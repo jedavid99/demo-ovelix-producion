@@ -20,6 +20,12 @@ export function ContactSection({ form, errors, onChange }: ContactSectionProps) 
         error={errors.contactName}
       />
       <FormInputField
+        id="contactDni" label="DNI"
+        value={form.contactDni}
+        onChange={v => onChange('contactDni', v)}
+        placeholder="12.345.678"
+      />
+      <FormInputField
         id="role" label="Cargo / Puesto"
         value={form.role}
         onChange={v => onChange('role', v)}
@@ -29,11 +35,11 @@ export function ContactSection({ form, errors, onChange }: ContactSectionProps) 
         id="phone" label="Teléfono directo" required
         value={form.phone}
         onChange={v => onChange('phone', v)}
-        placeholder="+34 600 000 000"
+        placeholder="+54 11 0000-0000"
         error={errors.phone}
       />
       <FormInputField
-        id="email" label="Correo electrónico" required spanFull
+        id="email" label="Correo electrónico" spanFull
         value={form.email}
         onChange={v => onChange('email', v)}
         placeholder="juan@proveedor.com"

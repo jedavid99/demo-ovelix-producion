@@ -1,191 +1,199 @@
-import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MoreVertical, Eye, Edit, Trash2, ShoppingCart, Tag } from 'lucide-react';
+import { MoreVertical, Eye, Edit, Trash2, Package } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
-import { toast } from '@/shared/components/ui/use-toast';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/shared/components/ui/dropdown-menu';
 import { Button } from '@/shared/components/ui/button';
 import { formatCurrency } from '@/utils/currency';
-import { StockImageCarousel, StockImageThumbnail } from './StockImageCarousel';
-import { StockPreviewModal } from './StockPreviewModal';
-import { CANALES_VENTA_LABELS, CANALES_VENTA_COLORS } from '@/types/stock.types';
-import type { StockItem, CanalVenta } from '@/types/stock.types';
-import { stockService } from '@/services/stockService';
+import type { StockItem } from '@/types/stock.types';
 
 interface StockTableProps {
   items: StockItem[];
   totalItems: number;
-  onRefresh: () => void;
+  onViewDetail: (item: StockItem) => void;
+  onEdit: (item: StockItem) => void;
+  onDelete: (item: StockItem) => void;
 }
 
-const rowVariants = {
-  hidden: { opacity: 0, y: 10 },
-  visible: (i: number) => ({ opacity: 1, y: 0, transition: { delay: i * 0.04, duration: 0.25, ease: 'easeOut' } }),
-  exit: { opacity: 0, scale: 0.95, transition: { duration: 0.15 } },
-};
-
 function stockStatus(item: StockItem) {
-  if (item.es_por_encargo) return { variant: 'info' as const, label: 'Por encargo' };
+  if (item.por_encargo) return { variant: 'info' as const, label: 'Por encargo' };
   if (item.stock_actual === 0) return { variant: 'destructive' as const, label: 'Agotado' };
   if (item.stock_actual <= item.stock_minimo) return { variant: 'warning' as const, label: 'Bajo stock' };
   return { variant: 'success' as const, label: 'En stock' };
 }
 
 const CATEGORIA_COLORS: Record<string, string> = {
-  pantallas: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
-  baterias: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300',
-  'puertos de carga': 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300',
-  placas: 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
-  camaras: 'bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300',
-  accesorios: 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300',
-  general: 'bg-muted text-muted-foreground',
+  pantallas: 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 ring-1 ring-blue-200 dark:ring-blue-800',
+  baterias: 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 ring-1 ring-amber-200 dark:ring-amber-800',
+  'puertos de carga': 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 ring-1 ring-indigo-200 dark:ring-indigo-800',
+  placas: 'bg-purple-50 dark:bg-purple-950/40 text-purple-600 dark:text-purple-400 ring-1 ring-purple-200 dark:ring-purple-800',
+  camaras: 'bg-pink-50 dark:bg-pink-950/40 text-pink-600 dark:text-pink-400 ring-1 ring-pink-200 dark:ring-pink-800',
+  accesorios: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-800',
+  general: 'bg-muted text-muted-foreground ring-1 ring-border',
 };
 
 function getCategoriaColor(cat: string) {
-  return CATEGORIA_COLORS[cat.toLowerCase()] || 'bg-muted text-muted-foreground';
+  return CATEGORIA_COLORS[cat.toLowerCase()] || 'bg-muted text-muted-foreground ring-1 ring-border';
 }
 
-export const StockTable = ({ items, totalItems, onRefresh }: StockTableProps) => {
-  const [carouselOpen, setCarouselOpen] = useState(false);
-  const [carouselImages, setCarouselImages] = useState<string[]>([]);
-  const [previewItem, setPreviewItem] = useState<StockItem | null>(null);
-
-  const openCarousel = (item: StockItem) => {
-    if (item.imagen_url) {
-      setCarouselImages([item.imagen_url]);
-      setCarouselOpen(true);
-    }
-  };
-
-  const handleDelete = async (item: StockItem) => {
-    if (!confirm(`¿Eliminar "${item.nombre}"?`)) return;
-    try {
-      await stockService.delete(item.id);
-      toast({ title: 'Eliminado', description: `"${item.nombre}" eliminado del inventario.` });
-      onRefresh();
-    } catch {
-      toast({ title: 'Error', description: 'No se pudo eliminar el producto.', variant: 'destructive' });
-    }
-  };
-
-  return (
-    <>
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
-        className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-card/80 backdrop-blur-sm">
-              <tr className="border-b border-border">
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Producto</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Tipo</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Categoría</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Cantidad</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Precio</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Canales</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Estado</th>
-                <th className="px-4 py-3 text-right text-xs font-semibold text-muted-foreground uppercase tracking-wider">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              <AnimatePresence mode="wait">
-                {items.map((item, idx) => {
-                  const status = stockStatus(item);
-                  const canales = Array.isArray(item.canales_venta) ? item.canales_venta : [];
-                  return (
-                    <motion.tr key={item.id} custom={idx} variants={rowVariants} initial="hidden" animate="visible" exit="exit"
-                      className="hover:bg-muted/30 transition-colors group">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <StockImageThumbnail item={item} onClick={() => openCarousel(item)} />
-                          <div>
-                            <p className="font-medium text-foreground">{item.nombre}</p>
-                            <p className="text-xs text-muted-foreground font-mono">{item.codigo}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant="outline" size="sm" className="capitalize">{item.tipo_producto}</Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${getCategoriaColor(item.categoria)}`}>
-                          {item.categoria}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-medium">
-                        <span className={item.stock_actual === 0 ? 'text-destructive' : item.stock_actual <= item.stock_minimo ? 'text-amber-600' : 'text-foreground'}>
-                          {item.es_por_encargo ? '🔄' : item.stock_actual}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="text-sm font-medium text-foreground">{formatCurrency(item.precio_venta)}</div>
-                        <div className="text-[10px] text-muted-foreground capitalize">{item.tipo_precio}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {canales.slice(0, 2).map(canal => (
-                            <span key={canal} className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${CANALES_VENTA_COLORS[canal as CanalVenta]}`}>
-                              {CANALES_VENTA_LABELS[canal as CanalVenta]}
-                            </span>
-                          ))}
-                          {canales.length > 2 && (
-                            <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-muted text-muted-foreground">
-                              +{canales.length - 2}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={status.variant} size="sm" className="font-medium">{status.label}</Badge>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon-sm"><MoreVertical size={16} /></Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-44">
-                            <DropdownMenuItem className="gap-2" onClick={() => setPreviewItem(item)}>
-                              <Eye size={14} /> Ver detalles
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="gap-2" onClick={() => toast({ title: 'Editar', description: 'Función disponible próximamente.' })}>
-                              <Edit size={14} /> Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="gap-2" onClick={() => toast({ title: 'Vender', description: 'Función disponible próximamente.' })}>
-                              <ShoppingCart size={14} /> Realizar venta
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="gap-2 text-destructive" onClick={() => handleDelete(item)}>
-                              <Trash2 size={14} /> Eliminar
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </td>
-                    </motion.tr>
-                  );
-                })}
-              </AnimatePresence>
-            </tbody>
-          </table>
-        </div>
-        <div className="flex items-center justify-between px-4 py-3 bg-muted/10 border-t border-border text-xs text-muted-foreground">
-          <span>Mostrando <strong className="text-foreground">{items.length}</strong> de <strong className="text-foreground">{totalItems}</strong> productos</span>
-        </div>
-      </motion.div>
-
-      <StockImageCarousel
-        images={carouselImages}
-        open={carouselOpen}
-        onClose={() => setCarouselOpen(false)}
-      />
-
-      <StockPreviewModal
-        item={previewItem}
-        open={!!previewItem}
-        onClose={() => setPreviewItem(null)}
-        onEdit={(item) => toast({ title: 'Editar', description: 'Función disponible próximamente.' })}
-        onDelete={handleDelete}
-        onSale={(item) => toast({ title: 'Vender', description: 'Función disponible próximamente.' })}
-      />
-    </>
-  );
+const rowVariants = {
+  hidden: { opacity: 0, x: -8 },
+  visible: (i: number) => ({
+    opacity: 1, x: 0,
+    transition: { delay: i * 0.03, duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] },
+  }),
+  exit: { opacity: 0, x: 8, transition: { duration: 0.15 } },
 };
+
+export function StockTableSkeleton() {
+  return (
+    <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border">
+              {['Producto', 'Categoría', 'Cantidad', 'Costo', 'Precio', 'Estado', ''].map((h) => (
+                <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <tr key={i} className="animate-pulse">
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-lg bg-muted" />
+                    <div className="space-y-1.5">
+                      <div className="h-3.5 w-28 rounded bg-muted" />
+                      <div className="h-2.5 w-16 rounded bg-muted/60" />
+                    </div>
+                  </div>
+                </td>
+                <td className="px-4 py-3"><div className="h-5 w-16 rounded-full bg-muted" /></td>
+                <td className="px-4 py-3"><div className="h-4 w-8 rounded bg-muted" /></td>
+                <td className="px-4 py-3"><div className="h-4 w-16 rounded bg-muted" /></td>
+                <td className="px-4 py-3"><div className="h-4 w-16 rounded bg-muted" /></td>
+                <td className="px-4 py-3"><div className="h-5 w-20 rounded-full bg-muted" /></td>
+                <td className="px-4 py-3"><div className="h-8 w-8 rounded bg-muted ml-auto" /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export const StockTable = ({ items, totalItems, onViewDetail, onEdit, onDelete }: StockTableProps) => (
+  <motion.div
+    initial={{ opacity: 0, y: 12 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+    className="bg-card border border-border rounded-xl shadow-sm overflow-hidden"
+  >
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="sticky top-0 z-10">
+          <tr className="border-b border-border bg-card">
+            <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Producto</th>
+            <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Categoría</th>
+            <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Cantidad</th>
+            <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Costo</th>
+            <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Precio</th>
+            <th className="px-4 py-3 text-left text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Estado</th>
+            <th className="px-4 py-3 text-right text-[11px] font-bold text-muted-foreground uppercase tracking-widest">Acciones</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border/60">
+          <AnimatePresence mode="popLayout">
+            {items.map((item, idx) => {
+              const status = stockStatus(item);
+              return (
+                <motion.tr
+                  key={item.id}
+                  custom={idx}
+                  variants={rowVariants}
+                  initial="hidden"
+                  animate="visible"
+                  exit="exit"
+                  layout
+                  className="group hover:bg-muted/40 transition-colors duration-150 cursor-default"
+                >
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      {item.imagen_url ? (
+                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-border">
+                          <img src={item.imagen_url} alt={item.nombre} className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        </div>
+                      ) : (
+                        <div className="h-10 w-10 rounded-lg bg-muted/60 flex items-center justify-center text-muted-foreground shrink-0 ring-1 ring-border/50">
+                          <Package size={16} />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="font-semibold text-foreground truncate group-hover:text-primary transition-colors duration-150">{item.nombre}</p>
+                        <p className="text-[11px] text-muted-foreground font-mono tracking-tight">{item.codigo}</p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${getCategoriaColor(item.categoria)}`}>
+                      {item.categoria}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 font-medium">
+                    {item.por_encargo ? (
+                      <span className="text-xs text-muted-foreground italic">Encargo</span>
+                    ) : (
+                      <span className={`tabular-nums ${item.stock_actual === 0 ? 'text-destructive font-bold' : item.stock_actual <= item.stock_minimo ? 'text-amber-600 font-semibold' : 'text-foreground'}`}>
+                        {item.stock_actual}
+                      </span>
+                    )}
+                    {!item.por_encargo && item.stock_minimo > 0 && (
+                      <span className="text-[10px] text-muted-foreground/60 ml-1">/ {item.stock_minimo}</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-sm text-muted-foreground tabular-nums">{formatCurrency(item.costo_unitario)}</td>
+                  <td className="px-4 py-3 text-sm font-semibold text-foreground tabular-nums">{formatCurrency(item.precio_venta)}</td>
+                  <td className="px-4 py-3">
+                    <Badge variant={status.variant} size="sm" className="font-medium">{status.label}</Badge>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+                        >
+                          <MoreVertical size={16} />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => onViewDetail(item)}>
+                          <Eye size={14} /> Ver detalles
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="gap-2 cursor-pointer" onClick={() => onEdit(item)}>
+                          <Edit size={14} /> Editar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem className="gap-2 text-destructive cursor-pointer" onClick={() => onDelete(item)}>
+                          <Trash2 size={14} /> Eliminar
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </td>
+                </motion.tr>
+              );
+            })}
+          </AnimatePresence>
+        </tbody>
+      </table>
+    </div>
+    <div className="flex items-center justify-between px-4 py-3 bg-muted/20 border-t border-border">
+      <span className="text-xs text-muted-foreground">
+        Mostrando <strong className="text-foreground font-semibold">{items.length}</strong> de <strong className="text-foreground font-semibold">{totalItems}</strong> productos
+      </span>
+    </div>
+  </motion.div>
+);

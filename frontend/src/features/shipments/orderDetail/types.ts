@@ -12,12 +12,18 @@ export interface Order {
   id: string;
   orderNumber: string;
   provider: string;
-  issueDate: Date;
-  deliveryDate: Date;
-  actualDeliveryDate?: Date;
+  providerId: string;
+  issueDate: string;
+  deliveryDate: string | null;
+  actualDeliveryDate: string | null;
   total: number;
+  subtotal?: number;
+  iva?: number;
   status: OrderStatus;
   notes?: string;
+  motivoCancelacion?: string;
+  items: OrderItem[];
+  statusHistory: { status: string; date: string; notes?: string }[];
 }
 
 export interface StatusChange {

@@ -1,13 +1,15 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
-import { formatCurrency, IVA_RATE } from '../constants';
+import { formatCurrency } from '../constants';
 
 interface OrderSummaryProps {
   subtotal: number;
   total: number;
+  ivaRate: number;
 }
 
-export function OrderSummary({ subtotal, total }: OrderSummaryProps) {
-  const iva = subtotal * IVA_RATE;
+export function OrderSummary({ subtotal, total, ivaRate }: OrderSummaryProps) {
+  const iva = subtotal * ivaRate;
+  const ivaPercent = Math.round(ivaRate * 100);
 
   return (
     <Card>
@@ -18,7 +20,7 @@ export function OrderSummary({ subtotal, total }: OrderSummaryProps) {
           <span>{formatCurrency(subtotal)}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-muted-foreground">IVA (21%)</span>
+          <span className="text-muted-foreground">IVA ({ivaPercent}%)</span>
           <span>{formatCurrency(iva)}</span>
         </div>
         <div className="flex justify-between text-lg font-bold pt-2 border-t">

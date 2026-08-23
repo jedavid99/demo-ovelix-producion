@@ -346,16 +346,6 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     ],
   },
   {
-    id: 'stock-adjustments',
-    title: 'Stock · Ajustes',
-    description: 'Correcciones de existencias.',
-    route: '/stock/adjustments',
-    steps: [
-      { selector: CONTENT, position: 'center', title: 'Ajustes de stock', content: 'Acá corregís inventarios: sobrantes, faltantes o mermas. Cada ajuste queda asentado como movimiento.' },
-      { selector: TABLE, position: 'center', title: 'Historial de ajustes', content: 'Podés revisar todos los ajustes realizados y su motivo.' },
-    ],
-  },
-  {
     id: 'providers-list',
     title: 'Proveedores',
     description: 'Proveedores de insumos.',

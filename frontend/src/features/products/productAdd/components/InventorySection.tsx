@@ -1,3 +1,4 @@
+import { Package, MapPin } from 'lucide-react';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { FormSection } from './FormSection';
@@ -9,6 +10,8 @@ interface Props {
 }
 
 export function InventorySection({ form, onChange }: Props) {
+  if (form.por_encargo === 'true') return null;
+
   return (
     <FormSection title="Inventario" index={1}>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

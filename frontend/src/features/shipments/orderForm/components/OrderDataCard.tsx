@@ -3,6 +3,7 @@ import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/components/ui/select';
 import { ORDER_STATUSES } from '../constants';
+import type { OrderProvider } from '../../services/purchaseOrdersApi';
 
 interface OrderDataCardProps {
   orderNumber: string;
@@ -12,6 +13,7 @@ interface OrderDataCardProps {
   status: string;
   notes: string;
   errors: Record<string, string>;
+  providers: OrderProvider[];
   onOrderNumberChange: (v: string) => void;
   onProviderChange: (v: string) => void;
   onIssueDateChange: (v: string) => void;
@@ -21,7 +23,7 @@ interface OrderDataCardProps {
 }
 
 export function OrderDataCard({
-  orderNumber, providerId, issueDate, deliveryDate, status, notes, errors,
+  orderNumber, providerId, issueDate, deliveryDate, status, notes, errors, providers,
   onOrderNumberChange, onProviderChange, onIssueDateChange, onDeliveryDateChange,
   onStatusChange, onNotesChange,
 }: OrderDataCardProps) {
@@ -41,7 +43,9 @@ export function OrderDataCard({
                 <SelectValue placeholder="Seleccionar proveedor" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="placeholder">Proveedor</SelectItem>
+                {providers.map(p => (
+                  <SelectItem key={p.id} value={p.id}>{p.nombre}</SelectItem>
+                ))}
               </SelectContent>
             </Select>
             {errors.providerId && <p className="text-sm text-destructive">{errors.providerId}</p>}

@@ -3,6 +3,7 @@ export interface ProviderFormData {
   taxId: string;
   website: string;
   contactName: string;
+  contactDni: string;
   role: string;
   phone: string;
   email: string;
@@ -11,6 +12,8 @@ export interface ProviderFormData {
   address: string;
   city: string;
   postal: string;
-  incoterms: string;
+  tipoMercancia: string;
+  terminosEnvio: string;
   leadTime: string;
+  formasPago: string;
 }

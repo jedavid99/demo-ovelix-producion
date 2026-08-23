@@ -47,7 +47,6 @@ export const navItems: NavItem[] = [
         { title: 'Listar Stock', href: '/stock', icon: React.createElement(List, { size: 14 }) },
         { title: 'Agregar Producto', href: '/stock/add', icon: React.createElement(Plus, { size: 14 }) },
         { title: 'Stock Repuestos', href: '/stock/repuestos', icon: React.createElement(Wrench, { size: 14 }) },
-        { title: 'Ajustes de Stock', href: '/stock/adjustments', icon: React.createElement(Settings, { size: 14 }) },
       ]},
       { title: 'Proveedores', href: '/providers', icon: React.createElement(Truck, { size: 18 }), children: [
         { title: 'Listar Proveedores', href: '/providers', icon: React.createElement(List, { size: 14 }) },

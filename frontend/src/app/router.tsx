@@ -27,6 +27,7 @@ import BudgetRequests from '../features/budgetRequests'
 import ClientAdd from '../features/clients/Add'
 import SaleAdd from '../features/sales/Add'
 import StockAdd from '../features/products/Add'
+import StockEdit from '../features/products/productAdd/pages/Edit'
 import ProviderAdd from '../features/shipments/Add'
 import ProvidersOrders from '../features/shipments/Orders'
 import OrdersList from '../features/shipments/OrdersList'
@@ -52,7 +53,8 @@ import IPhoneInventory from '../features/products/IPhoneInventory'
 import IPhoneInventoryList from '../features/products/IPhoneInventoryList'
 import IPhoneInsurance from '../features/products/IPhoneInsurance'
 import StockRepuestos from '../features/products/Repuestos'
-import StockAdjustments from '../features/products/Adjustments'
+import StockRepuestosAdd from '../features/products/pages/RepuestosAddPage'
+import StockRepuestosEdit from '../features/products/pages/RepuestosEditPage'
 import Notifications from '../features/settings/notifications'
 import Tracking from '../features/shipments/Tracking'
 import Remises from '../features/shipments/Remises'
@@ -160,6 +162,7 @@ export function AppRouter() {
       <Route path="/clients/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><ClientAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/sales/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><SaleAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/stock/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
+      <Route path="/stock/:id/edit" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockEdit /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/providers/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><ProviderAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/expenses/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><ExpensesAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       {/* keep backwards compatibility: direct /envios goes to tracking as well */}
@@ -187,7 +190,8 @@ export function AppRouter() {
       <Route path="/stock/iphone-add" element={<PrivateRoute><ProtectedRoute><AdminLayout><IPhoneInventory /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/stock/iphone-insurance" element={<PrivateRoute><ProtectedRoute><AdminLayout><IPhoneInsurance /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/stock/repuestos" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockRepuestos /></AdminLayout></ProtectedRoute></PrivateRoute>} />
-      <Route path="/stock/adjustments" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockAdjustments /></AdminLayout></ProtectedRoute></PrivateRoute>} />
+      <Route path="/stock/repuestos/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockRepuestosAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
+      <Route path="/stock/repuestos/:id/edit" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockRepuestosEdit /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/providers/orders" element={<PrivateRoute><ProtectedRoute><AdminLayout><OrdersList /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/providers/orders/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><OrderForm /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/providers/orders/edit/:id" element={<PrivateRoute><ProtectedRoute><AdminLayout><OrderForm /></AdminLayout></ProtectedRoute></PrivateRoute>} />

@@ -4,9 +4,9 @@ import type { ProviderFormData } from '../types';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const initialForm: ProviderFormData = {
-  businessName: '', taxId: '', website: '', contactName: '', role: '',
+  businessName: '', taxId: '', website: '', contactName: '', contactDni: '', role: '',
   phone: '', email: '', categories: [], parts: [], address: '', city: '',
-  postal: '', incoterms: 'DDP', leadTime: '2-3 Business Days',
+  postal: '', tipoMercancia: '', terminosEnvio: '', leadTime: '', formasPago: '',
 };
 
 export function useProviderForm(onSubmit: (data: ProviderFormData) => void) {
@@ -41,13 +41,9 @@ export function useProviderForm(onSubmit: (data: ProviderFormData) => void) {
     if (!form.businessName.trim()) newErrors.businessName = 'El nombre del negocio es obligatorio';
     if (!form.contactName.trim()) newErrors.contactName = 'El nombre del contacto es obligatorio';
     if (!form.phone.trim()) newErrors.phone = 'El teléfono es obligatorio';
-    if (!form.email.trim()) {
-      newErrors.email = 'El correo electrónico es obligatorio';
-    } else if (!EMAIL_REGEX.test(form.email)) {
+    if (form.email && !EMAIL_REGEX.test(form.email)) {
       newErrors.email = 'Correo electrónico inválido';
     }
-    if (!form.address.trim()) newErrors.address = 'La dirección es obligatoria';
-    if (!form.city.trim()) newErrors.city = 'La ciudad es obligatoria';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };

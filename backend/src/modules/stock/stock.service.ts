@@ -16,6 +16,9 @@ export class StockService {
     if (filters?.categoria) {
       where.categoria = filters.categoria;
     }
+    if (filters?.tipo_producto) {
+      where.tipo_producto = filters.tipo_producto;
+    }
     if (filters?.estado) {
       where.estado = filters.estado;
     }

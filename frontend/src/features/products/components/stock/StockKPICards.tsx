@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Package, Filter, AlertCircle, DollarSign, TrendingUp, TrendingDown } from 'lucide-react';
+import { Package, Filter, AlertCircle, DollarSign } from 'lucide-react';
 import { Card, CardContent } from '@/shared/components/ui/card';
 import { formatCurrency } from '@/utils/currency';
 import type { StockItem } from '@/types/stock.types';
@@ -8,20 +8,22 @@ interface KpiCard {
   label: string;
   value: number | string;
   icon: React.ElementType;
-  trend: string;
-  trendUp: boolean;
   color: string;
+  bgColor: string;
+  trend?: string;
 }
-
-const kpiVariants = {
-  hidden: { opacity: 0, y: 20, scale: 0.95 },
-  visible: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 300, damping: 20 } },
-  hover: { y: -4, scale: 1.02, boxShadow: '0 12px 30px -8px rgba(0,0,0,0.15)', transition: { type: 'spring', stiffness: 400, damping: 15 } },
-};
 
 const containerVariants = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
+  visible: { opacity: 1, transition: { staggerChildren: 0.06, delayChildren: 0.1 } },
+};
+
+const cardVariants = {
+  hidden: { opacity: 0, y: 16, scale: 0.97 },
+  visible: {
+    opacity: 1, y: 0, scale: 1,
+    transition: { type: 'spring', stiffness: 350, damping: 24, mass: 0.8 },
+  },
 };
 
 interface Props {
@@ -36,29 +38,52 @@ export const StockKPICards = ({ items, loading }: Props) => {
   const totalValue = items.reduce((sum, i) => sum + i.precio_venta * i.stock_actual, 0);
 
   const kpiData: KpiCard[] = [
-    { label: 'Productos', value: loading ? '...' : totalItems, icon: Package, trend: 'Sin datos', trendUp: false, color: 'text-primary' },
-    { label: 'Categorías', value: loading ? '...' : totalCategories, icon: Filter, trend: 'Sin datos', trendUp: false, color: 'text-indigo-600' },
-    { label: 'Stock bajo', value: loading ? '...' : lowStockItems, icon: AlertCircle, trend: 'Sin datos', trendUp: false, color: 'text-amber-600' },
-    { label: 'Valor total', value: loading ? '...' : formatCurrency(totalValue), icon: DollarSign, trend: 'Sin datos', trendUp: false, color: 'text-emerald-600' },
+    {
+      label: 'Productos',
+      value: loading ? '—' : totalItems,
+      icon: Package,
+      color: 'text-primary',
+      bgColor: 'bg-primary/10',
+    },
+    {
+      label: 'Categorías',
+      value: loading ? '—' : totalCategories,
+      icon: Filter,
+      color: 'text-indigo-600 dark:text-indigo-400',
+      bgColor: 'bg-indigo-50 dark:bg-indigo-950/40',
+    },
+    {
+      label: 'Stock bajo',
+      value: loading ? '—' : lowStockItems,
+      icon: AlertCircle,
+      color: 'text-amber-600 dark:text-amber-400',
+      bgColor: 'bg-amber-50 dark:bg-amber-950/40',
+    },
+    {
+      label: 'Valor total',
+      value: loading ? '—' : formatCurrency(totalValue),
+      icon: DollarSign,
+      color: 'text-emerald-600 dark:text-emerald-400',
+      bgColor: 'bg-emerald-50 dark:bg-emerald-950/40',
+    },
   ];
 
   return (
-    <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-2 md:grid-cols-4 gap-3">
       {kpiData.map((kpi, idx) => {
         const Icon = kpi.icon;
         return (
-          <motion.div key={idx} variants={kpiVariants} whileHover="hover" className="h-full">
-            <Card className="border-border/60 shadow-sm h-full transition-colors duration-200 hover:border-primary/20">
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{kpi.label}</p>
-                    <p className="text-2xl font-bold mt-1">{kpi.value}</p>
+          <motion.div key={idx} variants={cardVariants} whileHover={{ y: -2, transition: { duration: 0.2 } }}>
+            <Card className="border-border/50 shadow-sm h-full hover:shadow-md transition-shadow duration-200">
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">{kpi.label}</p>
+                    <p className="text-2xl font-bold mt-1.5 tabular-nums">{kpi.value}</p>
                   </div>
-                  <div className={`p-2 rounded-lg bg-muted/50 ${kpi.color}`}><Icon size={20} /></div>
-                </div>
-                <div className="flex items-center gap-1.5 mt-3 text-xs">
-                  <span className="text-muted-foreground/60 italic text-[10px]">Inventario actual</span>
+                  <div className={`p-2 rounded-xl ${kpi.bgColor} shrink-0`}>
+                    <Icon size={18} className={kpi.color} />
+                  </div>
                 </div>
               </CardContent>
             </Card>

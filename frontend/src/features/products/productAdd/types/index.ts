@@ -3,15 +3,18 @@ export interface ProductFormData {
   nombre: string;
   descripcion: string;
   categoria: string;
+  tipo_producto: string;
+  categoria_dispositivo: string;
+  subcategoria_tecnica: string;
   marca: string;
   modelo: string;
   imagen_url: string;
-  proveedor_nombre: string;
-  tipo_producto: string;
-  tipo_precio: string;
-  canales_venta: string[];
-  es_por_encargo: boolean;
-  codigo_barra: string;
+  canal_mercadolibre: string;
+  canal_web: string;
+  por_encargo: string;
+  encargo_busqueda: string;
+  precio_mayorista: string;
+  codigo_barras: string;
   stock_actual: string;
   stock_minimo: string;
   stock_maximo: string;
@@ -19,9 +22,10 @@ export interface ProductFormData {
   precio_venta: string;
   ubicacion_almacen: string;
   notas: string;
+  proveedor_id: string;
 }
 
 export interface ProductFormProps {
   form: ProductFormData;
-  onChange: (field: keyof ProductFormData, value: any) => void;
+  onChange: (field: keyof ProductFormData, value: string) => void;
 }

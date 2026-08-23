@@ -1,43 +1,83 @@
-import type { Variants } from 'framer-motion'
+import { Smartphone, Monitor, Gamepad, Cable, Wrench } from 'lucide-react';
+import type { ElementType } from 'react';
 
-export const categories = ['all', 'pantallas', 'baterías', 'componentes', 'cables', 'ventiladores']
-
-export const statusOptions = ['all', 'good', 'low', 'out']
-
-export const categoryColorMap: Record<string, string> = {
-  Pantallas: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300',
-  Baterías: 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300',
-  Componentes: 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300',
-  Cables: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300',
-  Ventiladores: 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300',
+// ──────────────────────────────────────────────────
+// 1. TIPO DE PRODUCTO
+// ──────────────────────────────────────────────────
+export interface TipoProducto {
+  id: string;
+  label: string;
+  description: string;
 }
 
-export const kpiContainerVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.08, delayChildren: 0.1 },
+export const TIPOS_PRODUCTO: TipoProducto[] = [
+  { id: 'repuesto', label: 'Repuesto', description: 'Pieza para reparar equipos' },
+  { id: 'mercancia', label: 'Mercancía', description: 'Producto para venta directa' },
+  { id: 'equipo', label: 'Equipo', description: 'Dispositivo completo (nuevo/usado)' },
+];
+
+// ──────────────────────────────────────────────────
+// 2. CATEGORÍA POR DISPOSITIVO (Íconos)
+// ──────────────────────────────────────────────────
+export interface CategoriaDispositivo {
+  id: string;
+  label: string;
+  icon: ElementType;
+  color: string;
+  bgColor: string;
+  subcategorias: string[];
+}
+
+export const CATEGORIAS_DISPOSITIVO: CategoriaDispositivo[] = [
+  {
+    id: 'smartphones',
+    label: 'Smartphones / Celulares',
+    icon: Smartphone,
+    color: 'text-blue-600 dark:text-blue-400',
+    bgColor: 'bg-blue-50 dark:bg-blue-950/40',
+    subcategorias: ['Pantallas / Módulos', 'Baterías', 'Placas / Flexes', 'Componentes Electrónicos', 'Cámaras', 'Carcasas / Botones'],
   },
-}
-
-export const kpiCardVariants: Variants = {
-  hidden: { opacity: 0, y: 20, scale: 0.95 },
-  visible: {
-    opacity: 1, y: 0, scale: 1,
-    transition: { type: 'spring', stiffness: 300, damping: 20 },
+  {
+    id: 'tablets',
+    label: 'Tablets',
+    icon: Smartphone,
+    color: 'text-cyan-600 dark:text-cyan-400',
+    bgColor: 'bg-cyan-50 dark:bg-cyan-950/40',
+    subcategorias: ['Pantallas / Módulos', 'Baterías', 'Placas / Flexes', 'Componentes Electrónicos', 'Cámaras', 'Carcasas / Botones'],
   },
-  hover: {
-    y: -4, scale: 1.02,
-    boxShadow: '0 12px 30px -8px rgba(0,0,0,0.15)',
-    transition: { type: 'spring', stiffness: 400, damping: 15 },
+  {
+    id: 'pc-notebooks',
+    label: 'PC / Notebooks',
+    icon: Monitor,
+    color: 'text-indigo-600 dark:text-indigo-400',
+    bgColor: 'bg-indigo-50 dark:bg-indigo-950/40',
+    subcategorias: ['Almacenamiento', 'Memoria RAM', 'Placas Madre', 'Fuentes de Alimentación', 'Pantallas', 'Teclados / Periféricos', 'Coolers'],
   },
-}
+  {
+    id: 'consolas',
+    label: 'Consolas / Joysticks',
+    icon: Gamepad,
+    color: 'text-purple-600 dark:text-purple-400',
+    bgColor: 'bg-purple-50 dark:bg-purple-950/40',
+    subcategorias: ['Joysticks / Mandos', 'Láseres', 'Fuentes Internas', 'Placas Madre', 'Conectores HDMI'],
+  },
+  {
+    id: 'accesorios',
+    label: 'Accesorios Universales',
+    icon: Cable,
+    color: 'text-amber-600 dark:text-amber-400',
+    bgColor: 'bg-amber-50 dark:bg-amber-950/40',
+    subcategorias: ['Cables de Datos', 'Cargadores de Pared', 'Adaptadores', 'Fuentes Universales', 'Herramientas', 'Consumibles'],
+  },
+];
 
-export const rowVariants: Variants = {
-  hidden: { opacity: 0, y: 10 },
-  visible: (i: number) => ({
-    opacity: 1, y: 0,
-    transition: { delay: i * 0.04, duration: 0.25, ease: 'easeOut' },
-  }),
-  exit: { opacity: 0, scale: 0.95, transition: { duration: 0.15 } },
-}
+// ──────────────────────────────────────────────────
+// Lookup maps
+// ──────────────────────────────────────────────────
+export const TIPO_PRODUCTO_MAP: Record<string, TipoProducto> = Object.fromEntries(
+  TIPOS_PRODUCTO.map(t => [t.id, t])
+);
+
+export const CAT_DISPOSITIVO_MAP: Record<string, CategoriaDispositivo> = Object.fromEntries(
+  CATEGORIAS_DISPOSITIVO.map(c => [c.id, c])
+);

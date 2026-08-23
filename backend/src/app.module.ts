@@ -29,6 +29,7 @@ import { PermissionsModule } from './modules/permissions/permissions.module';
 import { WhatsappModule } from './modules/whatsapp/whatsapp.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { BrandsModule } from './modules/brands/brands.module';
+import { ProvidersModule } from './modules/providers/providers.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { SettingsModule } from './modules/settings/settings.module';
 import { TenantPagesModule } from './modules/tenant-pages/tenant-pages.module';
@@ -36,6 +37,7 @@ import { RepairCostsModule } from './modules/repair-costs/repair-costs.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
 import { BudgetRequestsModule } from './modules/budget-requests/budget-requests.module';
 import { StorageModule } from './modules/storage/storage.module';
+import { PurchaseOrdersModule } from './modules/purchase-orders/purchase-orders.module';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -85,6 +87,7 @@ const envSchema = z.object({
     WhatsappModule,
     NotificationsModule,
     BrandsModule,
+    ProvidersModule,
     ReviewsModule,
     SettingsModule,
     TenantPagesModule,
@@ -92,6 +95,7 @@ const envSchema = z.object({
     BookingsModule,
     BudgetRequestsModule,
     StorageModule,
+    PurchaseOrdersModule,
   ],
   providers: [
     {

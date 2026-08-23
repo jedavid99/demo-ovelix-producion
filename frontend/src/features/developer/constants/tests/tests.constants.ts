@@ -68,15 +68,6 @@ export const visualTests: VisualTest[] = [
     features: ['Nombre del producto', 'Categoría', 'Precio', 'Stock inicial', 'Descripción', 'Imágenes']
   },
   {
-    id: 'stock-adjust',
-    category: 'Stock',
-    name: 'Ajustar Stock',
-    description: 'Ajustar las cantidades de stock de productos',
-    path: '/stock/adjustments',
-    icon: Edit,
-    features: ['Seleccionar producto', 'Cantidad a ajustar', 'Motivo del ajuste', 'Confirmación', 'Historial de ajustes']
-  },
-  {
     id: 'repairs-list',
     category: 'Reparaciones',
     name: 'Lista de Reparaciones',

@@ -6,7 +6,7 @@ import type { ProductFormData } from '../types';
 
 interface Props {
   form: ProductFormData;
-  onChange: (field: keyof ProductFormData, value: any) => void;
+  onChange: (field: keyof ProductFormData, value: string) => void;
 }
 
 export function GeneralInfoSection({ form, onChange }: Props) {
@@ -63,16 +63,6 @@ export function GeneralInfoSection({ form, onChange }: Props) {
             value={form.modelo}
             onChange={e => onChange('modelo', e.target.value)}
             placeholder="Ej. iPhone 13 Pro"
-            className="h-9 text-sm"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="proveedor_nombre" className="text-xs font-semibold">Proveedor</Label>
-          <Input
-            id="proveedor_nombre"
-            value={form.proveedor_nombre}
-            onChange={e => onChange('proveedor_nombre', e.target.value)}
-            placeholder="Ej. TechParts SRL"
             className="h-9 text-sm"
           />
         </div>

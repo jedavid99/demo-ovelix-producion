@@ -1,12 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { login as loginService, getMe } from '../services/auth.service';
 import { clearAuthToken, isPublicPage } from '../services/api';
 import { logger } from '@/utils/logger';
 import { jwtDecode } from 'jwt-decode';
 
-// Sesión expira automáticamente tras 2 minutos sin actividad
-const INACTIVITY_TIMEOUT_MS = 2 * 60 * 1000;
+const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutos
+const WARNING_BEFORE_MS = 2 * 60 * 1000; // 2 minutos antes de cerrar
 
 interface User {
   id?: string;
@@ -33,6 +33,9 @@ interface AuthContextType {
   logout: () => void;
   isLoading: boolean;
   isAuthenticated: boolean;
+  showInactivityWarning: boolean;
+  inactivityCountdown: number;
+  extendSession: () => void;
 }
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -56,6 +59,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return hasToken && !hasCachedUser;
   });
   const [isAuthenticated, setIsAuthenticated] = useState(() => !!localStorage.getItem('access_token'));
+  const [showInactivityWarning, setShowInactivityWarning] = useState(false);
+  const [inactivityCountdown, setInactivityCountdown] = useState(WARNING_BEFORE_MS / 1000);
+
+  const logoutRef = useRef<(() => void) | null>(null);
+
   useEffect(() => {
     const initAuth = async () => {
       const token = localStorage.getItem('access_token');
@@ -68,9 +76,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
 
-      // En páginas públicas (presupuesto, repair-status, etc.) no se valida el
-      // token contra el backend: evita que un 401 cierre la sesión o redirija
-      // al login del sistema de gestión.
       if (isPublicPage(window.location.pathname)) {
         const cached = localStorage.getItem('user_data');
         if (cached) {
@@ -88,7 +93,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const currentUser = await getMe();
         
-        // Decodificar el token para obtener los permisos
         let decodedToken: DecodedToken = {};
         try {
           decodedToken = jwtDecode<DecodedToken>(token);
@@ -96,12 +100,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           logger.error('Error al decodificar token en initAuth:', error);
         }
         
-        // Agregar permisos del token al usuario
         if (decodedToken.permissions && currentUser) {
           currentUser.permissions = decodedToken.permissions;
         }
         
-        // Preservar nombre/apellido del cache local si el backend no los trae
         const cached = localStorage.getItem('user_data');
         let cachedUser: User | null = null;
         if (cached) {
@@ -141,10 +143,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     initAuth();
   }, []);
+
   const login = async (email: string, password: string, codigoEmpresa: string) => {
     const response = await loginService(email, password, codigoEmpresa);
 
-    // El backend devuelve {data: {data: {access_token, refresh_token, user}}}
     const token = response?.data?.data?.access_token ||
                   response?.data?.access_token ||
                   response?.access_token;
@@ -152,7 +154,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (token) {
       localStorage.setItem('access_token', token);
 
-      // Decodificar el token para obtener los permisos
       let decodedToken: DecodedToken = {};
       try {
         decodedToken = jwtDecode<DecodedToken>(token);
@@ -160,15 +161,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logger.error('Error al decodificar token:', error);
       }
 
-      // El usuario viene en response.data.data.user
-const usuario = response?.data?.data?.user || response?.data?.user || response?.user;
+      const usuario = response?.data?.data?.user || response?.data?.user || response?.user;
        
-       // Agregar permisos del token al usuario
        if (decodedToken.permissions && usuario) {
          usuario.permissions = decodedToken.permissions;
        }
        
-       // Preservar nombre/apellido del cache anterior si el login no los trae
        const prevCached = localStorage.getItem('user_data');
        let prevUser: User | null = null;
        if (prevCached) {
@@ -191,30 +189,68 @@ const usuario = response?.data?.data?.user || response?.data?.user || response?.
       logger.error('No se recibió token en la respuesta');
     }
   };
+
   const logout = useCallback(() => {
     clearAuthToken();
     localStorage.removeItem('user_data');
     setUser(null);
     setIsAuthenticated(false);
+    setShowInactivityWarning(false);
+    setInactivityCountdown(WARNING_BEFORE_MS / 1000);
     navigate('/login');
   }, [navigate]);
 
-  // Auto-logout por inactividad: se cierra la sesión tras 2 minutos sin actividad
-  useEffect(() => {
-    if (!isAuthenticated) {
-      return;
-    }
+  logoutRef.current = logout;
 
-    let timeoutId: ReturnType<typeof setTimeout>;
+  const extendSession = useCallback(() => {
+    setShowInactivityWarning(false);
+    setInactivityCountdown(WARNING_BEFORE_MS / 1000);
+  }, []);
+
+  // Auto-logout por inactividad
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    let logoutTimeoutId: ReturnType<typeof setTimeout>;
+    let warningTimeoutId: ReturnType<typeof setTimeout>;
+    let countdownIntervalId: ReturnType<typeof setInterval>;
+
+    const forceLogout = () => {
+      if (isPublicPage(window.location.pathname)) return;
+      logger.warn('AuthContext: sesión expirada por inactividad');
+      logoutRef.current?.();
+    };
+
+    const startCountdown = (seconds: number) => {
+      let remaining = seconds;
+      setInactivityCountdown(remaining);
+      countdownIntervalId = setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          clearInterval(countdownIntervalId);
+          forceLogout();
+        } else {
+          setInactivityCountdown(remaining);
+        }
+      }, 1000);
+    };
 
     const resetTimer = () => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => {
-        // No cerrar la sesión en páginas públicas (presupuesto, etc.)
+      clearTimeout(logoutTimeoutId);
+      clearTimeout(warningTimeoutId);
+      clearInterval(countdownIntervalId);
+      setShowInactivityWarning(false);
+      setInactivityCountdown(WARNING_BEFORE_MS / 1000);
+
+      // Mostrar aviso 2 minutos antes de cerrar
+      warningTimeoutId = setTimeout(() => {
         if (isPublicPage(window.location.pathname)) return;
-        logger.warn('AuthContext: sesión expirada por inactividad (2 min)');
-        logout();
-      }, INACTIVITY_TIMEOUT_MS);
+        setShowInactivityWarning(true);
+        startCountdown(WARNING_BEFORE_MS / 1000);
+      }, INACTIVITY_TIMEOUT_MS - WARNING_BEFORE_MS);
+
+      // Cerrar sesión después del timeout completo
+      logoutTimeoutId = setTimeout(forceLogout, INACTIVITY_TIMEOUT_MS);
     };
 
     const activityEvents = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'];
@@ -224,14 +260,17 @@ const usuario = response?.data?.data?.user || response?.data?.user || response?.
     resetTimer();
 
     return () => {
-      clearTimeout(timeoutId);
+      clearTimeout(logoutTimeoutId);
+      clearTimeout(warningTimeoutId);
+      clearInterval(countdownIntervalId);
       activityEvents.forEach((event) => {
         window.removeEventListener(event, resetTimer);
       });
     };
-  }, [isAuthenticated, logout]);
+  }, [isAuthenticated]);
+
   return (
-    <AuthContext.Provider value={{ user, login, logout, isLoading, isAuthenticated }}>
+    <AuthContext.Provider value={{ user, login, logout, isLoading, isAuthenticated, showInactivityWarning, inactivityCountdown, extendSession }}>
       {children}
     </AuthContext.Provider>
   );

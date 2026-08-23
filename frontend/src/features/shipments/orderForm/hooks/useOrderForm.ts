@@ -1,11 +1,21 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
-import type { OrderItem } from '../types';
-import { generateOrderNumber } from '../constants';
+import { purchaseOrdersApi, type OrderProvider, type OrderProduct } from '../../services/purchaseOrdersApi';
+import { settingsApi } from '@/features/settings/services/settingsApi';
+import { toast } from '@/shared/components/ui/use-toast';
+
+export interface OrderItem {
+  id: string;
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+}
 
 function createEmptyItem(): OrderItem {
-  const id = Date.now().toString();
+  const id = Date.now().toString() + Math.random().toString(36).slice(2, 6);
   return { id, productId: '', productName: '', quantity: 1, unitPrice: 0, subtotal: 0 };
 }
 
@@ -16,34 +26,57 @@ export function useOrderForm() {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [orderNumber, setOrderNumber] = useState(generateOrderNumber());
+  const [orderNumber, setOrderNumber] = useState('');
   const [providerId, setProviderId] = useState('');
   const [issueDate, setIssueDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [deliveryDate, setDeliveryDate] = useState('');
   const [status, setStatus] = useState('Pendiente');
   const [notes, setNotes] = useState('');
-  const [items, setItems] = useState<OrderItem[]>([]);
+  const [items, setItems] = useState<OrderItem[]>([createEmptyItem()]);
+  const [providers, setProviders] = useState<OrderProvider[]>([]);
+  const [products, setProducts] = useState<OrderProduct[]>([]);
+  const [ivaRate, setIvaRate] = useState(0.21);
 
   useEffect(() => {
-    if (isEditing) {
+    purchaseOrdersApi.getProviders().then(setProviders).catch(() => {});
+    purchaseOrdersApi.getProducts().then(setProducts).catch(() => {});
+    settingsApi.getTaxRates()
+      .then((rates: { nombre: string; porcentaje: number; activo: boolean }[]) => {
+        const iva = rates.find(r => r.nombre.toUpperCase().includes('IVA') && r.activo);
+        if (iva) setIvaRate(iva.porcentaje / 100);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (isEditing && id) {
       setLoading(true);
-      setTimeout(() => {
-        setOrderNumber('#OC-001');
-        setProviderId('1');
-        setIssueDate('2024-06-01');
-        setDeliveryDate('2024-06-10');
-        setStatus('Enviada');
-        setNotes('Pedido urgente');
-        setItems([
-          { id: '1', productId: '1', productName: 'Pantalla iPhone 14', quantity: 5, unitPrice: 85000, subtotal: 425000 },
-          { id: '2', productId: '3', productName: 'Batería Samsung J7', quantity: 10, unitPrice: 15000, subtotal: 150000 },
-        ]);
-        setLoading(false);
-      }, 500);
+      purchaseOrdersApi.getById(id)
+        .then(data => {
+          setOrderNumber(data.orderNumber);
+          setProviderId(data.providerId);
+          setIssueDate(format(new Date(data.issueDate), 'yyyy-MM-dd'));
+          setDeliveryDate(data.deliveryDate ? format(new Date(data.deliveryDate), 'yyyy-MM-dd') : '');
+          setStatus(data.status);
+          setNotes(data.notes || '');
+          setItems(data.items.length > 0 ? data.items.map(item => ({
+            id: item.id,
+            productId: item.productId,
+            productName: item.productName,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            subtotal: item.subtotal,
+          })) : [createEmptyItem()]);
+        })
+        .catch(() => {
+          toast({ title: 'Error', description: 'No se pudo cargar la orden.', variant: 'destructive' });
+          navigate('/providers/orders');
+        })
+        .finally(() => setLoading(false));
     } else {
-      addItem();
+      setOrderNumber(`#OC-${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`);
     }
-  }, [isEditing]);
+  }, [isEditing, id]);
 
   const addItem = () => setItems(prev => [...prev, createEmptyItem()]);
 
@@ -56,8 +89,10 @@ export function useOrderForm() {
       if (item.id !== itemId) return item;
       const updated = { ...item, [field]: value };
       if (field === 'productId') {
-        updated.productName = '';
-        updated.unitPrice = 0;
+        const product = products.find(p => p.id === value);
+        updated.productName = product?.nombre || '';
+        updated.unitPrice = product ? Number(product.costo_unitario) : 0;
+        updated.subtotal = updated.quantity * updated.unitPrice;
       }
       if (field === 'quantity' || field === 'unitPrice') {
         updated.subtotal = (updated.quantity || 0) * (updated.unitPrice || 0);
@@ -67,7 +102,7 @@ export function useOrderForm() {
   };
 
   const subtotal = items.reduce((sum, item) => sum + item.subtotal, 0);
-  const iva = subtotal * 0.21;
+  const iva = subtotal * ivaRate;
   const total = subtotal + iva;
 
   const validate = () => {
@@ -78,7 +113,7 @@ export function useOrderForm() {
       newErrors.items = 'Debe agregar al menos un producto';
     } else {
       items.forEach((item, index) => {
-        if (!item.productId) newErrors[`item-${index}-product`] = 'El producto es requerido';
+        if (!item.productId && !item.productName) newErrors[`item-${index}-product`] = 'El producto es requerido';
         if (item.quantity <= 0) newErrors[`item-${index}-quantity`] = 'La cantidad debe ser mayor a 0';
         if (item.unitPrice <= 0) newErrors[`item-${index}-price`] = 'El precio debe ser mayor a 0';
       });
@@ -91,12 +126,38 @@ export function useOrderForm() {
     e.preventDefault();
     if (!validate()) return;
     setSaving(true);
-    setTimeout(() => { setSaving(false); navigate('/providers/orders'); }, 1000);
+    try {
+      const payload = {
+        proveedor_id: providerId,
+        fecha_entrega_estimada: deliveryDate || null,
+        notas: notes || null,
+        items: items.map(item => ({
+          stock_item_id: item.productId || null,
+          nombre_producto: item.productName || `Producto ${item.productId}`,
+          cantidad: item.quantity,
+          precio_unitario: item.unitPrice,
+        })),
+      };
+
+      if (isEditing && id) {
+        await purchaseOrdersApi.update(id, { ...payload, estado: status.toLowerCase() });
+        toast({ title: 'Orden actualizada', description: 'La orden se actualizó correctamente.' });
+      } else {
+        await purchaseOrdersApi.create(payload);
+        toast({ title: 'Orden creada', description: 'La orden se creó correctamente.' });
+      }
+      navigate('/providers/orders');
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || 'Error al guardar';
+      toast({ title: 'Error', description: Array.isArray(msg) ? msg.join(', ') : msg, variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return {
     loading, saving, isEditing, errors, orderNumber, providerId, issueDate, deliveryDate, status, notes, items,
-    subtotal, iva, total,
+    subtotal, iva, total, providers, products, ivaRate,
     setOrderNumber, setProviderId, setIssueDate, setDeliveryDate, setStatus, setNotes,
     addItem, removeItem, updateItem, handleSubmit, navigate,
   };

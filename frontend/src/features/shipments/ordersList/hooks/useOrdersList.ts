@@ -1,5 +1,19 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import type { Order } from '../types';
+import { purchaseOrdersApi, type PurchaseOrder } from '../../services/purchaseOrdersApi';
+import { toast } from '@/shared/components/ui/use-toast';
+
+export type OrderStatus = 'Pendiente' | 'Enviada' | 'Recibida' | 'Cancelada';
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  provider: string;
+  issueDate: Date;
+  deliveryDate: Date;
+  total: number;
+  status: OrderStatus;
+  notes?: string;
+}
 
 export function useOrdersList() {
   const [loading, setLoading] = useState(true);
@@ -10,9 +24,28 @@ export function useOrdersList() {
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
 
+  const fetchOrders = useCallback(async () => {
+    try {
+      setLoading(true);
+      const estado = selectedStatus !== 'Todas' ? selectedStatus : undefined;
+      const data = await purchaseOrdersApi.list(searchQuery || undefined, estado);
+      setOrders(data.map(o => ({
+        ...o,
+        issueDate: new Date(o.issueDate),
+        deliveryDate: o.deliveryDate ? new Date(o.deliveryDate) : new Date(),
+      })));
+    } catch {
+      setError(true);
+      toast({ title: 'Error', description: 'No se pudieron cargar las órdenes.', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  }, [searchQuery, selectedStatus]);
+
   useEffect(() => {
-    setLoading(false);
-  }, []);
+    const t = setTimeout(fetchOrders, 300);
+    return () => clearTimeout(t);
+  }, [fetchOrders]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter(order => {
@@ -46,7 +79,8 @@ export function useOrdersList() {
   const handleRetry = useCallback(() => {
     setError(false);
     setLoading(true);
-  }, []);
+    fetchOrders();
+  }, [fetchOrders]);
 
   return {
     loading, error, orders, searchQuery, setSearchQuery,
