@@ -11,7 +11,7 @@ export function useQuickRepairState() {
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [showClientDropdown, setShowClientDropdown] = useState(false);
   const [showNewClientForm, setShowNewClientForm] = useState(false);
-  const [newClient, setNewClient] = useState<NewClient>({ nombre_completo: '', dni: '', telefono: '', email: '' });
+  const [newClient, setNewClient] = useState<NewClient>({ nombre: '', apellido: '', dni: '', telefono: '' });
   const [creatingClient, setCreatingClient] = useState(false);
 
   const [selectedDeviceType, setSelectedDeviceType] = useState<string | null>(null);
@@ -37,7 +37,11 @@ export function useQuickRepairState() {
   const [deposit, setDeposit] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('');
   const [notes, setNotes] = useState('');
-  const [estimatedDate, setEstimatedDate] = useState('');
+  const [estimatedDate, setEstimatedDate] = useState(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return tomorrow.toISOString().split('T')[0];
+  });
 
   const [tieneGarantia, setTieneGarantia] = useState(false);
   const [garantiaDuracion, setGarantiaDuracion] = useState('');

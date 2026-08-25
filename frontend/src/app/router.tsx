@@ -36,6 +36,7 @@ import OrderDetail from '../features/shipments/OrderDetail'
 import Billing from '../features/business/billing'
 import Expenses from '../features/expenses/index'
 import ExpensesAdd from '../features/expenses/Add'
+import ExpensesEdit from '../features/expenses/Edit'
 import ExpensesCategories from '../features/expenses/Categories'
 import Developer from '../features/settings/developer'
 import Profile from '../features/settings/profile'
@@ -165,6 +166,7 @@ export function AppRouter() {
       <Route path="/stock/:id/edit" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockEdit /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/providers/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><ProviderAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/expenses/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><ExpensesAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
+      <Route path="/expenses/:id/edit" element={<PrivateRoute><ProtectedRoute><AdminLayout><ExpensesEdit /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       {/* keep backwards compatibility: direct /envios goes to tracking as well */}
       <Route path="/envios" element={<PrivateRoute><ProtectedRoute><AdminLayout><Tracking /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/envios/tracking" element={<PrivateRoute><ProtectedRoute><AdminLayout><Tracking /></AdminLayout></ProtectedRoute></PrivateRoute>} />
@@ -188,6 +190,7 @@ export function AppRouter() {
       <Route path="/iphone-canje/new" element={<PrivateRoute><ProtectedRoute><AdminLayout><CanjeNew /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/stock/iphone" element={<PrivateRoute><ProtectedRoute><AdminLayout><IPhoneInventoryList /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/stock/iphone-add" element={<PrivateRoute><ProtectedRoute><AdminLayout><IPhoneInventory /></AdminLayout></ProtectedRoute></PrivateRoute>} />
+      <Route path="/stock/iphone/:id/edit" element={<PrivateRoute><ProtectedRoute><AdminLayout><IPhoneInventory /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/stock/iphone-insurance" element={<PrivateRoute><ProtectedRoute><AdminLayout><IPhoneInsurance /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/stock/repuestos" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockRepuestos /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/stock/repuestos/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockRepuestosAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />

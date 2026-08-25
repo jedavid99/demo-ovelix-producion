@@ -7,6 +7,7 @@ import { jwtDecode } from 'jwt-decode';
 
 const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutos
 const WARNING_BEFORE_MS = 2 * 60 * 1000; // 2 minutos antes de cerrar
+const REFRESH_BUFFER_MS = 60 * 1000; // Renovar 1 minuto antes de expirar
 
 interface User {
   id?: string;
@@ -26,10 +27,11 @@ interface User {
 }
 interface DecodedToken {
   permissions?: string[];
+  exp?: number;
 }
 interface AuthContextType {
   user: User | null;
-  login: (email: string, contraseña: string, codigoEmpresa: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   isLoading: boolean;
   isAuthenticated: boolean;
@@ -63,6 +65,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [inactivityCountdown, setInactivityCountdown] = useState(WARNING_BEFORE_MS / 1000);
 
   const logoutRef = useRef<(() => void) | null>(null);
+  const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Programar refresh automático del token
+  const scheduleTokenRefresh = useCallback((token: string) => {
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current);
+    }
+    try {
+      const decoded = jwtDecode<DecodedToken>(token);
+      if (!decoded.exp) return;
+      const expiresAt = decoded.exp * 1000;
+      const now = Date.now();
+      const refreshIn = expiresAt - now - REFRESH_BUFFER_MS;
+      if (refreshIn <= 0) {
+        // Token ya expirado o por expirar, refrescar ya
+        refreshAccessToken();
+        return;
+      }
+      refreshTimerRef.current = setTimeout(refreshAccessToken, refreshIn);
+    } catch {}
+  }, []);
+
+  const refreshAccessToken = useCallback(async () => {
+    const refreshToken = localStorage.getItem('refresh_token');
+    if (!refreshToken) return;
+    try {
+      const { default: api } = await import('../services/api');
+      const response = await api.post('/auth/refresh', { refresh_token: refreshToken });
+      const data = response?.data?.data || response?.data;
+      const newAccessToken = data?.access_token;
+      const newRefreshToken = data?.refresh_token;
+      if (newAccessToken) {
+        localStorage.setItem('access_token', newAccessToken);
+        scheduleTokenRefresh(newAccessToken);
+      }
+      if (newRefreshToken) {
+        localStorage.setItem('refresh_token', newRefreshToken);
+      }
+    } catch {
+      // Si el refresh falla, cerrar sesión
+      logoutRef.current?.();
+    }
+  }, [scheduleTokenRefresh]);
 
   useEffect(() => {
     const initAuth = async () => {
@@ -70,6 +115,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (!token) {
         localStorage.removeItem('user_data');
+        localStorage.removeItem('refresh_token');
         setUser(null);
         setIsAuthenticated(false);
         setIsLoading(false);
@@ -122,6 +168,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(mergedUser);
         localStorage.setItem('user_data', JSON.stringify(mergedUser));
         setIsAuthenticated(true);
+
+        // Programar refresh automático
+        scheduleTokenRefresh(token);
       } catch (error) {
         logger.error('Error al obtener usuario en initAuth:', error);
         const cached = localStorage.getItem('user_data');
@@ -132,8 +181,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setUser(null);
           }
           setIsAuthenticated(true);
+          scheduleTokenRefresh(token);
         } else {
           clearAuthToken();
+          localStorage.removeItem('refresh_token');
           setUser(null);
           setIsAuthenticated(false);
         }
@@ -142,17 +193,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsLoading(false);
     };
     initAuth();
+
+    return () => {
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+    };
   }, []);
 
-  const login = async (email: string, password: string, codigoEmpresa: string) => {
-    const response = await loginService(email, password, codigoEmpresa);
+  const login = async (email: string, password: string) => {
+    const response = await loginService(email, password);
 
     const token = response?.data?.data?.access_token ||
                   response?.data?.access_token ||
                   response?.access_token;
+    const refreshToken = response?.data?.data?.refresh_token ||
+                         response?.data?.refresh_token ||
+                         response?.refresh_token;
 
     if (token) {
       localStorage.setItem('access_token', token);
+      if (refreshToken) {
+        localStorage.setItem('refresh_token', refreshToken);
+      }
 
       let decodedToken: DecodedToken = {};
       try {
@@ -185,14 +246,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
        setUser(mergedUser);
        localStorage.setItem('user_data', JSON.stringify(mergedUser));
       setIsAuthenticated(true);
+
+      // Programar refresh automático
+      scheduleTokenRefresh(token);
     } else {
       logger.error('No se recibió token en la respuesta');
     }
   };
 
   const logout = useCallback(() => {
+    if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
     clearAuthToken();
     localStorage.removeItem('user_data');
+    localStorage.removeItem('refresh_token');
     setUser(null);
     setIsAuthenticated(false);
     setShowInactivityWarning(false);
@@ -205,7 +271,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const extendSession = useCallback(() => {
     setShowInactivityWarning(false);
     setInactivityCountdown(WARNING_BEFORE_MS / 1000);
-  }, []);
+    // También refrescar el token al extender sesión
+    const token = localStorage.getItem('access_token');
+    if (token) scheduleTokenRefresh(token);
+  }, [scheduleTokenRefresh]);
 
   // Auto-logout por inactividad
   useEffect(() => {

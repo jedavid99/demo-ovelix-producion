@@ -1,6 +1,6 @@
 import api from '@/services/api';
 import { clientService } from '@/services/clientService';
-import { Client, NewClient } from '../../types/quickRepair/quickRepair.types';
+import { Client } from '../../types/quickRepair/quickRepair.types';
 
 export const loadBrands = async (): Promise<string[]> => {
   const response = await api.get('/brands');
@@ -44,11 +44,10 @@ export const searchClients = async (search: string): Promise<Client[]> => {
   }).slice(0, 10);
 };
 
-export const createClient = async (clientData: NewClient): Promise<Client> => {
+export const createClient = async (clientData: { nombre_completo: string; dni?: string; telefono: string }): Promise<Client> => {
   return await clientService.create({
     nombre_completo: clientData.nombre_completo,
     dni: clientData.dni || undefined,
     telefono: clientData.telefono,
-    email: clientData.email || undefined,
   });
 };

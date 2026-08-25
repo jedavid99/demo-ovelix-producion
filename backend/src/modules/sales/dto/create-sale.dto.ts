@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const createSaleSchema = z.object({
-  cliente_id: z.string().uuid().optional(),
+  cliente_id: z.string().min(1).optional(),
   items: z.array(z.object({
     producto_id: z.string().uuid('ID de producto inválido'),
     producto_nombre: z.string().min(1, 'El nombre del producto es requerido'),

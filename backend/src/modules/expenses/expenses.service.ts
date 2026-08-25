@@ -229,7 +229,7 @@ export class ExpensesService {
     const categories = await this.prisma.expense.findMany({
       where: {
         empresa_id: currentUser.empresa_id,
-        categoria: { not: null },
+        categoria: { not: '' },
       },
       select: {
         categoria: true,

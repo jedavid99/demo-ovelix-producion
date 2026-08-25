@@ -1,46 +1,45 @@
-import { Search, TrendingUp, DollarSign, AlertCircle } from 'lucide-react';
+import { Smartphone, Package, TrendingUp } from 'lucide-react'
+import { formatCurrency } from '@/utils/currency'
 
 interface KPICardsProps {
-  totalUnits: number;
-  totalValue: number;
-  noStockCount: number;
+  totalUnits: number
+  totalStock: number
+  totalValue: number
+  sinStock: number
 }
 
-export function KPICards({ totalUnits, totalValue, noStockCount }: KPICardsProps) {
+export function KPICards({ totalUnits, totalStock, totalValue, sinStock }: KPICardsProps) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-      <div className="bg-card  p-6 rounded-xl border border-border  shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="w-12 h-12 bg-primary/10 dark:bg-blue-900/30 rounded-lg flex items-center justify-center text-primary">
-            <Search size={24} />
-          </div>
-          <span className="text-muted-foreground text-sm font-medium flex items-center gap-1">
-            <TrendingUp size={16} /> {totalUnits > 0 ? 'En stock' : 'Sin datos'}
-          </span>
+    <div className="grid grid-cols-3 gap-2">
+      <div className="flex items-center gap-3 bg-card rounded-xl border border-border/60 px-3 py-2.5 shadow-sm">
+        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500/10 to-blue-600/5 flex items-center justify-center">
+          <Smartphone size={16} className="text-blue-600" />
         </div>
-        <h3 className="text-muted-foreground text-sm font-medium">Total de unidades iPhone</h3>
-        <p className="text-4xl font-bold text-foreground mt-2">{totalUnits}</p>
+        <div>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Modelos</p>
+          <p className="text-lg font-bold text-foreground leading-tight">{totalUnits}</p>
+        </div>
       </div>
-      <div className="bg-card  p-6 rounded-xl border border-border  shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="w-12 h-12 bg-primary/10 dark:bg-blue-900/30 rounded-lg flex items-center justify-center text-primary">
-            <DollarSign size={24} />
-          </div>
-          <span className="text-muted-foreground text-sm font-medium">ARS</span>
+
+      <div className="flex items-center gap-3 bg-card rounded-xl border border-border/60 px-3 py-2.5 shadow-sm">
+        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 flex items-center justify-center">
+          <Package size={16} className="text-emerald-600" />
         </div>
-        <h3 className="text-muted-foreground text-sm font-medium">Valor de mercado</h3>
-        <p className="text-4xl font-bold text-foreground mt-2">${totalValue.toLocaleString('es-AR')}</p>
+        <div>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Unidades</p>
+          <p className="text-lg font-bold text-foreground leading-tight">{totalStock}</p>
+        </div>
       </div>
-      <div className="bg-card  p-6 rounded-xl border border-border  shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center text-destructive">
-            <AlertCircle size={24} />
-          </div>
-          <span className="text-destructive text-sm font-medium">{noStockCount > 0 ? 'Crítico' : 'OK'}</span>
+
+      <div className="flex items-center gap-3 bg-card rounded-xl border border-border/60 px-3 py-2.5 shadow-sm">
+        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-violet-500/10 to-violet-600/5 flex items-center justify-center">
+          <TrendingUp size={16} className="text-violet-600" />
         </div>
-        <h3 className="text-muted-foreground text-sm font-medium">Modelos sin stock</h3>
-        <p className="text-4xl font-bold text-foreground mt-2">{noStockCount}</p>
+        <div>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Valor total</p>
+          <p className="text-lg font-bold text-foreground leading-tight">{formatCurrency(totalValue)}</p>
+        </div>
       </div>
     </div>
-  );
+  )
 }

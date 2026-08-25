@@ -9,6 +9,9 @@ export interface Expense {
   descripcion: string;
   categoria: string;
   proveedor?: string | null;
+  notas?: string | null;
+  numero_comprobante?: string | null;
+  comprobante_url?: string | null;
   monto: number | string;
   moneda: string;
   metodo_pago: MetodoPagoGasto | string;
@@ -28,7 +31,9 @@ export interface Expense {
 export interface ExpenseCreate {
   descripcion: string;
   categoria: string;
-  proveedor?: string;
+  notas?: string;
+  numero_comprobante?: string;
+  comprobante_url?: string;
   monto: number;
   moneda?: string;
   metodo_pago?: MetodoPagoGasto;

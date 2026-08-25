@@ -1,50 +1,41 @@
-import { Smartphone, ShoppingCart, DollarSign, TrendingUp } from 'lucide-react';
-import { Card, CardContent } from '@/shared/components/ui/card';
+import { Smartphone, Package, ShoppingCart } from 'lucide-react';
 
 interface KpiCardsProps {
+  totalProducts: number;
+  totalStock: number;
   cartCount: number;
 }
 
-export const KpiCards = ({ cartCount }: KpiCardsProps) => (
-  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-    <Card variant="interactive" className="hover:shadow-md hover:-translate-y-1 transition-all duration-200">
-      <CardContent className="p-6">
-        <div className="flex items-start justify-between mb-4">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Inventario Total</p>
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <Smartphone className="h-5 w-5 text-primary" />
-          </div>
-        </div>
-        <p className="text-3xl font-bold text-foreground mb-2">0</p>
-        <div className="flex items-center gap-1 text-muted-foreground text-sm">
-          <TrendingUp size={16} className="text-muted-foreground" />
-          <span>Sin datos</span>
-        </div>
-      </CardContent>
-    </Card>
-    <Card variant="interactive" className="hover:shadow-md hover:-translate-y-1 transition-all duration-200">
-      <CardContent className="p-6">
-        <div className="flex items-start justify-between mb-4">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Ventas Hoy</p>
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-            <ShoppingCart className="h-5 w-5 text-blue-500" />
-          </div>
-        </div>
-        <p className="text-3xl font-bold text-foreground mb-2">0</p>
-        <p className="text-muted-foreground text-sm">{cartCount} en carrito</p>
-      </CardContent>
-    </Card>
-    <Card variant="interactive" className="hover:shadow-md hover:-translate-y-1 transition-all duration-200">
-      <CardContent className="p-6">
-        <div className="flex items-start justify-between mb-4">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Ventas Totales</p>
-          <div className="h-10 w-10 rounded-lg bg-success/10 flex items-center justify-center">
-            <DollarSign className="h-5 w-5 text-success" />
-          </div>
-        </div>
-        <p className="text-3xl font-bold text-foreground mb-2">$0.00</p>
-        <p className="text-muted-foreground text-sm">Sin registros</p>
-      </CardContent>
-    </Card>
+export const KpiCards = ({ totalProducts, totalStock, cartCount }: KpiCardsProps) => (
+  <div className="grid grid-cols-3 gap-2">
+    <div className="flex items-center gap-3 bg-card rounded-xl border border-border/60 px-3 py-2.5 shadow-sm">
+      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-500/10 to-blue-600/5 flex items-center justify-center">
+        <Smartphone size={16} className="text-blue-600" />
+      </div>
+      <div>
+        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Modelos</p>
+        <p className="text-lg font-bold text-foreground leading-tight">{totalProducts}</p>
+      </div>
+    </div>
+
+    <div className="flex items-center gap-3 bg-card rounded-xl border border-border/60 px-3 py-2.5 shadow-sm">
+      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 flex items-center justify-center">
+        <Package size={16} className="text-emerald-600" />
+      </div>
+      <div>
+        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Unidades</p>
+        <p className="text-lg font-bold text-foreground leading-tight">{totalStock}</p>
+      </div>
+    </div>
+
+    <div className="flex items-center gap-3 bg-card rounded-xl border border-border/60 px-3 py-2.5 shadow-sm">
+      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-violet-500/10 to-violet-600/5 flex items-center justify-center">
+        <ShoppingCart size={16} className="text-violet-600" />
+      </div>
+      <div>
+        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">En carrito</p>
+        <p className="text-lg font-bold text-foreground leading-tight">{cartCount}</p>
+      </div>
+    </div>
   </div>
 );

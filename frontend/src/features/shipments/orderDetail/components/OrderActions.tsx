@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { MdEdit, MdCheckCircle, MdCancel } from 'react-icons/md';
-import { Card, CardContent } from '@/shared/components/ui/card';
+import { motion } from 'framer-motion';
+import { Pencil, CheckCircle, XCircle, ArrowLeft } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import type { Order } from '../types';
 
@@ -17,32 +17,41 @@ export function OrderActions({ order, canEdit, canMarkAsReceived, canCancel, onM
   const navigate = useNavigate();
 
   return (
-    <Card>
-      <CardContent className="p-4">
-        <div className="flex flex-wrap gap-3">
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.2 }}
+      className="bg-card border border-border/60 rounded-xl shadow-sm overflow-hidden"
+    >
+      <div className="px-5 pt-4 pb-2">
+        <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-primary/10 text-primary text-[11px] font-black">4</div>
+          <span className="text-xs font-bold tracking-tight text-foreground">Acciones</span>
+        </div>
+      </div>
+
+      <div className="px-5 pb-5">
+        <div className="flex flex-wrap gap-2">
           {canEdit && (
-            <Button onClick={() => navigate(`/providers/orders/edit/${order.id}`)}>
-              <MdEdit className="mr-2" />
-              Editar
+            <Button onClick={() => navigate(`/providers/orders/edit/${order.id}`)} size="sm" className="h-8 gap-1.5 text-xs font-medium">
+              <Pencil size={12} /> Editar
             </Button>
           )}
           {canMarkAsReceived && (
-            <Button onClick={onMarkAsReceived} variant="default">
-              <MdCheckCircle className="mr-2" />
-              Marcar como recibida
+            <Button onClick={onMarkAsReceived} size="sm" className="h-8 gap-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white">
+              <CheckCircle size={12} /> Marcar recibida
             </Button>
           )}
           {canCancel && (
-            <Button onClick={onCancelRequest} variant="destructive">
-              <MdCancel className="mr-2" />
-              Cancelar orden
+            <Button onClick={onCancelRequest} variant="destructive" size="sm" className="h-8 gap-1.5 text-xs font-medium">
+              <XCircle size={12} /> Cancelar
             </Button>
           )}
-          <Button onClick={() => navigate('/providers/orders')} variant="outline">
-            Volver al listado
+          <Button onClick={() => navigate('/providers/orders')} variant="outline" size="sm" className="h-8 gap-1.5 text-xs font-medium">
+            <ArrowLeft size={12} /> Listado
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </motion.div>
   );
 }

@@ -1,16 +1,8 @@
 import api from './api';
 import { logger } from '@/utils/logger';
 
-export const login = async (email: string, password: string, codigoEmpresa: string) => {
-  const payload: any = {
-    email,
-    password: password,
-  };
-
-  // Solo agregar codigo_empresa si tiene valor
-  if (codigoEmpresa && codigoEmpresa.trim() !== '') {
-    payload.codigo_empresa = codigoEmpresa;
-  }
+export const login = async (email: string, password: string) => {
+  const payload = { email, password };
 
   try {
     const response = await api.post('/auth/login', payload);

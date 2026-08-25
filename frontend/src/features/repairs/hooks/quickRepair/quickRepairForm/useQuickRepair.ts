@@ -10,6 +10,7 @@ import type { QuickRepairFormProps } from '../../../types/quickRepair/quickRepai
 export function useQuickRepair({ onSuccess, onCancel }: QuickRepairFormProps) {
   const state = useQuickRepairState();
   const client = useClientSearchState();
+  client.setError(state.setError);
   const pattern = usePatternCanvas({
     drawnPattern: state.drawnPattern,
     setDrawnPattern: state.setDrawnPattern,

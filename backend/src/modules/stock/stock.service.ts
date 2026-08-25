@@ -321,7 +321,10 @@ export class StockService {
     const categories = await this.prisma.stockItem.findMany({
       where: {
         empresa_id: currentUser.empresa_id,
-        categoria: { not: null },
+        AND: [
+          { categoria: { not: '' } },
+          { categoria: { not: null } },
+        ],
       },
       select: {
         categoria: true,

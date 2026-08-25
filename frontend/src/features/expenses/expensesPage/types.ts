@@ -3,8 +3,8 @@ export interface Expense {
   date: string;
   description: string;
   category: string;
-  categoryColor: string;
-  supplier: string;
+  receiptNumber: string;
+  comprobanteUrl: string | null;
   amount: number;
   status: string;
 }

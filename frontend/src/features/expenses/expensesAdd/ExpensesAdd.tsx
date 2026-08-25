@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion';
-import { Card, CardContent } from '@/shared/components/ui/card';
 import { useExpensesAdd } from './hooks/useExpensesAdd';
 import { ExpensesAddHeader } from './components/ExpensesAddHeader';
-import { FormFields, AmountCurrencyRow } from './components/FormFields';
+import { AmountField } from './components/AmountField';
+import { FormFields } from './components/FormFields';
 import { FileUpload } from './components/FileUpload';
 import { FormActions } from './components/FormActions';
 
@@ -13,23 +13,44 @@ export default function ExpensesAdd() {
   } = useExpensesAdd();
 
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
-      className="min-h-screen bg-muted  p-4 md:p-6"
-    >
-      <div className="max-w-7xl mx-auto">
-        <ExpensesAddHeader onCancel={() => navigate('/expenses')} />
+    <div className="min-h-screen bg-background">
+      <ExpensesAddHeader onCancel={() => navigate('/expenses')} />
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Card>
-            <CardContent className="p-4 md:p-6 space-y-5">
-              <FormFields form={form} errors={errors} onChange={handleChange} />
-              <AmountCurrencyRow form={form} errors={errors} onChange={handleChange} />
-              <FileUpload file={file} onFileChange={handleFileChange} onClear={() => setFile(null)} />
-            </CardContent>
-          </Card>
-          <FormActions isLoading={isLoading} onCancel={() => navigate('/expenses')} />
+      <div className="max-w-2xl mx-auto px-4 pb-8">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.05 }}
+          >
+            <AmountField form={form} errors={errors} onChange={handleChange} />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.1 }}
+          >
+            <FormFields form={form} errors={errors} onChange={handleChange} />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.15 }}
+          >
+            <FileUpload file={file} onFileChange={handleFileChange} onClear={() => setFile(null)} />
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, delay: 0.2 }}
+          >
+            <FormActions isLoading={isLoading} onCancel={() => navigate('/expenses')} />
+          </motion.div>
         </form>
       </div>
-    </motion.div>
+    </div>
   );
 }

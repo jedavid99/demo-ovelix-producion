@@ -91,16 +91,29 @@ const QuickRepairStep1: React.FC<UseQuickRepairReturn> = ({
         >
           <h4 className="font-semibold text-foreground mb-3">Registrar Nuevo Cliente</h4>
           <div className="space-y-3">
-            <div>
-              <label htmlFor="qr-new-name" className="block text-sm font-medium text-foreground mb-1">Nombre Completo *</label>
-              <input
-                id="qr-new-name"
-                type="text"
-                value={newClient.nombre_completo}
-                onChange={(e) => setNewClient({ ...newClient, nombre_completo: e.target.value })}
-                placeholder="Ej: Juan Pérez"
-                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-sm"
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="qr-new-nombre" className="block text-sm font-medium text-foreground mb-1">Nombre *</label>
+                <input
+                  id="qr-new-nombre"
+                  type="text"
+                  value={newClient.nombre}
+                  onChange={(e) => setNewClient({ ...newClient, nombre: e.target.value })}
+                  placeholder="Ej: Juan"
+                  className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="qr-new-apellido" className="block text-sm font-medium text-foreground mb-1">Apellido *</label>
+                <input
+                  id="qr-new-apellido"
+                  type="text"
+                  value={newClient.apellido}
+                  onChange={(e) => setNewClient({ ...newClient, apellido: e.target.value })}
+                  placeholder="Ej: Pérez"
+                  className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-sm"
+                />
+              </div>
             </div>
             <div>
               <label htmlFor="qr-new-dni" className="block text-sm font-medium text-foreground mb-1">DNI</label>
@@ -124,17 +137,6 @@ const QuickRepairStep1: React.FC<UseQuickRepairReturn> = ({
                 className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-sm"
               />
             </div>
-            <div>
-              <label htmlFor="qr-new-email" className="block text-sm font-medium text-foreground mb-1">Email</label>
-              <input
-                id="qr-new-email"
-                type="email"
-                value={newClient.email}
-                onChange={(e) => setNewClient({ ...newClient, email: e.target.value })}
-                placeholder="Ej: juan@email.com"
-                className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring text-sm"
-              />
-            </div>
             <div className="flex gap-2 pt-2">
               <button
                 onClick={handleCreateClient}
@@ -146,7 +148,7 @@ const QuickRepairStep1: React.FC<UseQuickRepairReturn> = ({
               <button
                 onClick={() => {
                   setShowNewClientForm(false);
-                  setNewClient({ nombre_completo: '', dni: '', telefono: '', email: '' });
+                  setNewClient({ nombre: '', apellido: '', dni: '', telefono: '' });
                 }}
                 className="py-2 px-4 bg-muted text-foreground rounded-lg hover:bg-muted transition-colors text-sm font-medium"
               >

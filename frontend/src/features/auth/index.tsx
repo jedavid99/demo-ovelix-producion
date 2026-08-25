@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, Building2, ArrowRight, AlertCircle } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import logo from '/ovelix-claro.png';
 import { motion } from 'framer-motion';
@@ -11,35 +11,21 @@ export default function Login() {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    codigoEmpresa: '',
-    rememberMe: false
   });
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, type, checked, value } = e.target;
+    const { name, value } = e.target;
     if (errorMessage) setErrorMessage('');
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
   };
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
-    
     try {
-      // Llamamos al login del AuthContext
-      await login(
-        formData.email,
-        formData.password,
-        formData.codigoEmpresa
-      );
+      await login(formData.email, formData.password);
       navigate('/dashboard');
     } catch (error: any) {
-      console.error('Error en login:', error);
-      
-      // Mostrar mensaje detallado del backend
       const mensaje = error.response?.data?.message || 'Error al iniciar sesión. Verifica tus credenciales.';
       setErrorMessage(mensaje);
     } finally {
@@ -48,7 +34,6 @@ export default function Login() {
   };
   return (
     <main className="flex min-h-screen flex-col lg:flex-row bg-background text-primary select-none">
-      {/* Sección izquierda (branding) - la dejamos igual */}
       <section className="hidden lg:flex lg:w-1/2 relative overflow-hidden items-center justify-center p-12">
         <div className="absolute inset-0 z-0 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1588515603140-81bd9f7d1db0?q=80&w=1469&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')" }} />
         <div className="absolute inset-0 bg-gradient-to-tr from-transparent/95 to-transparent/70 z-10"></div>
@@ -87,9 +72,7 @@ export default function Login() {
           </div>
         </div>
       </section>
-      {/* Sección derecha (formulario) */}
       <section className="flex-1 flex flex-col justify-between min-h-screen p-6 lg:p-12 relative pattern-bg">
-        {/* Logo móvil */}
         <div className="w-full lg:hidden flex items-center justify-center py-4">
           <img src={logo} alt="ovelix" loading="lazy" className="w-32 h-32 sm:w-40 sm:h-40 rounded-full object-cover border-4 border-white/80 bg-black/30" />
         </div>
@@ -100,7 +83,6 @@ export default function Login() {
               <p className="text-sm text-muted-foreground">Inicia sesión para acceder a tu panel de administración.</p>
             </div>
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Email */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-muted-foreground" htmlFor="email">Correo</label>
                 <div className="relative">
@@ -108,7 +90,7 @@ export default function Login() {
                     <Mail className="w-5 h-5" />
                   </span>
                   <input
-                    className="w-full pl-11 pr-4 py-3 bg-card  border border-border rounded-xl text-sm placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                    className="w-full pl-11 pr-4 py-3 bg-card border border-border rounded-xl text-sm placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                     id="email"
                     name="email"
                     type="email"
@@ -119,27 +101,6 @@ export default function Login() {
                   />
                 </div>
               </div>
-              {/* Código de empresa (NUEVO) */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground" htmlFor="codigoEmpresa">
-                  Código de empresa
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground">
-                    <Building2 className="w-5 h-5" />
-                  </span>
-                  <input
-                    className="w-full pl-11 pr-4 py-3 bg-card  border border-border rounded-xl text-sm placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                    id="codigoEmpresa"
-                    name="codigoEmpresa"
-                    type="text"
-                    placeholder="Ej: 80YTE2 (opcional para desarrolladores)"
-                    value={formData.codigoEmpresa}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-              {/* Contraseña */}
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-semibold text-muted-foreground" htmlFor="password">
@@ -154,7 +115,7 @@ export default function Login() {
                     <Lock className="w-5 h-5" />
                   </span>
                   <input
-                    className="w-full pl-11 pr-4 py-3 bg-card  border border-border rounded-xl text-sm placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                    className="w-full pl-11 pr-4 py-3 bg-card border border-border rounded-xl text-sm placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                     id="password"
                     name="password"
                     type={showPassword ? 'text' : 'password'}
@@ -187,7 +148,7 @@ export default function Login() {
                 <ArrowRight className="w-5 h-5 group-hover:translate-x-1.5 transition-transform" />
               </button>
             </form>
-          <div className="text-center mt-6">
+            <div className="text-center mt-6">
               <p className="text-sm text-muted-foreground">
                 ¿No tienes una cuenta?{' '}
                 <button

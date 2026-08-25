@@ -1,5 +1,6 @@
 export interface CartItem {
   id: string;
+  producto_id: string;
   model: string;
   price: number;
   storage: string;
@@ -17,13 +18,13 @@ export interface IPhoneProduct {
   color: string;
   stock: 'in' | 'low' | 'out';
   quantity?: number;
+  images: string[];
 }
 
 export interface CustomerInfo {
-  name: string;
-  email: string;
-  phone: string;
-  address: string;
+  dni: string;
+  nombre: string;
+  telefono: string;
 }
 
 export interface InsurancePlan {

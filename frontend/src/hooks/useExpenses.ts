@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { expenseService } from '@/services/expenseService';
-import { useListCache } from '@/shared/hooks/useListCache';
-import { expensesCacheKey, expensesData, expensesSummaryKey, expensesSummaryData } from '@/shared/lib/dataCaches';
 import { Expense, ExpenseFilters, ExpenseListMeta, ExpenseSummary } from '@/types/expense.types';
 
 interface UseExpensesResult {
@@ -15,19 +13,44 @@ interface UseExpensesResult {
 }
 
 export const useExpenses = (filters?: ExpenseFilters): UseExpensesResult => {
-  const { data: result, loading, error, refresh } = useListCache<{ expenses: Expense[]; meta: ExpenseListMeta | null }>(
-    expensesCacheKey(filters),
-    () => expensesData(filters),
-  );
+  const [data, setData] = useState<Expense[]>([]);
+  const [meta, setMeta] = useState<ExpenseListMeta | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetch = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await expenseService.list(filters);
+      const raw = response as unknown as Record<string, unknown>;
+      const inner = raw?.data as Record<string, unknown> | undefined;
+      const arr = (inner?.data ?? inner) as Expense[];
+      const innerMeta = (inner?.meta as ExpenseListMeta | undefined) ?? null;
+      setData(Array.isArray(arr) ? arr : []);
+      setMeta(innerMeta);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      setError(e?.response?.data?.message || e?.message || 'Error al cargar gastos');
+      setData([]);
+      setMeta(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [filters]);
+
+  useEffect(() => {
+    fetch();
+  }, [fetch]);
 
   return {
-    data: result?.expenses ?? [],
-    meta: result?.meta ?? null,
-    total: result?.meta?.total ?? result?.expenses.length ?? 0,
-    totalPages: result?.meta?.totalPages ?? 1,
+    data,
+    meta,
+    total: meta?.total ?? data.length ?? 0,
+    totalPages: meta?.totalPages ?? 1,
     loading,
     error,
-    refetch: refresh,
+    refetch: fetch,
   };
 };
 
@@ -60,10 +83,30 @@ export const useExpense = (id: string) => {
 };
 
 export const useExpenseSummary = () => {
-  const { data, loading, error, refresh } = useListCache<ExpenseSummary>(
-    expensesSummaryKey(),
-    () => expensesSummaryData(),
-  );
+  const [data, setData] = useState<ExpenseSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  return { data, loading, error, refetch: refresh };
+  const fetch = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await expenseService.getSummary();
+      const raw = response as unknown as Record<string, unknown>;
+      const summary = (raw?.data ?? response) as ExpenseSummary;
+      setData(summary);
+    } catch (err: unknown) {
+      const e = err as { response?: { data?: { message?: string } }; message?: string };
+      setError(e?.response?.data?.message || e?.message || 'Error al cargar resumen');
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetch();
+  }, [fetch]);
+
+  return { data, loading, error, refetch: fetch };
 };

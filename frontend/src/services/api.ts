@@ -58,26 +58,87 @@ export function isPublicPage(pathname: string): boolean {
   );
 }
 
-// Interceptor response: maneja 401 solo en rutas protegidas
+// Interceptor response: maneja 401 con refresh automático
+let isRefreshing = false;
+let failedQueue: Array<{ resolve: (value?: any) => void; reject: (reason?: any) => void }> = [];
+
+const processQueue = (error: any | null) => {
+  failedQueue.forEach(prom => {
+    if (error) prom.reject(error);
+    else prom.resolve();
+  });
+  failedQueue = [];
+};
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     const originalRequest = error.config;
 
-    // Verificar si es 401 y NO es una ruta pública
-    if (error.response?.status === 401) {
+    // Si es 401 y no es request de refresh/login ni ruta pública
+    if (error.response?.status === 401 && !originalRequest._retry) {
       const isPublicRoute = publicRoutes.some(route =>
         originalRequest.url?.includes(route)
       );
+      const isRefreshRequest = originalRequest.url?.includes('/auth/refresh');
 
-      if (!isPublicRoute && !isPublicPage(window.location.pathname)) {
-        // Eliminar token y redirigir solo en rutas protegidas
-        clearAuthToken();
-        // Disparar evento para notificar al AuthContext
-        window.dispatchEvent(new CustomEvent('auth:logout'));
-        window.location.href = '/login';
+      if (isPublicRoute || isRefreshRequest || isPublicPage(window.location.pathname)) {
+        return Promise.reject(error);
       }
-    } else if (error.response?.status === 403 && !isPublicPage(window.location.pathname)) {
+
+      // Si ya se está refrescando, encolar
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        }).then(() => api(originalRequest));
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      const refreshToken = localStorage.getItem('refresh_token');
+      if (!refreshToken) {
+        isRefreshing = false;
+        clearAuthToken();
+        localStorage.removeItem('refresh_token');
+        window.location.href = '/login';
+        return Promise.reject(error);
+      }
+
+      try {
+        const { data } = await axios.post(
+          `${api.defaults.baseURL}/auth/refresh`,
+          { refresh_token: refreshToken },
+          { headers: { 'Content-Type': 'application/json' } }
+        );
+
+        const newAccessToken = data?.data?.access_token || data?.access_token;
+        const newRefreshToken = data?.data?.refresh_token || data?.refresh_token;
+
+        if (newAccessToken) {
+          localStorage.setItem('access_token', newAccessToken);
+          api.defaults.headers.common['Authorization'] = `Bearer ${newAccessToken}`;
+          originalRequest.headers['Authorization'] = `Bearer ${newAccessToken}`;
+        }
+        if (newRefreshToken) {
+          localStorage.setItem('refresh_token', newRefreshToken);
+        }
+
+        processQueue(null);
+        isRefreshing = false;
+        return api(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError);
+        isRefreshing = false;
+        clearAuthToken();
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('user_data');
+        window.location.href = '/login';
+        return Promise.reject(refreshError);
+      }
+    }
+
+    if (error.response?.status === 403 && !isPublicPage(window.location.pathname)) {
       window.location.href = '/unauthorized';
     }
 

@@ -1,18 +1,33 @@
 import { useNavigate } from 'react-router-dom';
-import { MdReceipt } from 'react-icons/md';
-import { Card } from '@/shared/components/ui/card';
+import { motion } from 'framer-motion';
+import { Receipt, ArrowLeft } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 
 export function NotFoundState() {
   const navigate = useNavigate();
 
   return (
-    <Card className="p-12 text-center">
-      <MdReceipt className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-      <h3 className="text-lg font-semibold mb-2">Orden no encontrada</h3>
-      <Button onClick={() => navigate('/providers/orders')}>
-        Volver al listado
-      </Button>
-    </Card>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="min-h-screen bg-muted p-4 md:p-6"
+    >
+      <div className="max-w-4xl mx-auto">
+        <div className="bg-card rounded-xl border border-border/60 shadow-sm py-16 text-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="p-3 rounded-xl bg-muted/50">
+              <Receipt size={24} className="text-muted-foreground/40" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-foreground">Orden no encontrada</p>
+              <p className="text-xs text-muted-foreground mt-0.5">La orden que buscás no existe o fue eliminada</p>
+            </div>
+            <Button onClick={() => navigate('/providers/orders')} size="sm" className="h-8 gap-1.5 text-xs mt-1">
+              <ArrowLeft size={12} /> Volver al listado
+            </Button>
+          </div>
+        </div>
+      </div>
+    </motion.div>
   );
 }

@@ -14,10 +14,10 @@ export interface QuickRepairFormProps {
 }
 
 export interface NewClient {
-  nombre_completo: string;
+  nombre: string;
+  apellido: string;
   dni: string;
   telefono: string;
-  email: string;
 }
 
 export interface UseQuickRepairReturn {

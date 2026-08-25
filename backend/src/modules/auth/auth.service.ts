@@ -33,38 +33,16 @@ export class AuthService {
       // Validar con Zod
       const validatedData = loginSchema.parse(data);
 
-      let user;
-
-      // Si no se proporciona código de empresa, buscar desarrollador global
-      if (!validatedData.codigo_empresa) {
-        user = await this.prisma.user.findFirst({
-          where: {
-            email: validatedData.email,
-            rol: {
-              name: 'DESARROLLADOR'
-            },
-            empresa_id: null,
-          },
-          include: {
-            empresa: true,
-            rol: true,
-          },
-        });
-      } else {
-        // Buscar usuario con su empresa
-        user = await this.prisma.user.findFirst({
-          where: {
-            email: validatedData.email,
-            empresa: {
-              codigo_empresa: validatedData.codigo_empresa,
-            },
-          },
-          include: {
-            empresa: true,
-            rol: true,
-          },
-        });
-      }
+      // Buscar usuario solo por email (sin código de empresa)
+      const user = await this.prisma.user.findFirst({
+        where: {
+          email: validatedData.email,
+        },
+        include: {
+          empresa: true,
+          rol: true,
+        },
+      });
 
       if (!user) {
         throw new UnauthorizedException('Credenciales inválidas');

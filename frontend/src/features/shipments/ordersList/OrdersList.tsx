@@ -34,42 +34,44 @@ const OrdersList = () => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
-      className="space-y-6"
+      className="min-h-screen bg-muted p-4 md:p-6"
     >
-      <OrdersListHeader />
-      <OrderFilters
-        searchQuery={searchQuery}
-        selectedStatus={selectedStatus}
-        onSearchChange={setSearchQuery}
-        onStatusChange={setSelectedStatus}
-        onExport={handleExport}
-      />
-      <KPICards
-        pendingOrders={pendingOrders}
-        thisMonthTotal={thisMonthTotal}
-        nextDeliveryLabel={nextDelivery ? format(nextDelivery.deliveryDate, 'dd/MM') : '-'}
-        activeProviders={activeProviders}
-      />
-      <OrdersTable
-        loading={loading}
-        orders={orders}
-        paginatedOrders={paginatedOrders}
-        filteredOrders={filteredOrders}
-      />
-      {!loading && filteredOrders.length > 0 && (
-        <OrdersPagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          startIndex={(currentPage - 1) * itemsPerPage + 1}
-          endIndex={Math.min(currentPage * itemsPerPage, filteredOrders.length)}
-          totalFiltered={filteredOrders.length}
-          onPrevPage={() => setCurrentPage(p => Math.max(1, p - 1))}
-          onNextPage={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+      <div className="max-w-7xl mx-auto space-y-4">
+        <OrdersListHeader />
+        <KPICards
+          pendingOrders={pendingOrders}
+          thisMonthTotal={thisMonthTotal}
+          nextDeliveryLabel={nextDelivery ? format(nextDelivery.deliveryDate, 'dd/MM') : '—'}
+          activeProviders={activeProviders}
         />
-      )}
+        <OrderFilters
+          searchQuery={searchQuery}
+          selectedStatus={selectedStatus}
+          onSearchChange={setSearchQuery}
+          onStatusChange={setSelectedStatus}
+          onExport={handleExport}
+        />
+        <OrdersTable
+          loading={loading}
+          orders={orders}
+          paginatedOrders={paginatedOrders}
+          filteredOrders={filteredOrders}
+        />
+        {!loading && filteredOrders.length > 0 && (
+          <OrdersPagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            startIndex={(currentPage - 1) * itemsPerPage + 1}
+            endIndex={Math.min(currentPage * itemsPerPage, filteredOrders.length)}
+            totalFiltered={filteredOrders.length}
+            onPrevPage={() => setCurrentPage(p => Math.max(1, p - 1))}
+            onNextPage={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+          />
+        )}
+      </div>
     </motion.div>
   );
 };

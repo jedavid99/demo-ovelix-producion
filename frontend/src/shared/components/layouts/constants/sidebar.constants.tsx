@@ -19,6 +19,7 @@ export const navItems: NavItem[] = [
       ]},
       { title: 'iPhone', href: '/iphone', icon: React.createElement(Smartphone, { size: 18 }), children: [
         { title: 'Ventas iPhone', href: '/iphone/sales', icon: React.createElement(ShoppingCart, { size: 14 }) },
+        { title: 'Registros', href: '/iphone/records', icon: React.createElement(ClipboardList, { size: 14 }) },
         { title: 'Seguros', href: '/iphone/insurance', icon: React.createElement(Shield, { size: 14 }) },
         { title: 'Stock iPhone', href: '/stock/iphone', icon: React.createElement(Package, { size: 14 }) },
         { title: 'Programa de Canje', href: '/iphone-canje', icon: React.createElement(TrendingUp, { size: 14 }) },

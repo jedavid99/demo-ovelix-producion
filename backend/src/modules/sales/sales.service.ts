@@ -177,20 +177,45 @@ export class SalesService {
       // Generar número de comprobante si no se proporciona
       const numeroComprobante = validatedData.numero_comprobante || await this.generateSaleNumber(currentUser.empresa_id, tx);
 
-      // Crear venta
+      // Crear venta (sin items primero)
       const sale = await tx.sale.create({
         data: {
-          ...validatedData,
-          empresa_id: currentUser.empresa_id,
-          vendedor_id: currentUser.id,
+          total: validatedData.total,
+          metodo_pago: validatedData.metodo_pago,
+          monto_recibido: validatedData.monto_recibido,
+          cambio: validatedData.cambio ?? 0,
           numero_comprobante: numeroComprobante,
           estado: 'completada',
+          cliente_id: validatedData.cliente_id || null,
+          empresa_id: currentUser.empresa_id,
+          vendedor_id: currentUser.id,
         } as any,
         include: {
           cliente: true,
-          items: true,
         },
       });
+
+      // Crear items de la venta
+      if (validatedData.items.length > 0) {
+        await tx.saleItem.createMany({
+          data: validatedData.items.map((item) => ({
+            sale_id: sale.id,
+            producto_id: item.producto_id,
+            producto_nombre: item.producto_nombre,
+            cantidad: item.cantidad,
+            precio_unitario: item.precio_unitario,
+            subtotal: item.subtotal,
+          })),
+        });
+      }
+
+      // Obtener venta completa con items
+      const fullSale = await tx.sale.findUnique({
+        where: { id: sale.id },
+        include: { cliente: true, items: true },
+      });
+
+      return fullSale;
 
       return sale;
     });

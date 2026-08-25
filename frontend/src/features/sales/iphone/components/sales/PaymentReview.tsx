@@ -16,12 +16,13 @@ interface PaymentReviewProps {
   onPaymentChange: (method: string) => void;
   onBack: () => void;
   onComplete: () => void;
+  processing?: boolean;
 }
 
 export const PaymentReview = ({
   cart, customerInfo, paymentMethod,
   subtotal, tax, insuranceTotal, total,
-  onPaymentChange, onBack, onComplete,
+  onPaymentChange, onBack, onComplete, processing,
 }: PaymentReviewProps) => (
   <div className="max-w-2xl mx-auto space-y-6">
     <h2 className="text-2xl font-bold text-foreground">Pago y confirmación</h2>
@@ -42,11 +43,12 @@ export const PaymentReview = ({
           </div>
         </div>
         <div className="border-t border-border pt-6">
-          <h3 className="font-semibold text-foreground mb-4">Entregar a</h3>
-          <p className="text-foreground">{customerInfo.name}</p>
-          <p className="text-sm text-muted-foreground">{customerInfo.email}</p>
-          <p className="text-sm text-muted-foreground">{customerInfo.phone}</p>
-          <p className="text-sm text-muted-foreground">{customerInfo.address}</p>
+          <h3 className="font-semibold text-foreground mb-4">Datos del cliente</h3>
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground">DNI: <span className="text-foreground font-medium">{customerInfo.dni}</span></p>
+            <p className="text-sm text-muted-foreground">Nombre: <span className="text-foreground font-medium">{customerInfo.nombre}</span></p>
+            {customerInfo.telefono && <p className="text-sm text-muted-foreground">Teléfono: <span className="text-foreground font-medium">{customerInfo.telefono}</span></p>}
+          </div>
         </div>
         <div className="border-t border-border pt-6">
           <h3 className="font-semibold text-foreground mb-4 flex items-center gap-2">
@@ -103,8 +105,8 @@ export const PaymentReview = ({
     </Card>
     <div className="flex gap-3">
       <Button onClick={onBack} variant="outline" className="flex-1">Atrás</Button>
-      <Button onClick={onComplete} className="flex-1">
-        <CheckCircle size={20} className="mr-2" /> Completar venta
+      <Button onClick={onComplete} className="flex-1" disabled={processing}>
+        {processing ? 'Procesando...' : <><CheckCircle size={20} className="mr-2" /> Completar venta</>}
       </Button>
     </div>
   </div>

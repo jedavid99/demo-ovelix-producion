@@ -486,21 +486,24 @@ model SaleItem {
 }
 
 model Expense {
-  id          String   @id @default(uuid())
-  descripcion String
-  categoria   String
-  proveedor   String?
-  monto       Decimal  @db.Decimal(12, 2)
-  moneda      String   @default("ARS")
-  metodo_pago String   @default("efectivo")
-  estado      String   @default("completada")
-  fecha       DateTime @default(now())
-  empresa_id  String
-  usuario_id  String?
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
-  empresa     Company  @relation(fields: [empresa_id], references: [id])
-  usuario     User?    @relation(fields: [usuario_id], references: [id])
+  id                 String   @id @default(uuid())
+  descripcion        String
+  categoria          String
+  proveedor          String?
+  notas              String?
+  numero_comprobante String?
+  comprobante_url    String?
+  monto              Decimal  @db.Decimal(12, 2)
+  moneda             String   @default("ARS")
+  metodo_pago        String   @default("efectivo")
+  estado             String   @default("completada")
+  fecha              DateTime @default(now())
+  empresa_id         String
+  usuario_id         String?
+  created_at         DateTime @default(now())
+  updated_at         DateTime @updatedAt
+  empresa            Company  @relation(fields: [empresa_id], references: [id])
+  usuario            User?    @relation(fields: [usuario_id], references: [id])
 
   @@index([empresa_id])
   @@index([categoria])

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from '@/shared/components/ui/use-toast';
 import { expenseService } from '@/services/expenseService';
+import api from '@/services/api';
 import type { ExpenseForm } from '../types';
 import type { MetodoPagoGasto } from '@/types/expense.types';
 
@@ -11,10 +12,21 @@ const PAYMENT_METHOD_MAP: Record<string, MetodoPagoGasto> = {
   bank: 'transferencia',
 };
 
+async function uploadFileToR2(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('folder', 'gastos');
+  const res = await api.post('/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  const data = res.data?.data ?? res.data;
+  return data.url;
+}
+
 export function useExpensesAdd() {
   const navigate = useNavigate();
   const [form, setForm] = useState<ExpenseForm>({
-    title: '', amount: '', currency: 'USD', date: '', category: '', supplier: '', paymentMethod: 'cash',
+    title: '', amount: '', date: '', category: '', notes: '', receiptNumber: '', paymentMethod: 'cash',
   });
   const [file, setFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -35,7 +47,6 @@ export function useExpensesAdd() {
     if (!form.amount || parseFloat(form.amount) <= 0) newErrors.amount = 'El monto debe ser mayor a 0';
     if (!form.date) newErrors.date = 'La fecha es obligatoria';
     if (!form.category) newErrors.category = 'La categoría es obligatoria';
-    if (!form.supplier) newErrors.supplier = 'El proveedor es obligatorio';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -45,12 +56,19 @@ export function useExpensesAdd() {
     if (!validate()) return;
     setIsLoading(true);
     try {
+      let comprobanteUrl: string | undefined;
+      if (file) {
+        comprobanteUrl = await uploadFileToR2(file);
+      }
+
       await expenseService.create({
         descripcion: form.title.trim(),
         categoria: form.category,
-        proveedor: form.supplier,
+        notas: form.notes.trim() || undefined,
+        numero_comprobante: form.receiptNumber.trim() || undefined,
+        comprobante_url: comprobanteUrl,
         monto: parseFloat(form.amount),
-        moneda: form.currency,
+        moneda: 'ARS',
         metodo_pago: PAYMENT_METHOD_MAP[form.paymentMethod] || 'efectivo',
         fecha: new Date(form.date).toISOString(),
       });

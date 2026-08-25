@@ -107,7 +107,7 @@ permissionsService = {
       expect(result.access_token).toBe('mock_token');
       expect(result.refresh_token).toBe('mock_token');
       expect(result.user).toBeDefined();
-      expect(result.user.password).toBeUndefined();
+      expect((result.user as any).password).toBeUndefined();
     });
 
     it('should throw UnauthorizedException when user not found', async () => {

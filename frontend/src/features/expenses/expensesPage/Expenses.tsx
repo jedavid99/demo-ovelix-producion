@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/shared/components/ui/card';
 import { ExpensesHeader } from './components/ExpensesHeader';
@@ -7,16 +7,10 @@ import { ExpenseFilters } from './components/ExpenseFilters';
 import { ExpenseTable } from './components/ExpenseTable';
 import { CategorySidebar } from './components/CategorySidebar';
 import { useExpenses, useExpenseSummary } from '@/hooks/useExpenses';
+import { expenseService } from '@/services/expenseService';
 import type { Expense } from '@/types/expense.types';
 
-const CATEGORY_COLORS: Record<string, string> = {
-  spare_parts: 'blue',
-  utilities: 'purple',
-  rent: 'rose',
-  salaries: 'amber',
-  marketing: 'blue',
-  other: 'outline',
-};
+const PAGE_SIZE = 10;
 
 function dateRange(filter: string): { fecha_desde?: string; fecha_hasta?: string } {
   const now = new Date();
@@ -30,11 +24,13 @@ function dateRange(filter: string): { fecha_desde?: string; fecha_hasta?: string
       const from = new Date(now.getFullYear(), now.getMonth() - 3, 1).toISOString();
       return { fecha_desde: from, fecha_hasta: to };
     }
-    case 'last-30':
-    default: {
+    case 'last-30': {
       const from = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
       return { fecha_desde: from, fecha_hasta: to };
     }
+    case 'all':
+    default:
+      return {};
   }
 }
 
@@ -44,10 +40,10 @@ function mapExpenseToView(e: Expense) {
     date: formatDate(e.fecha),
     description: e.descripcion,
     category: e.categoria,
-    categoryColor: CATEGORY_COLORS[e.categoria] || 'outline',
-    supplier: e.proveedor || '—',
+    receiptNumber: e.numero_comprobante || '—',
+    comprobanteUrl: e.comprobante_url || null,
     amount: Number(e.monto) || 0,
-    status: e.estado === 'pendiente' ? 'Pending' : 'Paid',
+    status: e.estado === 'pendiente' ? 'Pendiente' : e.estado === 'anulada' ? 'Anulado' : 'Pagado',
   };
 }
 
@@ -58,19 +54,31 @@ function formatDate(iso: string) {
 
 export default function Expenses() {
   const navigate = useNavigate();
-  const [dateFilter, setDateFilter] = useState('last-30');
+  const [dateFilter, setDateFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [paymentFilter, setPaymentFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [availableCategories, setAvailableCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    expenseService.getCategories()
+      .then((res) => {
+        const raw = res as unknown;
+        const cats = Array.isArray(raw) ? raw : Array.isArray((raw as Record<string, unknown>)?.data) ? (raw as Record<string, unknown>).data : [];
+        setAvailableCategories(cats as string[]);
+      })
+      .catch(() => {});
+  }, []);
 
   const filters = useMemo(
     () => ({
-      page: 1,
-      limit: 50,
+      page,
+      limit: PAGE_SIZE,
       ...dateRange(dateFilter),
       categoria: categoryFilter !== 'all' ? categoryFilter : undefined,
       metodo_pago: paymentFilter !== 'all' ? paymentFilter : undefined,
     }),
-    [dateFilter, categoryFilter, paymentFilter],
+    [page, dateFilter, categoryFilter, paymentFilter],
   );
 
   const { data, totalPages, total, loading, error, refetch } = useExpenses(filters);
@@ -83,6 +91,8 @@ export default function Expenses() {
     categoryTotals[e.category] = (categoryTotals[e.category] || 0) + e.amount;
   });
   const totalSpent = Object.values(categoryTotals).reduce((a, b) => a + b, 0);
+
+  useEffect(() => { setPage(1); }, [dateFilter, categoryFilter, paymentFilter]);
 
   return (
     <div className="space-y-6">
@@ -103,6 +113,7 @@ export default function Expenses() {
                 dateFilter={dateFilter}
                 categoryFilter={categoryFilter}
                 paymentFilter={paymentFilter}
+                availableCategories={availableCategories}
                 onDateChange={setDateFilter}
                 onCategoryChange={setCategoryFilter}
                 onPaymentChange={setPaymentFilter}
@@ -117,6 +128,8 @@ export default function Expenses() {
             onRetry={refetch}
             totalCount={total}
             totalPages={totalPages}
+            currentPage={page}
+            onPageChange={setPage}
           />
         </div>
         <CategorySidebar expenses={expenses} categoryTotals={summary?.categoryTotals ?? categoryTotals} totalSpent={summary?.totalSpent ?? totalSpent} />

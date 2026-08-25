@@ -23,6 +23,7 @@ export class StorageService {
     'image/webp',
     'image/gif',
     'image/avif',
+    'application/pdf',
   ];
   private static readonly MAX_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -43,7 +44,7 @@ export class StorageService {
   private validateFile(file: Express.Multer.File) {
     if (!StorageService.ALLOWED_MIME.includes(file.mimetype)) {
       throw new BadRequestException(
-        `Tipo de archivo no permitido: ${file.mimetype}. Solo se aceptan imágenes (JPEG, PNG, WebP, GIF, AVIF).`,
+        `Tipo de archivo no permitido: ${file.mimetype}. Solo se aceptan imágenes (JPEG, PNG, WebP, GIF, AVIF) o PDF.`,
       );
     }
     if (file.size > StorageService.MAX_SIZE) {

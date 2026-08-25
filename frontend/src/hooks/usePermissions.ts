@@ -47,11 +47,19 @@ export const PERMISSIONS = {
   AUDIT_VIEW: 'audit.view',
   DEVELOPER_VIEW: 'developer.view',
   DEVELOPER_MANAGE: 'developer.manage',
+  WHATSAPP_VIEW: 'whatsapp.view',
+  BUDGETS_VIEW: 'budgets.view',
+  BUDGETS_CREATE: 'budgets.create',
+  EXPENSES_VIEW: 'expenses.view',
+  EXPENSES_CREATE: 'expenses.create',
+  EXPENSES_EDIT: 'expenses.edit',
+  EXPENSES_DELETE: 'expenses.delete',
 } as const;
 
 export type Permission = typeof PERMISSIONS[keyof typeof PERMISSIONS];
 
 // Mapeo de páginas a permisos (para UI amigable)
+// Cada página tiene permisos granulares: view, create, edit, delete
 export const PAGE_PERMISSIONS = {
   dashboard: {
     title: 'Dashboard',
@@ -76,12 +84,17 @@ export const PAGE_PERMISSIONS = {
   providers: {
     title: 'Proveedores',
     icon: '🚚',
-    permissions: [PERMISSIONS.STOCK_VIEW, PERMISSIONS.STOCK_CREATE],
+    permissions: [PERMISSIONS.STOCK_VIEW, PERMISSIONS.STOCK_CREATE, PERMISSIONS.STOCK_EDIT],
   },
   repairs: {
     title: 'Reparaciones',
     icon: '🔧',
     permissions: [PERMISSIONS.REPAIRS_VIEW, PERMISSIONS.REPAIRS_CREATE, PERMISSIONS.REPAIRS_EDIT, PERMISSIONS.REPAIRS_DELETE, PERMISSIONS.REPAIRS_ASSIGN],
+  },
+  budgets: {
+    title: 'Presupuestos',
+    icon: '📋',
+    permissions: [PERMISSIONS.BUDGETS_VIEW, PERMISSIONS.BUDGETS_CREATE],
   },
   shipping: {
     title: 'Envíos',
@@ -96,7 +109,7 @@ export const PAGE_PERMISSIONS = {
   expenses: {
     title: 'Gastos',
     icon: '💸',
-    permissions: [PERMISSIONS.SETTINGS_VIEW, PERMISSIONS.SETTINGS_EDIT],
+    permissions: [PERMISSIONS.EXPENSES_VIEW, PERMISSIONS.EXPENSES_CREATE, PERMISSIONS.EXPENSES_EDIT, PERMISSIONS.EXPENSES_DELETE],
   },
   reports: {
     title: 'Reportes',
@@ -112,6 +125,11 @@ export const PAGE_PERMISSIONS = {
     title: 'iPhone',
     icon: '📱',
     permissions: [PERMISSIONS.SALES_VIEW, PERMISSIONS.SALES_CREATE],
+  },
+  whatsapp: {
+    title: 'WhatsApp',
+    icon: '💬',
+    permissions: [PERMISSIONS.WHATSAPP_VIEW],
   },
   users: {
     title: 'Usuarios',
@@ -145,6 +163,18 @@ export const PAGE_PERMISSIONS = {
   },
 };
 
+// Rutas paramétricas → permisos requeridos (el :id se resuelve en runtime)
+const PARAMETRIC_ROUTE_PATTERNS: Array<{ pattern: RegExp; permissions: Permission[] }> = [
+  { pattern: /^\/reparaciones\/edit\/[^/]+$/, permissions: [PERMISSIONS.REPAIRS_EDIT] },
+  { pattern: /^\/reparaciones\/qr-details\/[^/]+$/, permissions: [PERMISSIONS.REPAIRS_VIEW] },
+  { pattern: /^\/stock\/[^/]+\/edit$/, permissions: [PERMISSIONS.STOCK_EDIT] },
+  { pattern: /^\/stock\/iphone\/[^/]+\/edit$/, permissions: [PERMISSIONS.STOCK_EDIT] },
+  { pattern: /^\/stock\/repuestos\/[^/]+\/edit$/, permissions: [PERMISSIONS.STOCK_EDIT] },
+  { pattern: /^\/providers\/orders\/edit\/[^/]+$/, permissions: [PERMISSIONS.STOCK_EDIT] },
+  { pattern: /^\/providers\/orders\/[^/]+$/, permissions: [PERMISSIONS.STOCK_VIEW] },
+  { pattern: /^\/expenses\/[^/]+\/edit$/, permissions: [PERMISSIONS.EXPENSES_EDIT] },
+];
+
 // Mapeo de rutas a permisos requeridos
 export const ROUTE_PERMISSIONS: Record<string, Permission[]> = {
   '/': [PERMISSIONS.DASHBOARD_VIEW],
@@ -156,15 +186,16 @@ export const ROUTE_PERMISSIONS: Record<string, Permission[]> = {
   '/stock': [PERMISSIONS.STOCK_VIEW],
   '/stock/add': [PERMISSIONS.STOCK_CREATE],
   '/stock/repuestos': [PERMISSIONS.STOCK_VIEW],
+  '/stock/repuestos/add': [PERMISSIONS.STOCK_CREATE],
   '/stock/iphone': [PERMISSIONS.STOCK_VIEW],
   '/stock/iphone-add': [PERMISSIONS.STOCK_CREATE],
   '/stock/iphone-insurance': [PERMISSIONS.STOCK_VIEW],
   '/reparaciones/list': [PERMISSIONS.REPAIRS_VIEW],
   '/reparaciones/add': [PERMISSIONS.REPAIRS_CREATE],
   '/reparaciones/add-simple': [PERMISSIONS.REPAIRS_CREATE],
-  '/reparaciones/edit/:id': [PERMISSIONS.REPAIRS_EDIT],
-  '/reparaciones/confirmation': [PERMISSIONS.REPAIRS_VIEW],
+  '/reparaciones/quick-add': [PERMISSIONS.REPAIRS_CREATE],
   '/reparaciones/budgets': [PERMISSIONS.REPAIRS_VIEW],
+  '/reparaciones/budget-requests': [PERMISSIONS.BUDGETS_VIEW],
   '/reparaciones/qr-scanner': [PERMISSIONS.REPAIRS_VIEW],
   '/costos-reparaciones': [PERMISSIONS.REPAIRS_VIEW],
   '/caja-diaria': [PERMISSIONS.CASH_VIEW],
@@ -179,14 +210,16 @@ export const ROUTE_PERMISSIONS: Record<string, Permission[]> = {
   '/billing/ARCA/iva': [PERMISSIONS.SALES_VIEW],
   '/settings': [PERMISSIONS.SETTINGS_VIEW],
   '/profile': [PERMISSIONS.SETTINGS_VIEW],
-  '/expenses': [PERMISSIONS.SETTINGS_VIEW],
-  '/expenses/add': [PERMISSIONS.SETTINGS_EDIT],
-  '/expenses/categories': [PERMISSIONS.SETTINGS_EDIT],
+  '/expenses': [PERMISSIONS.EXPENSES_VIEW],
+  '/expenses/add': [PERMISSIONS.EXPENSES_CREATE],
+  '/expenses/categories': [PERMISSIONS.EXPENSES_VIEW],
   '/notifications': [PERMISSIONS.SETTINGS_VIEW],
   '/docs': [PERMISSIONS.SETTINGS_VIEW],
   '/help': [PERMISSIONS.SETTINGS_VIEW],
+  '/whatsapp': [PERMISSIONS.WHATSAPP_VIEW],
   // Developer routes
   '/developer': [PERMISSIONS.DEVELOPER_VIEW],
+  '/developer/dashboard': [PERMISSIONS.DEVELOPER_VIEW],
   '/developer/companies': [PERMISSIONS.COMPANIES_VIEW],
   '/developer/users': [PERMISSIONS.USERS_VIEW],
   '/developer/database': [PERMISSIONS.DEVELOPER_MANAGE],
@@ -210,8 +243,6 @@ export const ROUTE_PERMISSIONS: Record<string, Permission[]> = {
   '/providers/add': [PERMISSIONS.STOCK_CREATE],
   '/providers/orders': [PERMISSIONS.STOCK_VIEW],
   '/providers/orders/add': [PERMISSIONS.STOCK_CREATE],
-  '/providers/orders/edit/:id': [PERMISSIONS.STOCK_EDIT],
-  '/providers/orders/:id': [PERMISSIONS.STOCK_VIEW],
   // Envios
   '/envios': [PERMISSIONS.STOCK_VIEW],
   '/envios/tracking': [PERMISSIONS.STOCK_VIEW],
@@ -229,44 +260,38 @@ export const usePermissions = () => {
 
   const permissions: string[] = user?.permissions || [];
 
-  /**
-   * Verifica si el usuario tiene un permiso específico
-   */
   const hasPermission = (permission: Permission): boolean => {
     return permissions.includes(permission);
   };
 
-  /**
-   * Verifica si el usuario tiene alguno de los permisos especificados
-   */
   const hasAnyPermission = (requiredPermissions: Permission[]): boolean => {
     return requiredPermissions.some(permission => permissions.includes(permission));
   };
 
-  /**
-   * Verifica si el usuario tiene todos los permisos especificados
-   */
   const hasAllPermissions = (requiredPermissions: Permission[]): boolean => {
     return requiredPermissions.every(permission => permissions.includes(permission));
   };
 
-  /**
-   * Verifica si el usuario puede acceder a una ruta específica
-   */
   const canAccessRoute = (path: string): boolean => {
-    const requiredPermissions = ROUTE_PERMISSIONS[path];
-    
-    // Si aún está cargando, permitir acceso temporalmente para evitar bloqueos
     if (isLoading) {
-      return true;
-    }
-    
-    if (!requiredPermissions || requiredPermissions.length === 0) {
-      return true; // No se requieren permisos específicos
+      return false;
     }
 
-    const hasAccess = hasAnyPermission(requiredPermissions);
-    return hasAccess;
+    // 1. Buscar match exacto en ROUTE_PERMISSIONS
+    const exactMatch = ROUTE_PERMISSIONS[path];
+    if (exactMatch && exactMatch.length > 0) {
+      return hasAnyPermission(exactMatch);
+    }
+
+    // 2. Buscar match por patrón paramétrico
+    for (const { pattern, permissions: required } of PARAMETRIC_ROUTE_PATTERNS) {
+      if (pattern.test(path)) {
+        return hasAnyPermission(required);
+      }
+    }
+
+    // 3. Sin restricción definida → permitir
+    return true;
   };
 
   return {

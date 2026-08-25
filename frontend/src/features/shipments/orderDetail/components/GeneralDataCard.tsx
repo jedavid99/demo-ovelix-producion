@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
-import { MdCalendarToday, MdLocalShipping, MdCheckCircle, MdBusiness } from 'react-icons/md';
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
+import { motion } from 'framer-motion';
+import { Calendar, Truck, CheckCircle, Building2, StickyNote } from 'lucide-react';
 import type { Order } from '../types';
 
 interface GeneralDataCardProps {
@@ -9,50 +9,74 @@ interface GeneralDataCardProps {
 
 export function GeneralDataCard({ order }: GeneralDataCardProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Datos generales</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-center gap-3">
-            <MdCalendarToday className="text-muted-foreground" />
-            <div>
-              <p className="text-sm text-muted-foreground">Fecha de emisión</p>
-              <p className="font-medium">{format(order.issueDate, 'dd/MM/yyyy')}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <MdLocalShipping className="text-muted-foreground" />
-            <div>
-              <p className="text-sm text-muted-foreground">Fecha estimada de entrega</p>
-              <p className="font-medium">{format(order.deliveryDate, 'dd/MM/yyyy')}</p>
-            </div>
-          </div>
+    <div className="bg-card border border-border/60 rounded-xl shadow-sm overflow-hidden">
+      <div className="flex items-center gap-2.5 px-5 pt-4 pb-2">
+        <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-primary/10 text-primary text-[11px] font-black">1</div>
+        <span className="text-xs font-bold tracking-tight text-foreground">Datos de la orden</span>
+      </div>
+
+      <div className="px-5 pb-5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <DataCell
+            icon={<Calendar size={12} />}
+            label="Emisión"
+            value={format(new Date(order.issueDate), 'dd/MM/yyyy')}
+            color="text-blue-600"
+            bg="bg-blue-500/10"
+          />
+          <DataCell
+            icon={<Truck size={12} />}
+            label="Entrega estimada"
+            value={order.deliveryDate ? format(new Date(order.deliveryDate), 'dd/MM/yyyy') : '—'}
+            color="text-amber-600"
+            bg="bg-amber-500/10"
+          />
           {order.actualDeliveryDate && (
-            <div className="flex items-center gap-3">
-              <MdCheckCircle className="text-muted-foreground" />
-              <div>
-                <p className="text-sm text-muted-foreground">Fecha de entrega real</p>
-                <p className="font-medium">{format(order.actualDeliveryDate, 'dd/MM/yyyy')}</p>
-              </div>
-            </div>
+            <DataCell
+              icon={<CheckCircle size={12} />}
+              label="Entrega real"
+              value={format(new Date(order.actualDeliveryDate), 'dd/MM/yyyy')}
+              color="text-emerald-600"
+              bg="bg-emerald-500/10"
+            />
           )}
-          <div className="flex items-center gap-3">
-            <MdBusiness className="text-muted-foreground" />
-            <div>
-              <p className="text-sm text-muted-foreground">Proveedor</p>
-              <p className="font-medium">{order.provider}</p>
-            </div>
-          </div>
+          <DataCell
+            icon={<Building2 size={12} />}
+            label="Proveedor"
+            value={order.provider}
+            color="text-violet-600"
+            bg="bg-violet-500/10"
+          />
         </div>
+
         {order.notes && (
-          <div className="mt-4 pt-4 border-t">
-            <p className="text-sm text-muted-foreground mb-1">Notas</p>
-            <p className="text-sm">{order.notes}</p>
+          <div className="mt-3 bg-muted/30 border border-border/40 rounded-lg px-3 py-2.5">
+            <div className="flex items-center gap-1.5 mb-1">
+              <StickyNote size={10} className="text-muted-foreground" />
+              <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Notas</span>
+            </div>
+            <p className="text-xs text-foreground">{order.notes}</p>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
+  );
+}
+
+function DataCell({ icon, label, value, color, bg }: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  color: string;
+  bg: string;
+}) {
+  return (
+    <div className="bg-muted/30 border border-border/40 rounded-lg px-3 py-2.5">
+      <div className="flex items-center gap-1.5 mb-1">
+        <div className={`p-1 rounded-md ${bg}`}>{icon}</div>
+        <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{label}</span>
+      </div>
+      <p className="text-xs font-semibold text-foreground truncate">{value}</p>
+    </div>
   );
 }

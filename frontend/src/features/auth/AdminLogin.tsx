@@ -41,8 +41,8 @@ export default function AdminLogin() {
     setIsLoading(true);
     
     try {
-      // Login como desarrollador (sin código de empresa)
-      await login(email, password, '');
+      // Login como desarrollador
+      await login(email, password);
       navigate('/developer');
     } catch (err: any) {
       setError(err.response?.data?.message || 'Error al iniciar sesión');

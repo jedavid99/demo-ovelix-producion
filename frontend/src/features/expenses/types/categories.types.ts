@@ -9,6 +9,7 @@ export interface Category {
   icon: string
   expenseCount: number
   totalAmount: number
+  hexColor: string
 }
 
 export interface KpiItem {

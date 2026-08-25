@@ -1,23 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { searchClients as searchClientsApi, createClient as createClientApi } from '../../../services/quickRepair/quickRepairApi';
 import type { Client, NewClient } from '../../../types/quickRepair/quickRepair.types';
 
-interface ClientDeps {
-  clientSearch: string;
-  setClientSearch: (v: string) => void;
-  setClients: (v: Client[]) => void;
-  setShowClientDropdown: (v: boolean) => void;
-  setError: (v: string | null) => void;
-}
+const EMPTY_CLIENT: NewClient = { nombre: '', apellido: '', dni: '', telefono: '' };
 
 export function useClientSearchState() {
   const [clients, setClients] = useState<Client[]>([]);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [showClientDropdown, setShowClientDropdown] = useState(false);
   const [showNewClientForm, setShowNewClientForm] = useState(false);
-  const [newClient, setNewClient] = useState<NewClient>({ nombre_completo: '', dni: '', telefono: '', email: '' });
+  const [newClient, setNewClient] = useState<NewClient>(EMPTY_CLIENT);
   const [creatingClient, setCreatingClient] = useState(false);
   const [clientSearch, setClientSearch] = useState('');
+  const setErrorRef = useRef<((v: string | null) => void) | null>(null);
+
+  const setError = (fn: (v: string | null) => void) => {
+    setErrorRef.current = fn;
+  };
 
   useEffect(() => {
     const timer = setTimeout(async () => {
@@ -45,22 +44,27 @@ export function useClientSearchState() {
     setShowClientDropdown(false);
   };
 
-  const handleCreateClient = async (setError: (v: string | null) => void) => {
-    if (!newClient.nombre_completo.trim() || !newClient.telefono.trim()) {
-      setError('Por favor completa el nombre y tel\u00E9fono del cliente');
+  const handleCreateClient = async () => {
+    const fullName = `${newClient.nombre} ${newClient.apellido}`.trim();
+    if (!fullName || !newClient.telefono.trim()) {
+      setErrorRef.current?.('Por favor completa el nombre, apellido y teléfono del cliente');
       return;
     }
     try {
       setCreatingClient(true);
-      setError(null);
-      const createdClient = await createClientApi(newClient);
+      setErrorRef.current?.(null);
+      const createdClient = await createClientApi({
+        nombre_completo: fullName,
+        dni: newClient.dni,
+        telefono: newClient.telefono,
+      });
       setSelectedClient(createdClient);
       setClientSearch(createdClient.nombre_completo);
       setShowNewClientForm(false);
-      setNewClient({ nombre_completo: '', dni: '', telefono: '', email: '' });
+      setNewClient(EMPTY_CLIENT);
     } catch (err: any) {
       console.error('Error creating client:', err);
-      setError(err?.response?.data?.message || 'Error al crear el cliente');
+      setErrorRef.current?.(err?.response?.data?.message || 'Error al crear el cliente');
     } finally {
       setCreatingClient(false);
     }
@@ -69,7 +73,7 @@ export function useClientSearchState() {
   const handleShowNewClientForm = () => {
     setShowNewClientForm(true);
     setShowClientDropdown(false);
-    setNewClient({ nombre_completo: clientSearch, dni: '', telefono: '', email: '' });
+    setNewClient({ nombre: clientSearch, apellido: '', dni: '', telefono: '' });
   };
 
   return {
@@ -77,5 +81,6 @@ export function useClientSearchState() {
     showClientDropdown, setShowClientDropdown, showNewClientForm, setShowNewClientForm,
     newClient, setNewClient, creatingClient, clientSearch, setClientSearch,
     handleClientSelect, handleCreateClient, handleShowNewClientForm,
+    setError,
   };
 }
