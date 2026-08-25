@@ -55,7 +55,7 @@ export function CustomerDeviceInfo({ data }: { data: ServiceOrderData }) {
         <div className="text-lg font-semibold text-[#0f172a]">{data.deviceModel || 'Laptop Dell XPS 15'}</div>
         <div className="text-sm text-[#475569] mt-2 space-y-1">
           <div className="flex justify-between"><span className="text-[#64748b]">N/S:</span><span className="font-mono">{data.deviceSerial || '5XJ2K93-8821'}</span></div>
-          <div className="flex justify-between"><span className="text-[#64748b]">IMEI:</span><span className="font-mono">{data.deviceImei || '—'}</span></div>
+          <div className="flex justify-between"><span className="text-[#64748b]">IMEI:</span><span className="font-mono">{data.deviceImei || 'SIN IMEI '}</span></div>
         </div>
       </div>
     </div>

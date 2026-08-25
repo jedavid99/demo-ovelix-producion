@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import api from '@/services/api';
@@ -9,7 +9,33 @@ import type { ServiceOrderData } from '../../types/pdfConfig/pdfConfig.types';
 export function usePDFConfig() {
   const [data, setData] = useState<ServiceOrderData>(defaultData);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [loading, setLoading] = useState(true);
   const previewRef = useRef<HTMLDivElement>(null);
+
+  // Cargar configuración desde el backend
+  useEffect(() => {
+    api.get('/business-info')
+      .then((res) => {
+        const info = res.data?.data || res.data;
+        const pdfCfg = info?.pdf_config || {};
+        setData(prev => ({
+          ...prev,
+          companyName: info?.nombre_negocio || prev.companyName,
+          companyAddress: pdfCfg.companyAddress || info?.direccion || prev.companyAddress,
+          companyPhone: pdfCfg.companyPhone || info?.telefono || prev.companyPhone,
+          companyEmail: pdfCfg.companyEmail || info?.email || prev.companyEmail,
+          companyCuit: pdfCfg.companyCuit || info?.cuit || prev.companyCuit,
+          companyLogo: pdfCfg.companyLogo || info?.logo_url || prev.companyLogo,
+          warrantyTerms: pdfCfg.warrantyTerms || prev.warrantyTerms,
+          showWatermark: pdfCfg.showWatermark ?? prev.showWatermark,
+          watermarkUrl: pdfCfg.watermarkUrl || prev.watermarkUrl,
+          clientId: pdfCfg.clientId || prev.clientId,
+          technicianName: pdfCfg.technicianName || prev.technicianName,
+        }));
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
 
   const handleChange = useCallback(<K extends keyof ServiceOrderData>(key: K, value: ServiceOrderData[K]) => {
     setData(prev => ({ ...prev, [key]: value }));
@@ -17,16 +43,39 @@ export function usePDFConfig() {
 
   const resetData = useCallback(() => setData(defaultData), []);
 
-  const handleSave = useCallback(() => toast({ title: 'Éxito', description: 'Configuración guardada localmente.' }), []);
+  const handleSave = useCallback(async () => {
+    try {
+      await api.put('/business-info', {
+        nombre_negocio: data.companyName,
+        direccion: data.companyAddress,
+        telefono: data.companyPhone,
+        email: data.companyEmail,
+        pdf_config: {
+          companyName: data.companyName,
+          companyAddress: data.companyAddress,
+          companyPhone: data.companyPhone,
+          companyEmail: data.companyEmail,
+          warrantyMonths: data.warrantyMonths,
+          warrantyTerms: data.warrantyTerms,
+          showWatermark: data.showWatermark,
+          watermarkUrl: data.watermarkUrl,
+        },
+      });
+      toast({ title: 'Éxito', description: 'Configuración PDF guardada.' });
+    } catch {
+      toast({ title: 'Error', description: 'No se pudo guardar la configuración.', variant: 'destructive' });
+    }
+  }, [data]);
 
   const generatePDF = useCallback(async () => {
     setIsGenerating(true);
     try {
       const response = await api.post('/repairs/generate-config-pdf', {
-        companyName: data.companyName, companyAddress: data.companyAddress, companyPhone: data.companyPhone, companyEmail: data.companyEmail,
-        orderNumber: data.orderNumber, orderDate: data.orderDate, clientName: data.clientName, clientPhone: data.clientPhone, clientEmail: data.clientEmail,
+        companyName: data.companyName, companyAddress: data.companyAddress, companyPhone: data.companyPhone, companyEmail: data.companyEmail, companyCuit: data.companyCuit, companyLogo: data.companyLogo,
+        orderNumber: data.orderNumber, orderDate: data.orderDate, clientName: data.clientName, clientPhone: data.clientPhone, clientId: data.clientId,
         deviceModel: data.deviceModel, deviceImei: data.deviceImei, deviceSerial: data.deviceSerial, repairDescription: data.repairDescription,
-        totalPrice: data.totalPrice, warrantyMonths: data.warrantyMonths, warrantyTerms: data.warrantyTerms,
+        totalPrice: data.totalPrice, warrantyMonths: data.warrantyMonths, warrantyTerms: data.warrantyTerms, technicianName: data.technicianName,
+        showWatermark: data.showWatermark, watermarkUrl: data.watermarkUrl,
       }, { responseType: 'blob' });
 
       const blob = new Blob([response.data], { type: 'application/pdf' });
@@ -84,5 +133,5 @@ export function usePDFConfig() {
     }
   }, []);
 
-  return { data, isGenerating, previewRef, handleChange, resetData, handleSave, generatePDF, handlePrint };
+  return { data, isGenerating, loading, previewRef, handleChange, resetData, handleSave, generatePDF, handlePrint };
 }

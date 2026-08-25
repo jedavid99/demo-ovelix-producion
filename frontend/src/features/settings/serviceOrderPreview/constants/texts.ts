@@ -1,5 +1,4 @@
 export const texts = {
-  authorizedCenter: 'Centro de Servicio Técnico Autorizado',
   serviceOrder: 'ORDEN DE SERVICIO',
   date: 'Fecha',
   customerInfo: 'Información del Cliente',

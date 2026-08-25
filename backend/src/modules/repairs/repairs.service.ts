@@ -691,179 +691,470 @@ export class RepairsService {
   async generatePdf(id: string, currentUser: any): Promise<Buffer> {
     const repair = await this.findOne(id, currentUser);
 
+    // Leer configuración de BusinessInfo
+    let biz: any = {};
+    let pdfCfg: any = {};
+    let logoBuffer: Buffer | null = null;
+    let watermarkBuffer: Buffer | null = null;
+    try {
+      biz = await (this.prisma as any).businessInfo.findUnique({
+        where: { empresa_id: currentUser.empresa_id },
+      }) || {};
+      const rows = await this.prisma.$queryRawUnsafe(
+        'SELECT "pdf_config" FROM "BusinessInfo" WHERE "empresa_id" = $1',
+        currentUser.empresa_id,
+      );
+      if (rows && (rows as any[]).length > 0) {
+        pdfCfg = (rows as any[])[0].pdf_config || {};
+      }
+      // Fetch cuit
+      try {
+        const cuitRows = await this.prisma.$queryRawUnsafe(
+          'SELECT "cuit" FROM "BusinessInfo" WHERE "empresa_id" = $1',
+          currentUser.empresa_id,
+        );
+        if (cuitRows && (cuitRows as any[]).length > 0 && (cuitRows as any[])[0].cuit) {
+          pdfCfg.companyCuit = (cuitRows as any[])[0].cuit;
+        }
+      } catch {}
+    } catch {}
+
+    const companyName = biz.nombre_negocio || 'TechFix Reparaciones';
+    const companyAddress = biz.direccion || '';
+    const companyPhone = biz.telefono || '';
+    const companyEmail = biz.email || '';
+    const companyCuit = pdfCfg.companyCuit || '';
+    const companyLogo = biz.logo_url || '';
+    const primaryHex = pdfCfg.primaryColor || '#003fb1';
+
+    // Download logo and watermark
+    const axios = require('axios');
+    if (companyLogo) {
+      try {
+        const resp = await axios.get(companyLogo, { responseType: 'arraybuffer', timeout: 5000 });
+        logoBuffer = Buffer.from(resp.data);
+      } catch {}
+    }
+    if (pdfCfg.showWatermark && companyLogo) {
+      try {
+        const resp = await axios.get(companyLogo, { responseType: 'arraybuffer', timeout: 5000 });
+        watermarkBuffer = Buffer.from(resp.data);
+      } catch {}
+    }
+
     return new Promise((resolve, reject) => {
-      const doc = new PDFDocument({ margin: 50, size: 'A4' });
+      const doc = new PDFDocument({ margin: 50, size: 'A4', autoFirstPage: false });
+      doc.addPage();
       const chunks: Buffer[] = [];
 
       doc.on('data', (chunk) => chunks.push(chunk));
       doc.on('end', () => resolve(Buffer.concat(chunks)));
       doc.on('error', reject);
 
-      // Colores
-      const primaryColor = '#003fb1';
+      const primaryColor = primaryHex;
       const textColor = '#191c1d';
       const grayColor = '#434654';
       const lightGray = '#f3f4f5';
-      const borderColor = '#c3c5d7';
+      const mutedColor = '#555f6d';
+      const col1X = 50;
+      const col2X = 200;
+      const pageBottom = 790;
 
-      // HEADER - Nombre de empresa y número de orden
-      doc.fontSize(20).font('Helvetica-Bold').fillColor(primaryColor).text('TECH SERVE PRO', { align: 'left' });
-      doc.moveDown(0.2);
-      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text('CENTRO DE SERVICIO TÉCNICO AUTORIZADO', { align: 'left' });
-      
-      // Número de orden y fecha a la derecha
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#555f6d').text('ORDEN DE SERVICIO', { align: 'right' });
-      doc.fontSize(20).font('Helvetica-Bold').fillColor(textColor).text(repair.numero_reparacion || '#SO-2024-0001', { align: 'right' });
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(`Fecha: ${new Date(repair.fecha_ingreso).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })}`, { align: 'right' });
-      doc.moveDown();
+      const checkPage = (needed: number) => {
+        if (y + needed > pageBottom) {
+          doc.addPage();
+          y = 50;
+        }
+      };
 
-      // INFORMACIÓN DEL CLIENTE Y DISPOSITIVO - Grid de 2 columnas
-      const boxY = doc.y;
-      
-      // Caja de información del cliente
-      doc.rect(50, boxY, 245, 70).stroke();
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#555f6d').text('INFORMACIÓN DEL CLIENTE', 55, boxY + 5);
-      doc.fontSize(14).font('Helvetica-Bold').fillColor(textColor).text(repair.cliente.nombre_completo, 55, boxY + 20, { width: 235 });
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(repair.cliente.email || '', 55, boxY + 40, { width: 235 });
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(repair.cliente.telefono, 55, boxY + 55, { width: 235 });
+      let y = 50;
 
-      // Caja de información del dispositivo
-      doc.rect(300, boxY, 245, 70).stroke();
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#555f6d').text('INFORMACIÓN DEL DISPOSITIVO', 305, boxY + 5);
-      doc.fontSize(14).font('Helvetica-Bold').fillColor(textColor).text(repair.dispositivo || 'No especificado', 305, boxY + 20, { width: 235 });
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(`N/S: ${repair.numero_serie || '—'}`, 305, boxY + 40, { width: 235 });
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(`IMEI: ${repair.numero_serie || '—'}`, 305, boxY + 55, { width: 235 });
-
-      doc.moveDown(4);
-
-      // DESCRIPCIÓN DEL PROBLEMA
-      const problemY = doc.y;
-      doc.rect(50, problemY, 495, 60).stroke();
-      doc.rect(50, problemY, 495, 20).fill(lightGray);
-      doc.fontSize(9).font('Helvetica-Bold').fillColor(textColor).text('DESCRIPCIÓN DEL PROBLEMA', 55, problemY + 6);
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(repair.problema_reportado || 'No especificado', 55, problemY + 25, { width: 485 });
-
-      doc.moveDown(3);
-
-      // GARANTÍA (si aplica)
-      if (repair.garantia_meses) {
-        const warrantyY = doc.y;
-        doc.rect(50, warrantyY, 495, 50).stroke();
-        doc.rect(50, warrantyY, 495, 20).fill(lightGray);
-        doc.fontSize(9).font('Helvetica-Bold').fillColor(textColor).text(`GARANTÍA - ${repair.garantia_meses} MESES`, 55, warrantyY + 6);
-        doc.fontSize(9).font('Helvetica').fillColor(grayColor).text('La reparación incluye garantía por el período especificado contra defectos de fabricación.', 55, warrantyY + 25, { width: 485 });
-        doc.moveDown(3);
+      // ═══ HEADER ═══
+      if (logoBuffer) {
+        try {
+          doc.image(logoBuffer, 50, y, { width: 45, height: 45 });
+        } catch {
+          doc.roundedRect(50, y, 45, 45, 6).fill(primaryColor);
+          doc.fontSize(22).font('Helvetica-Bold').fillColor('#ffffff')
+            .text((companyName || 'T').charAt(0), 50, y + 10, { width: 45, align: 'center' });
+        }
+      } else {
+        doc.roundedRect(50, y, 45, 45, 6).fill(primaryColor);
+        doc.fontSize(22).font('Helvetica-Bold').fillColor('#ffffff')
+          .text((companyName || 'T').charAt(0), 50, y + 10, { width: 45, align: 'center' });
       }
 
-      // AUTORIZACIÓN Y TOTAL
-      const authY = doc.y;
-      
-      // Firma del cliente
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#555f6d').text('AUTORIZACIÓN DEL CLIENTE', 50, authY);
-      doc.moveTo(50, authY + 25).lineTo(270, authY + 25).stroke();
-      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text(`${repair.cliente.nombre_completo} - Firma Digital/Manual`, 50, authY + 30);
+      doc.fontSize(18).font('Helvetica-Bold').fillColor(primaryColor)
+        .text(companyName, 105, y + 5);
 
-      // Total estimado
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#555f6d').text('TOTAL ESTIMADO', 300, authY, { align: 'right' });
-      doc.fontSize(24).font('Helvetica-Bold').fillColor(primaryColor).text(`$${repair.total_reparacion?.toString() || '0.00'}`, 300, authY + 10, { align: 'right' });
-      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text('Excl. impuestos aplicables', 300, authY + 35, { align: 'right' });
+      let infoY = y + 28;
+      if (companyAddress) {
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor)
+          .text(companyAddress, 105, infoY, { width: 280 });
+        infoY += 12;
+      }
+      if (companyCuit) {
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor)
+          .text(`CUIT: ${companyCuit}`, 105, infoY, { width: 280 });
+        infoY += 12;
+      }
+      if (companyEmail) {
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor)
+          .text(companyEmail, 105, infoY, { width: 280 });
+        infoY += 12;
+      }
 
-      doc.moveDown(4);
+      doc.fontSize(8).font('Helvetica-Bold').fillColor(mutedColor)
+        .text('ORDEN DE SERVICIO', 400, y + 5, { align: 'right', width: 145 });
+      doc.fontSize(18).font('Helvetica-Bold').fillColor(textColor)
+        .text(repair.numero_reparacion || '#REP-001', 400, y + 18, { align: 'right', width: 145 });
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor)
+        .text(`Fecha: ${new Date(repair.fecha_ingreso).toLocaleDateString('es-AR')}`, 400, y + 40, { align: 'right', width: 145 });
 
-      // Pie de página
-      doc.fontSize(8).font('Helvetica').fillColor('#737686').text(
-        `Generado el ${new Date().toLocaleDateString('es-AR')} a las ${new Date().toLocaleTimeString('es-AR')} | Formulario SO-CLIENT-2024-V1`,
-        { align: 'center' }
-      );
+      y += 60;
+
+      // ═══ CLIENTE / DISPOSITIVO ROW ═══
+      checkPage(50);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('CLIENTE', col1X, y);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DISPOSITIVO', 170, y);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('IMEI', 350, y);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DNI', 450, y);
+      y += 12;
+
+      doc.fontSize(10).font('Helvetica-Bold').fillColor(textColor).text(repair.cliente?.nombre_completo || '—', col1X, y, { width: 115 });
+      doc.fontSize(10).font('Helvetica-Bold').fillColor(textColor).text(repair.dispositivo || '—', 170, y, { width: 175 });
+      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text(repair.numero_serie || '—', 350, y, { width: 95 });
+      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text(repair.cliente?.dni || '—', 450, y, { width: 95 });
+      y += 14;
+
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(repair.cliente?.telefono || '—', col1X, y, { width: 115 });
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(`N/S: ${repair.numero_serie || '—'}`, 170, y, { width: 175 });
+      y += 20;
+
+      // ═══ DESCRIPCIÓN DEL PROBLEMA ═══
+      checkPage(60);
+      doc.rect(50, y, 495, 1).fill(lightGray);
+      y += 8;
+      doc.fontSize(8).font('Helvetica-Bold').fillColor(textColor).text('DESCRIPCIÓN DEL PROBLEMA', 50, y);
+      y += 14;
+      const desc = repair.problema_reportado || 'No especificado';
+      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text(desc, 50, y, { width: 495, lineGap: 2 });
+      y += Math.min(doc.heightOfString(desc, { width: 495, lineGap: 2 }) + 10, 80);
+
+      // ═══ ESTADO ═══
+      checkPage(40);
+      doc.rect(50, y, 495, 1).fill(lightGray);
+      y += 8;
+      doc.fontSize(8).font('Helvetica-Bold').fillColor(textColor).text('ESTADO', 50, y);
+      y += 14;
+      doc.roundedRect(50, y - 2, 80, 16, 4).fill('#dbeafe');
+      doc.fontSize(8).font('Helvetica-Bold').fillColor('#1e40af').text(repair.estado || 'INGRESADO', 55, y + 1);
+      y += 25;
+
+      // ═══ GARANTÍA Y CONDICIONES ═══
+      checkPage(70);
+      doc.rect(50, y, 495, 1).fill(lightGray);
+      y += 8;
+      doc.fontSize(8).font('Helvetica-Bold').fillColor(textColor).text('GARANTÍA Y CONDICIONES', 50, y);
+      y += 14;
+      const warrantyText = pdfCfg.warrantyTerms || 'La reparación incluye garantía por defectos de fabricación y mano de obra. No cubre daños por humedad, golpes, caídas, mal uso o intentos de reparación no autorizados.';
+      doc.fontSize(7).font('Helvetica').fillColor(grayColor).text(warrantyText, 50, y, { width: 495, lineGap: 2 });
+      y += Math.min(doc.heightOfString(warrantyText, { width: 495, lineGap: 2 }) + 10, 60);
+
+      // ═══ TOTAL ═══
+      checkPage(50);
+      doc.fontSize(8).font('Helvetica-Bold').fillColor(mutedColor).text('TOTAL ESTIMADO', 380, y, { align: 'right', width: 165 });
+      doc.fontSize(22).font('Helvetica-Bold').fillColor(primaryColor).text(`$${repair.total_reparacion?.toString() || '0'}`, 380, y + 12, { align: 'right', width: 165 });
+      doc.fontSize(7).font('Helvetica').fillColor(grayColor).text('Excl. impuestos aplicables', 380, y + 38, { align: 'right', width: 165 });
+      y += 55;
+
+      // ═══ LÍNEA DE CORTE ═══
+      checkPage(200);
+      doc.save();
+      doc.moveTo(50, y).lineTo(545, y).dash(3, { space: 3 }).strokeColor('#737686').lineWidth(0.5).stroke();
+      doc.restore();
+      doc.fontSize(7).font('Helvetica').fillColor('#737686').text('✂ Cortar aquí para copia técnica', 220, y - 8, { width: 150, align: 'center' });
+      y += 15;
+
+      // ═══ COPIA DE RUTA TÉCNICA ═══
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('COPIA DE RUTA TÉCNICA', 50, y);
+      doc.fontSize(12).font('Helvetica-Bold').fillColor(textColor).text(repair.numero_reparacion || '#REP-001', 50, y + 12);
+
+      doc.roundedRect(450, y + 8, 95, 20, 4).fill('#dbeafe');
+      doc.fontSize(7).font('Helvetica-Bold').fillColor('#1e40af').text('ESTÁNDAR', 455, y + 14, { width: 85, align: 'center' });
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('PRIORIDAD', 450, y - 2, { width: 95, align: 'center' });
+      y += 35;
+
+      // ═══ DISPOSITIVO + PARTES ═══
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DISPOSITIVO', col1X, y);
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(repair.dispositivo || '—', col1X, y + 12, { width: 140 });
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(`Marca: ${repair.numero_serie || '—'}`, col1X, y + 24, { width: 140 });
+
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('N° DE PARTE / DESCRIPCIÓN', col2X, y);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('CANT.', 400, y);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('UBICACIÓN', 445, y);
+
+      doc.moveTo(col2X, y + 10).lineTo(545, y + 10).strokeColor('#c3c5d7').lineWidth(0.5).stroke();
+
+      const parts = [
+        { desc: 'Repuesto de ejemplo 1', cant: '1', ubic: 'Estante A-4' },
+        { desc: 'Repuesto de ejemplo 2', cant: '1', ubic: 'Contenedor 12' },
+      ];
+      parts.forEach((p, i) => {
+        const py = y + 16 + (i * 16);
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.desc, col2X, py, { width: 195 });
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.cant, 400, py, { width: 40 });
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.ubic, 445, py, { width: 100 });
+      });
+
+      y += 55;
+
+      // ═══ DESCRIPCIÓN DEL PROBLEMA (copia técnica) ═══
+      checkPage(55);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DESCRIPCIÓN DEL PROBLEMA', col2X, y);
+      doc.rect(col2X, y + 12, 345, 30).stroke();
+      doc.fontSize(7).font('Helvetica').fillColor(grayColor).text(desc, col2X + 5, y + 18, { width: 335, lineGap: 1 });
+      y += 55;
+
+      // ═══ NOMBRE DEL TÉCNICO ASIGNADO ═══
+      const techName = repair.tecnico_asignado
+        ? `${repair.tecnico_asignado.apellido || ''} ${repair.tecnico_asignado.nombre || ''}`.trim()
+        : '';
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('NOMBRE DEL TÉCNICO ASIGNADO', 50, y);
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(techName || '_________________', 50, y + 12, { width: 145 });
+
+      // ═══ MARCA DE AGUA ═══
+      if (watermarkBuffer) {
+        try {
+          const pages = doc.bufferedPageRange();
+          for (let i = pages.start; i < pages.start + pages.count; i++) {
+            doc.switchToPage(i);
+            doc.save();
+            doc.opacity(0.06);
+            doc.image(watermarkBuffer, 170, 300, { fit: [200, 200], align: 'center', valign: 'center' });
+            doc.restore();
+          }
+        } catch {}
+      }
 
       doc.end();
     });
   }
 
   async generateConfigPdf(config: GenerateConfigPdfDto): Promise<Buffer> {
+    // Download logo and watermark before creating PDF
+    let logoBuffer: Buffer | null = null;
+    let watermarkBuffer: Buffer | null = null;
+    const axios = require('axios');
+
+    if (config.companyLogo) {
+      try {
+        const resp = await axios.get(config.companyLogo, { responseType: 'arraybuffer', timeout: 5000 });
+        logoBuffer = Buffer.from(resp.data);
+      } catch { /* ignore */ }
+    }
+
+    if (config.showWatermark) {
+      const wmUrl = config.watermarkUrl || config.companyLogo;
+      if (wmUrl) {
+        try {
+          const resp = await axios.get(wmUrl, { responseType: 'arraybuffer', timeout: 5000 });
+          watermarkBuffer = Buffer.from(resp.data);
+        } catch { /* ignore */ }
+      }
+    }
+
     return new Promise((resolve, reject) => {
-      const doc = new PDFDocument({ margin: 50, size: 'A4' });
+      const doc = new PDFDocument({ margin: 50, size: 'A4', autoFirstPage: false });
+      doc.addPage();
       const chunks: Buffer[] = [];
 
       doc.on('data', (chunk) => chunks.push(chunk));
       doc.on('end', () => resolve(Buffer.concat(chunks)));
       doc.on('error', reject);
 
-      // Colores
       const primaryColor = '#003fb1';
       const textColor = '#191c1d';
       const grayColor = '#434654';
       const lightGray = '#f3f4f5';
+      const mutedColor = '#555f6d';
+      const col1X = 50;
+      const col2X = 200;
+      const pageBottom = 790;
 
-      // HEADER
-      doc.fontSize(20).font('Helvetica-Bold').fillColor(primaryColor).text(config.companyName || 'TECH SERVE PRO', { align: 'left' });
-      doc.moveDown(0.2);
-      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text('CENTRO DE SERVICIO TÉCNICO AUTORIZADO', { align: 'left' });
-      
-      // Número de orden y fecha
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#555f6d').text('ORDEN DE SERVICIO', { align: 'right' });
-      doc.fontSize(20).font('Helvetica-Bold').fillColor(textColor).text(config.orderNumber || '#SO-2024-0001', { align: 'right' });
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(`Fecha: ${config.orderDate || new Date().toLocaleDateString('es-AR')}`, { align: 'right' });
-      doc.moveDown();
+      const checkPage = (needed: number) => {
+        if (y + needed > pageBottom) {
+          doc.addPage();
+          y = 50;
+        }
+      };
 
-      // INFORMACIÓN DEL CLIENTE Y DISPOSITIVO
-      const boxY = doc.y;
-      
-      // Caja de información del cliente
-      doc.rect(50, boxY, 245, 70).stroke();
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#555f6d').text('INFORMACIÓN DEL CLIENTE', 55, boxY + 5);
-      doc.fontSize(14).font('Helvetica-Bold').fillColor(textColor).text(config.clientName || 'No especificado', 55, boxY + 20, { width: 235 });
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(config.clientEmail || '', 55, boxY + 40, { width: 235 });
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(config.clientPhone || '', 55, boxY + 55, { width: 235 });
+      let y = 50;
 
-      // Caja de información del dispositivo
-      doc.rect(300, boxY, 245, 70).stroke();
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#555f6d').text('INFORMACIÓN DEL DISPOSITIVO', 305, boxY + 5);
-      doc.fontSize(14).font('Helvetica-Bold').fillColor(textColor).text(config.deviceModel || 'No especificado', 305, boxY + 20, { width: 235 });
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(`N/S: ${config.deviceSerial || '—'}`, 305, boxY + 40, { width: 235 });
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(`IMEI: ${config.deviceImei || '—'}`, 305, boxY + 55, { width: 235 });
-
-      doc.moveDown(4);
-
-      // DESCRIPCIÓN DEL PROBLEMA
-      const problemY = doc.y;
-      doc.rect(50, problemY, 495, 60).stroke();
-      doc.rect(50, problemY, 495, 20).fill(lightGray);
-      doc.fontSize(9).font('Helvetica-Bold').fillColor(textColor).text('DESCRIPCIÓN DEL PROBLEMA', 55, problemY + 6);
-      doc.fontSize(10).font('Helvetica').fillColor(grayColor).text(config.repairDescription || 'No especificado', 55, problemY + 25, { width: 485 });
-
-      doc.moveDown(3);
-
-      // GARANTÍA (si aplica)
-      if (config.warrantyMonths) {
-        const warrantyY = doc.y;
-        doc.rect(50, warrantyY, 495, 50).stroke();
-        doc.rect(50, warrantyY, 495, 20).fill(lightGray);
-        doc.fontSize(9).font('Helvetica-Bold').fillColor(textColor).text(`GARANTÍA - ${config.warrantyMonths} MESES`, 55, warrantyY + 6);
-        doc.fontSize(9).font('Helvetica').fillColor(grayColor).text(config.warrantyTerms || 'La reparación incluye garantía por el período especificado contra defectos de fabricación.', 55, warrantyY + 25, { width: 485 });
-        doc.moveDown(3);
+      // ═══ HEADER ═══
+      // Logo o cuadrado con inicial
+      if (logoBuffer) {
+        try {
+          doc.image(logoBuffer, 50, y, { width: 45, height: 45 });
+        } catch {
+          doc.roundedRect(50, y, 45, 45, 6).fill(primaryColor);
+          doc.fontSize(22).font('Helvetica-Bold').fillColor('#ffffff')
+            .text((config.companyName || 'T').charAt(0), 50, y + 10, { width: 45, align: 'center' });
+        }
+      } else {
+        doc.roundedRect(50, y, 45, 45, 6).fill(primaryColor);
+        doc.fontSize(22).font('Helvetica-Bold').fillColor('#ffffff')
+          .text((config.companyName || 'T').charAt(0), 50, y + 10, { width: 45, align: 'center' });
       }
 
-      // AUTORIZACIÓN Y TOTAL
-      const authY = doc.y;
-      
-      // Firma del cliente
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#555f6d').text('AUTORIZACIÓN DEL CLIENTE', 50, authY);
-      doc.moveTo(50, authY + 25).lineTo(270, authY + 25).stroke();
-      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text(`${config.clientName || 'Cliente'} - Firma Digital/Manual`, 50, authY + 30);
+      doc.fontSize(18).font('Helvetica-Bold').fillColor(primaryColor)
+        .text(config.companyName || 'TechServe Pro', 105, y + 5);
 
-      // Total estimado
-      doc.fontSize(9).font('Helvetica-Bold').fillColor('#555f6d').text('TOTAL ESTIMADO', 300, authY, { align: 'right' });
-      doc.fontSize(24).font('Helvetica-Bold').fillColor(primaryColor).text(`$${config.totalPrice || '0.00'}`, 300, authY + 10, { align: 'right' });
-      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text('Excl. impuestos aplicables', 300, authY + 35, { align: 'right' });
+      let infoY = y + 28;
+      if (config.companyAddress) {
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor)
+          .text(config.companyAddress, 105, infoY, { width: 280 });
+        infoY += 12;
+      }
+      if (config.companyCuit) {
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor)
+          .text(`CUIT: ${config.companyCuit}`, 105, infoY, { width: 280 });
+        infoY += 12;
+      }
+      if (config.companyEmail) {
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor)
+          .text(config.companyEmail, 105, infoY, { width: 280 });
+        infoY += 12;
+      }
 
-      doc.moveDown(4);
+      doc.fontSize(8).font('Helvetica-Bold').fillColor(mutedColor)
+        .text('ORDEN DE SERVICIO', 400, y + 5, { align: 'right', width: 145 });
+      doc.fontSize(18).font('Helvetica-Bold').fillColor(textColor)
+        .text(config.orderNumber || '#REP-TECH-01', 400, y + 18, { align: 'right', width: 145 });
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor)
+        .text(`Fecha: ${config.orderDate || new Date().toLocaleDateString('es-AR')}`, 400, y + 40, { align: 'right', width: 145 });
 
-      // Pie de página
-      doc.fontSize(8).font('Helvetica').fillColor('#737686').text(
-        `Generado el ${new Date().toLocaleDateString('es-AR')} a las ${new Date().toLocaleTimeString('es-AR')} | Formulario SO-CLIENT-2024-V1`,
-        { align: 'center' }
-      );
+      y += 60;
+
+      // ═══ CLIENTE / DISPOSITIVO ROW ═══
+      checkPage(50);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('CLIENTE', col1X, y);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DISPOSITIVO', 170, y);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('IMEI', 350, y);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DNI', 450, y);
+      y += 12;
+
+      doc.fontSize(10).font('Helvetica-Bold').fillColor(textColor).text(config.clientName || '—', col1X, y, { width: 115 });
+      doc.fontSize(10).font('Helvetica-Bold').fillColor(textColor).text(config.deviceModel || '—', 170, y, { width: 175 });
+      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text(config.deviceImei || 'SIN IMEI ', 350, y, { width: 95 });
+      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text(config.clientId || '—', 450, y, { width: 95 });
+      y += 14;
+
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(config.clientPhone || '—', col1X, y, { width: 115 });
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(`N/S: ${config.deviceSerial || '—'}`, 170, y, { width: 175 });
+      y += 20;
+
+      // ═══ DESCRIPCIÓN DEL PROBLEMA ═══
+      checkPage(60);
+      doc.rect(50, y, 495, 1).fill(lightGray);
+      y += 8;
+      doc.fontSize(8).font('Helvetica-Bold').fillColor(textColor).text('DESCRIPCIÓN DEL PROBLEMA', 50, y);
+      y += 14;
+      doc.fontSize(9).font('Helvetica').fillColor(grayColor).text(config.repairDescription || 'No especificado', 50, y, { width: 495, lineGap: 2 });
+      y += Math.min(doc.heightOfString(config.repairDescription || 'No especificado', { width: 495, lineGap: 2 }) + 10, 80);
+
+      // ═══ ESTADO ═══
+      checkPage(40);
+      doc.rect(50, y, 495, 1).fill(lightGray);
+      y += 8;
+      doc.fontSize(8).font('Helvetica-Bold').fillColor(textColor).text('ESTADO', 50, y);
+      y += 14;
+      doc.roundedRect(50, y - 2, 80, 16, 4).fill('#dbeafe');
+      doc.fontSize(8).font('Helvetica-Bold').fillColor('#1e40af').text('INGRESADO', 55, y + 1);
+      y += 25;
+
+      // ═══ GARANTÍA Y CONDICIONES ═══
+      checkPage(70);
+      doc.rect(50, y, 495, 1).fill(lightGray);
+      y += 8;
+      doc.fontSize(8).font('Helvetica-Bold').fillColor(textColor).text('GARANTÍA Y CONDICIONES', 50, y);
+      y += 14;
+      const warrantyText = config.warrantyTerms || 'La reparación incluye garantía por defectos de fabricación y mano de obra. No cubre daños por humedad, golpes, caídas, mal uso o intentos de reparación no autorizados.';
+      doc.fontSize(7).font('Helvetica').fillColor(grayColor).text(warrantyText, 50, y, { width: 495, lineGap: 2 });
+      y += Math.min(doc.heightOfString(warrantyText, { width: 495, lineGap: 2 }) + 10, 60);
+
+      // ═══ TOTAL ═══
+      checkPage(50);
+      doc.fontSize(8).font('Helvetica-Bold').fillColor(mutedColor).text('TOTAL ESTIMADO', 380, y, { align: 'right', width: 165 });
+      doc.fontSize(22).font('Helvetica-Bold').fillColor(primaryColor).text(`$${config.totalPrice || '0'}`, 380, y + 12, { align: 'right', width: 165 });
+      doc.fontSize(7).font('Helvetica').fillColor(grayColor).text('Excl. impuestos aplicables', 380, y + 38, { align: 'right', width: 165 });
+      y += 55;
+
+      // ═══ LÍNEA DE CORTE ═══
+      checkPage(200);
+      doc.save();
+      doc.moveTo(50, y).lineTo(545, y).dash(3, { space: 3 }).strokeColor('#737686').lineWidth(0.5).stroke();
+      doc.restore();
+      doc.fontSize(7).font('Helvetica').fillColor('#737686').text('✂ Cortar aquí para copia técnica', 220, y - 8, { width: 150, align: 'center' });
+      y += 15;
+
+      // ═══ COPIA DE RUTA TÉCNICA ═══
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('COPIA DE RUTA TÉCNICA', 50, y);
+      doc.fontSize(12).font('Helvetica-Bold').fillColor(textColor).text(config.orderNumber || '#REP-TECH-01', 50, y + 12);
+
+      doc.roundedRect(450, y + 8, 95, 20, 4).fill('#dbeafe');
+      doc.fontSize(7).font('Helvetica-Bold').fillColor('#1e40af').text('ESTÁNDAR', 455, y + 14, { width: 85, align: 'center' });
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('PRIORIDAD', 450, y - 2, { width: 95, align: 'center' });
+      y += 35;
+
+      // ═══ DISPOSITIVO + PARTES ═══
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DISPOSITIVO', col1X, y);
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(config.deviceModel || '—', col1X, y + 12, { width: 140 });
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(`Marca: ${config.deviceSerial || '—'}`, col1X, y + 24, { width: 140 });
+
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('N° DE PARTE / DESCRIPCIÓN', col2X, y);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('CANT.', 400, y);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('UBICACIÓN', 445, y);
+
+      doc.moveTo(col2X, y + 10).lineTo(545, y + 10).strokeColor('#c3c5d7').lineWidth(0.5).stroke();
+
+      const parts = [
+        { desc: 'Repuesto de ejemplo 1', cant: '1', ubic: 'Estante A-4' },
+        { desc: 'Repuesto de ejemplo 2', cant: '1', ubic: 'Contenedor 12' },
+      ];
+      parts.forEach((p, i) => {
+        const py = y + 16 + (i * 16);
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.desc, col2X, py, { width: 195 });
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.cant, 400, py, { width: 40 });
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.ubic, 445, py, { width: 100 });
+      });
+
+      y += 55;
+
+      // ═══ DESCRIPCIÓN DEL PROBLEMA (copia técnica) ═══
+      checkPage(55);
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DESCRIPCIÓN DEL PROBLEMA', col2X, y);
+      doc.rect(col2X, y + 12, 345, 30).stroke();
+      doc.fontSize(7).font('Helvetica').fillColor(grayColor).text(config.repairDescription || '[Descripción del problema...]', col2X + 5, y + 18, { width: 335, lineGap: 1 });
+      y += 55;
+
+      // ═══ NOMBRE DEL TÉCNICO ASIGNADO ═══
+      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('NOMBRE DEL TÉCNICO ASIGNADO', 50, y);
+      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(config.technicianName || '_________________', 50, y + 12, { width: 145 });
+
+      // ═══ MARCA DE AGUA ═══
+      if (watermarkBuffer) {
+        try {
+          const pages = doc.bufferedPageRange();
+          for (let i = pages.start; i < pages.start + pages.count; i++) {
+            doc.switchToPage(i);
+            doc.save();
+            doc.opacity(0.06);
+            doc.image(watermarkBuffer, 170, 300, { fit: [200, 200], align: 'center', valign: 'center' });
+            doc.restore();
+          }
+        } catch { /* ignore */ }
+      }
 
       doc.end();
     });

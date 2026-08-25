@@ -3,6 +3,8 @@ export interface ServiceOrderData {
   companyAddress: string;
   companyPhone: string;
   companyEmail: string;
+  companyCuit: string;
+  companyLogo: string;
   orderNumber: string;
   orderDate: string;
   clientName: string;

@@ -43,5 +43,5 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/prisma ./prisma
 
 EXPOSE 3000
-# Aplica migraciones pendientes y arranca
-CMD ["sh", "-c", "npx prisma migrate deploy && node dist/src/main"]
+# Aplica migraciones pendientes, luego arranca (con pausa para liberar conexiones del migrador)
+CMD ["sh", "-c", "npx prisma migrate deploy && sleep 2 && node dist/src/main"]

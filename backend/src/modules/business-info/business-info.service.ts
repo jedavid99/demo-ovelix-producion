@@ -23,11 +23,35 @@ export class BusinessInfoService {
 
     let result: any;
     if (!businessInfo) {
-      // Si no existe, crear uno con datos por defecto
       result = await this.createDefault(currentUser);
     } else {
       result = businessInfo;
     }
+
+    // Fetch pdf_config via raw SQL (Prisma client may not know the field yet)
+    try {
+      const rows = await this.prisma.$queryRawUnsafe(
+        'SELECT "pdf_config" FROM "BusinessInfo" WHERE "empresa_id" = $1',
+        empresaId,
+      );
+      if (rows && (rows as any[]).length > 0) {
+        result = { ...result, pdf_config: (rows as any[])[0].pdf_config };
+      }
+    } catch {}
+
+    // Fetch cuit from BusinessInfo via raw SQL
+    try {
+      await this.prisma.$executeRawUnsafe(
+        'ALTER TABLE "BusinessInfo" ADD COLUMN IF NOT EXISTS "cuit" TEXT',
+      );
+      const cuitRows = await this.prisma.$queryRawUnsafe(
+        'SELECT "cuit" FROM "BusinessInfo" WHERE "empresa_id" = $1',
+        empresaId,
+      );
+      if (cuitRows && (cuitRows as any[]).length > 0 && (cuitRows as any[])[0].cuit) {
+        result = { ...result, cuit: (cuitRows as any[])[0].cuit };
+      }
+    } catch {}
 
     this.cache.set(empresaId, { data: result, expiresAt: Date.now() + BusinessInfoService.CACHE_TTL_MS });
     return result;
@@ -35,6 +59,7 @@ export class BusinessInfoService {
 
   async update(data: UpdateBusinessInfoDto, currentUser: any) {
     const validatedData = data;
+    const { pdf_config, ...restData } = validatedData as any;
 
     const businessInfo = await (this.prisma as any).businessInfo.findUnique({
       where: { empresa_id: currentUser.empresa_id },
@@ -48,10 +73,46 @@ export class BusinessInfoService {
       result = await (this.prisma as any).businessInfo.update({
         where: { empresa_id: currentUser.empresa_id },
         data: {
-          ...validatedData,
+          ...restData,
           fecha_actualizacion: new Date(),
         },
       });
+    }
+
+    // Handle pdf_config via raw SQL (Prisma client may not know the field yet)
+    if (pdf_config !== undefined) {
+      // Also save cuit as a separate column for easy access
+      if (pdf_config.companyCuit) {
+        try {
+          await this.prisma.$executeRawUnsafe(
+            'ALTER TABLE "BusinessInfo" ADD COLUMN IF NOT EXISTS "cuit" TEXT',
+          );
+          await this.prisma.$executeRawUnsafe(
+            'UPDATE "BusinessInfo" SET "cuit" = $1 WHERE "empresa_id" = $2',
+            pdf_config.companyCuit,
+            currentUser.empresa_id,
+          );
+        } catch {}
+      }
+
+      await this.prisma.$executeRawUnsafe(
+        'UPDATE "BusinessInfo" SET "pdf_config" = $1::jsonb WHERE "empresa_id" = $2',
+        JSON.stringify(pdf_config),
+        currentUser.empresa_id,
+      );
+      // Re-fetch to include pdf_config via raw SQL
+      result = await (this.prisma as any).businessInfo.findUnique({
+        where: { empresa_id: currentUser.empresa_id },
+      });
+      try {
+        const rows = await this.prisma.$queryRawUnsafe(
+          'SELECT "pdf_config" FROM "BusinessInfo" WHERE "empresa_id" = $1',
+          currentUser.empresa_id,
+        );
+        if (rows && (rows as any[]).length > 0) {
+          result = { ...result, pdf_config: (rows as any[])[0].pdf_config };
+        }
+      } catch {}
     }
 
     this.cache.set(currentUser.empresa_id, { data: result, expiresAt: Date.now() + BusinessInfoService.CACHE_TTL_MS });

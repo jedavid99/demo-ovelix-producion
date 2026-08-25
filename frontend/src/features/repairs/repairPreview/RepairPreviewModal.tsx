@@ -1,24 +1,150 @@
-import { Eye, X } from 'lucide-react';
+import { useRef, useState, useEffect } from 'react';
+import { Eye, X, Printer } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
-import { GarantiaProgress } from '../components/GarantiaProgress';
 import { useRepairPreview } from './hooks/useRepairPreview';
 import { LoadingState } from '@/shared/components/async/LoadingState';
-import { OrderCodeCard } from './components/OrderCodeCard';
-import { ClientInfoCard } from './components/ClientInfoCard';
-import { DeviceInfoCard } from './components/DeviceInfoCard';
-import { StatusDatesCards } from './components/StatusDatesCards';
-import { ProblemDiagnosisCard } from './components/ProblemDiagnosisCard';
-import { RepuestosCard } from './components/RepuestosCard';
-import { CostCard } from './components/CostCard';
-import { PhotoCard, NotesCard } from './components/PhotoNotesCards';
+import { toast } from '@/shared/components/ui/use-toast';
+import ServiceOrderPreview from '../../settings/serviceOrderPreview/ServiceOrderPreview';
 import type { RepairPreviewModalProps } from './types';
+import type { ServiceOrderData } from '../../settings/types/pdfConfig/pdfConfig.types';
+import api from '@/services/api';
 
 export default function RepairPreviewModal({ isOpen, onClose, repairId }: RepairPreviewModalProps) {
   const {
-    loading, repairData, getStatusBadge, getPriorityBadge,
-    calculateRepuestosTotal, formatDate, formatCurrency,
+    loading, repairData, formatDate, formatCurrency,
   } = useRepairPreview(repairId, isOpen);
+
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+  const [companyData, setCompanyData] = useState<Partial<ServiceOrderData>>({});
+
+  useEffect(() => {
+    if (!isOpen) return;
+    api.get('/business-info')
+      .then((res) => {
+        const info = res.data?.data || res.data;
+        const pdfCfg = info?.pdf_config || {};
+        setCompanyData({
+          companyName: pdfCfg.companyName || info?.nombre_negocio || '',
+          companyAddress: pdfCfg.companyAddress || info?.direccion || '',
+          companyPhone: pdfCfg.companyPhone || info?.telefono || '',
+          companyEmail: pdfCfg.companyEmail || info?.email || '',
+          showWatermark: pdfCfg.showWatermark ?? false,
+          watermarkUrl: pdfCfg.watermarkUrl || '',
+          warrantyMonths: pdfCfg.warrantyMonths || '',
+          warrantyTerms: pdfCfg.warrantyTerms || '',
+        });
+      })
+      .catch(() => {});
+  }, [isOpen]);
+
+  const handlePrintPDF = async () => {
+    if (!contentRef.current) return;
+    setGeneratingPdf(true);
+    try {
+      const html2canvas = (await import('html2canvas')).default;
+      const { default: jsPDF } = await import('jspdf');
+
+      const el = contentRef.current;
+      const canvas = await html2canvas(el, {
+        scale: 3,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+        windowWidth: el.scrollWidth,
+        windowHeight: el.scrollHeight,
+      });
+
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const usableWidth = pdfWidth;
+      const ratio = usableWidth / canvas.width;
+      const totalHeight = canvas.height * ratio;
+
+      if (totalHeight <= pdfHeight) {
+        pdf.addImage(imgData, 'JPEG', 0, 0, usableWidth, totalHeight);
+      } else {
+        let yOffset = 0;
+        const pageContentHeight = pdfHeight / ratio;
+        while (yOffset < canvas.height) {
+          if (yOffset > 0) pdf.addPage();
+          const sliceHeight = Math.min(pageContentHeight, canvas.height - yOffset);
+          const sliceCanvas = document.createElement('canvas');
+          sliceCanvas.width = canvas.width;
+          sliceCanvas.height = sliceHeight;
+          const ctx = sliceCanvas.getContext('2d')!;
+          ctx.drawImage(canvas, 0, yOffset, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+          const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.95);
+          pdf.addImage(sliceData, 'JPEG', 0, 0, usableWidth, sliceHeight * ratio);
+          yOffset += sliceHeight;
+        }
+      }
+
+      const fileName = repairData?.numero_reparacion
+        ? `orden-${repairData.numero_reparacion}.pdf`
+        : 'orden-servicio.pdf';
+      pdf.save(fileName);
+      toast({ title: 'PDF generado', description: `Se descargó ${fileName}` });
+    } catch {
+      toast({ title: 'Error', description: 'No se pudo generar el PDF', variant: 'destructive' });
+    } finally {
+      setGeneratingPdf(false);
+    }
+  };
+
+  const mapRepairToOrderData = (): ServiceOrderData => {
+    const r = repairData as any;
+    return {
+      companyName: companyData.companyName || '',
+      companyAddress: companyData.companyAddress || '',
+      companyPhone: companyData.companyPhone || '',
+      companyEmail: companyData.companyEmail || '',
+      orderNumber: r.numero_reparacion || r.id || '',
+      orderDate: formatDate(r.fecha_ingreso),
+      clientName: r.cliente?.nombre_completo || '',
+      clientPhone: r.cliente?.telefono || '',
+      clientEmail: r.cliente?.email || '',
+      clientAddress: '',
+      clientId: r.cliente?.id || '',
+      deviceModel: [r.dispositivo, r.marca, r.modelo].filter(Boolean).join(' ') || '',
+      deviceImei: r.numero_serie || '',
+      deviceSerial: r.numero_serie || '',
+      deviceColor: r.color || '',
+      deviceStorage: r.almacenamiento || '',
+      deviceDescription: r.descripcion_dispositivo || '',
+      repairDescription: r.problema_reportado || '',
+      repairDiagnostic: r.diagnostico || '',
+      laborCost: r.mano_obra?.toString() || '',
+      partsCost: r.repuestos_total?.toString() || '',
+      totalPrice: r.total_reparacion?.toString() || '',
+      warrantyMonths: companyData.warrantyMonths || r.garantia_meses?.toString() || '',
+      warrantyTerms: companyData.warrantyTerms || '',
+      securityType: 'none',
+      securityPin: '',
+      securityPattern: '',
+      securityNotes: '',
+      technicianName: '',
+      technicianNotes: r.notas || '',
+      estimatedTime: '',
+      showHeader: true,
+      showFooter: true,
+      headerText: '',
+      footerText: '',
+      fontSize: 11,
+      margin: 6,
+      showClientSection: true,
+      showTechnicianSection: true,
+      showSecurityInfo: false,
+      showWarrantyTerms: true,
+      showSignatures: true,
+      showWatermark: companyData.showWatermark ?? false,
+      watermarkUrl: companyData.watermarkUrl || '',
+    };
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -42,87 +168,26 @@ export default function RepairPreviewModal({ isOpen, onClose, repairId }: Repair
         {loading ? (
           <div className="p-12"><LoadingState /></div>
         ) : repairData && (
-          <div className="divide-y divide-border/60">
-            {/* Order code — receipt-style header */}
-            <OrderCodeCard code={repairData.numero_reparacion} id={repairData.id} />
-
-            {/* Client + Device — compact two-column */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
-              <ClientInfoCard cliente={repairData.cliente} />
-              <DeviceInfoCard
-                dispositivo={repairData.dispositivo}
-                marca={repairData.marca}
-                modelo={repairData.modelo}
-              />
+          <>
+            <div ref={contentRef}>
+              <ServiceOrderPreview data={mapRepairToOrderData()} />
             </div>
 
-            {/* Status + Priority + Dates */}
-            <StatusDatesCards
-              estado={repairData.estado}
-              prioridad={repairData.prioridad}
-              fecha_ingreso={repairData.fecha_ingreso}
-              fecha_estimada_entrega={repairData.fecha_estimada_entrega}
-              getStatusBadge={getStatusBadge}
-              getPriorityBadge={getPriorityBadge}
-              formatDate={formatDate}
-            />
-
-            {/* Problem / Diagnosis / Repair */}
-            <ProblemDiagnosisCard
-              problema_reportado={repairData.problema_reportado}
-              diagnosis={repairData.diagnosis}
-              reparacion_realizada={repairData.reparacion_realizada}
-            />
-
-            {/* Parts + Cost */}
-            {(repairData.repuestos?.length || repairData.total_reparacion) && (
-              <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-0 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
-                {repairData.repuestos?.length ? (
-                  <RepuestosCard
-                    repuestos={repairData.repuestos}
-                    formatCurrency={formatCurrency}
-                    calculateTotal={calculateRepuestosTotal}
-                  />
-                ) : <div className="hidden sm:block" />}
-                {repairData.total_reparacion ? (
-                  <CostCard
-                    total_reparacion={repairData.total_reparacion}
-                    repuestosTotal={calculateRepuestosTotal()}
-                    hasRepuestos={!!(repairData.repuestos?.length)}
-                    formatCurrency={formatCurrency}
-                  />
-                ) : null}
-              </div>
-            )}
-
-            {/* Photo evidence */}
-            {repairData.fotos_antes?.length ? (
-              <PhotoCard photos={repairData.fotos_antes} />
-            ) : null}
-
-            {/* Notes */}
-            {repairData.notas ? (
-              <NotesCard notas={repairData.notas} />
-            ) : null}
-
-            {/* Warranty */}
-            <div className="px-6 py-4">
-              <GarantiaProgress
-                tiene_garantia={repairData.tiene_garantia || false}
-                fecha_inicio_garantia={repairData.fecha_inicio_garantia}
-                fecha_fin_garantia={repairData.fecha_fin_garantia}
-                garantia_duracion={repairData.garantia_duracion}
-                garantia_unidad={repairData.garantia_unidad}
-              />
-            </div>
-
-            {/* Footer */}
-            <div className="px-6 py-4 flex justify-end">
+            <div className="px-6 py-4 flex items-center justify-between border-t border-border/60">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handlePrintPDF}
+                disabled={generatingPdf}
+              >
+                <Printer className="h-4 w-4 mr-2" />
+                {generatingPdf ? 'Generando...' : 'Descargar PDF'}
+              </Button>
               <Button variant="outline" size="sm" onClick={onClose}>
                 Cerrar
               </Button>
             </div>
-          </div>
+          </>
         )}
       </DialogContent>
     </Dialog>

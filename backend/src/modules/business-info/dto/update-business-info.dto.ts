@@ -18,6 +18,17 @@ export const updateBusinessInfoSchema = z.object({
   zona_horaria:       z.string().optional(),
   hora_cierre_caja:   z.string().regex(/^\d{2}:\d{2}$/, 'Formato HH:MM').optional(),
   margen_porcentaje:  z.array(z.number().min(0).max(1000)).optional(),
+  pdf_config: z.object({
+    companyName: z.string().optional(),
+    companyAddress: z.string().optional(),
+    companyPhone: z.string().optional(),
+    companyEmail: z.string().optional(),
+    warrantyMonths: z.string().optional(),
+    warrantyTerms: z.string().optional(),
+    showWatermark: z.boolean().optional(),
+    watermarkUrl: z.string().optional(),
+    primaryColor: z.string().optional(),
+  }).optional(),
 });
 
 export type UpdateBusinessInfoDto = z.infer<typeof updateBusinessInfoSchema>;
