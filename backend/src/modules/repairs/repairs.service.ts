@@ -285,6 +285,11 @@ export class RepairsService {
     const repair = await this.prisma.repair.create({
       data: {
         ...processedRepairData,
+        accesorios_incluidos: processedRepairData.accesorios_incluidos ?? [],
+        patron_puntos: (processedRepairData as any).patron_puntos ?? [],
+        secuencia_patron: (processedRepairData as any).secuencia_patron ?? [],
+        fotos_antes: (processedRepairData as any).fotos_antes ?? [],
+        fotos_despues: (processedRepairData as any).fotos_despues ?? [],
         numero_reparacion: numeroReparacion,
         empresa_id: empresaId,
         fecha_ingreso: new Date(),
@@ -652,24 +657,35 @@ export class RepairsService {
   }
 
   private async generateRepairNumber(empresaId: string): Promise<string> {
-    const today = new Date();
-    const prefix = `REP-${today.getFullYear()}${(today.getMonth() + 1).toString().padStart(2, '0')}${today.getDate().toString().padStart(2, '0')}`;
-
-    const lastRepair = await this.prisma.repair.findFirst({
-      where: {
-        numero_reparacion: { startsWith: prefix },
-        empresa_id: empresaId,
-      },
-      orderBy: { numero_reparacion: 'desc' },
+    // Obtener código de empresa
+    const company = await this.prisma.company.findUnique({
+      where: { id: empresaId },
+      select: { codigo_empresa: true, razon_social: true },
     });
 
-    let sequence = 1;
-    if (lastRepair) {
-      const lastSequence = parseInt(lastRepair.numero_reparacion.split('-')[2] || '0');
-      sequence = lastSequence + 1;
+    let companyCode = 'OV';
+    if (company?.razon_social) {
+      // Generar código desde el nombre: primeras 4 letras, sin acentos, sin espacios
+      companyCode = company.razon_social
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z]/g, '')
+        .substring(0, 4)
+        .toUpperCase();
     }
 
-    return `${prefix}-${sequence.toString().padStart(4, '0')}`;
+    const seqName = `repair_seq_${empresaId}`.replace(/-/g, '_');
+
+    // Crear secuencia si no existe
+    await this.prisma.$executeRawUnsafe(
+      `CREATE SEQUENCE IF NOT EXISTS "${seqName}" START WITH 1`
+    );
+
+    const result = await this.prisma.$queryRawUnsafe<{ nextval: bigint }[]>(
+      `SELECT nextval('${seqName}') AS nextval`
+    );
+
+    const sequence = Number(result[0].nextval);
+    return `REP-${companyCode}-${sequence.toString().padStart(2, '0')}`;
   }
 
   async generatePdf(id: string, currentUser: any): Promise<Buffer> {
