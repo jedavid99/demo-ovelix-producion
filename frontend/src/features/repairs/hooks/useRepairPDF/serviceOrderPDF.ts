@@ -14,20 +14,29 @@ function detectFormat(dataUrl: string): 'PNG' | 'JPEG' {
 
 const dataUrlCache = new Map<string, string>();
 
-async function imageToDataUrl(url: string): Promise<string | null> {
-  if (!url) return null;
+async function imageToDataUrl(url: string, dataUrlHint?: string): Promise<string | null> {
+  if (dataUrlHint && dataUrlHint.startsWith('data:image')) return dataUrlHint;
+  if (!url) return dataUrlHint || null;
   if (url.startsWith('data:image')) return url;
   if (dataUrlCache.has(url)) return dataUrlCache.get(url)!;
-  try {
-    const res = await api.get('/business-info/logo-proxy', { params: { url } });
-    const data = (res.data as any)?.dataUrl || (res.data as any)?.data?.dataUrl || null;
-    if (data) {
-      dataUrlCache.set(url, data);
-      return data;
+  // Race with timeout 300ms — no bloquea el PDF
+  const proxyPromise = (async () => {
+    try {
+      const res = await api.get('/business-info/logo-proxy', { params: { url } });
+      const data = (res.data as any)?.dataUrl || (res.data as any)?.data?.dataUrl || null;
+      if (data) {
+        dataUrlCache.set(url, data);
+        return data;
+      }
+    } catch (e) {
+      console.warn('[serviceOrderPDF] proxy failed:', e);
     }
-  } catch (e) {
-    console.warn('[serviceOrderPDF] proxy failed, trying direct fetch:', e);
-  }
+    return null;
+  })();
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 300));
+  const raced = await Promise.race([proxyPromise, timeout]);
+  if (raced) return raced;
+  // Si timeout, intentamos direct fetch rápido pero sin bloquear mucho
   try {
     const r = await fetch(url, { mode: 'cors' });
     if (!r.ok) return null;
@@ -40,10 +49,15 @@ async function imageToDataUrl(url: string): Promise<string | null> {
     });
     if (result) dataUrlCache.set(url, result);
     return result;
-  } catch (e) {
-    console.warn('[serviceOrderPDF] direct fetch failed:', e);
+  } catch {
     return null;
   }
+}
+
+export function preloadServiceOrderAssets() {
+  loadBusinessInfo().then((biz) => {
+    if (biz.logoUrl) imageToDataUrl(biz.logoUrl, biz.logoDataUrl);
+  }).catch(() => {});
 }
 
 export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
@@ -75,9 +89,10 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
 
   let y = margin;
 
-  // ═══ LOGO (una sola descarga, reutilizado para watermark + header) ═══
+  // ═══ LOGO (usa logoDataUrl del backend si está, si no proxy con timeout) ═══
   let logoData: string | null = null;
-  if (biz.logoUrl) logoData = await imageToDataUrl(biz.logoUrl);
+  if (biz.logoDataUrl) logoData = biz.logoDataUrl;
+  else if (biz.logoUrl) logoData = await imageToDataUrl(biz.logoUrl, biz.logoDataUrl);
 
   if (biz.showWatermark && logoData) {
     try {

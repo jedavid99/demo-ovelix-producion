@@ -20,7 +20,6 @@ export function useRepairPDF(closeDropdown: () => void) {
       const pdfBlob = pdf.output('blob');
       const pdfUrl = URL.createObjectURL(pdfBlob);
       window.open(pdfUrl, '_blank');
-      toast({ title: 'PDF Generado', description: 'El PDF se ha generado correctamente' });
     } catch (error: any) {
       console.error('Error al generar el PDF:', error);
       toast({ title: 'Error', description: 'No se pudo generar el PDF', variant: 'destructive' });

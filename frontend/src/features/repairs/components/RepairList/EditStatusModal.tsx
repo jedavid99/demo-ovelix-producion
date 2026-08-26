@@ -26,20 +26,23 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { permitted, loading: loadingPermitted, error: permittedError } = usePermittedStates(repairId);
 
+  // Muestra al instante el estado de la tabla; refresca en background por si cambió
   useEffect(() => {
     if (open && repairId) {
+      const exists = ESTADOS_KEYS.includes(currentStatus);
+      setActualCurrentStatus(currentStatus);
+      setSelectedStatus(exists ? currentStatus : ESTADOS_KEYS[0]);
+      setIsDropdownOpen(false);
       api.get(`/repairs/${repairId}`)
         .then((res) => {
           const repairData = res.data?.data || res.data;
           const status = repairData?.estado || currentStatus;
-          setActualCurrentStatus(status);
-          setSelectedStatus(ESTADOS_KEYS.includes(status) ? status : ESTADOS_KEYS[0]);
-          setIsDropdownOpen(false);
+          if (status !== currentStatus) {
+            setActualCurrentStatus(status);
+            if (ESTADOS_KEYS.includes(status)) setSelectedStatus(status);
+          }
         })
-        .catch(() => {
-          setActualCurrentStatus(currentStatus);
-          setSelectedStatus(ESTADOS_KEYS.includes(currentStatus) ? currentStatus : ESTADOS_KEYS[0]);
-        });
+        .catch(() => {});
     }
   }, [open, repairId, currentStatus]);
 
@@ -77,7 +80,6 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
         </DialogHeader>
 
         <div className="px-6 py-4 space-y-4">
-          {/* Preview transición */}
           <div className="rounded-xl border bg-muted/30 p-3 flex items-center gap-2">
             <div className="flex-1 rounded-lg bg-background border px-3 py-2 flex items-center gap-2">
               <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: currentOption?.color || '#95A5A6' }} />
@@ -99,7 +101,6 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
             </div>
           )}
 
-          {/* Selector */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Nuevo estado</label>
             <div ref={dropdownRef} className="relative">

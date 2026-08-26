@@ -1,9 +1,7 @@
-import React from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/shared/components/ui/dialog'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
 import { Button } from '@/shared/components/ui/button'
-import { Alert, AlertDescription } from '@/shared/components/ui/alert'
 import { Badge } from '@/shared/components/ui/badge'
-import { Power, PowerOff } from 'lucide-react'
+import { Power, PowerOff, AlertTriangle, ArrowRight } from 'lucide-react'
 
 interface DeactivateClientDialogProps {
   open: boolean
@@ -18,100 +16,63 @@ export default function DeactivateClientDialog({ open, onOpenChange, client, onC
   const isActivating = action === 'activate'
   const isActive = client?.estado === 'activo'
 
-  const handleConfirm = async () => {
-    await onConfirm()
-    onOpenChange(false)
-  }
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="sm" className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-xl flex items-center gap-2">
-            {isActivating ? (
-              <>
-                <Power className="w-5 h-5 text-success" />
-                Activar Cliente
-              </>
-            ) : (
-              <>
-                <PowerOff className="w-5 h-5 text-warning" />
-                Inactivar Cliente
-              </>
-            )}
+      <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
+        <div className={`h-1 w-full ${isActivating ? 'bg-gradient-to-r from-emerald-500 to-teal-500' : 'bg-gradient-to-r from-amber-500 to-orange-500'}`} />
+        <DialogHeader className="px-6 pt-4 pr-10">
+          <DialogTitle className="flex items-center gap-2.5 text-[15px] font-bold tracking-tight">
+            <span className={`h-7 w-7 rounded-lg flex items-center justify-center ${isActivating ? 'bg-emerald-500/10 text-emerald-600' : 'bg-amber-500/10 text-amber-600'}`}>
+              {isActivating ? <Power className="h-3.5 w-3.5" /> : <PowerOff className="h-3.5 w-3.5" />}
+            </span>
+            {isActivating ? 'Reactivar cliente' : 'Archivar cliente'}
           </DialogTitle>
-          <DialogDescription>
-            {isActivating 
-              ? 'Este cliente volverá a estar disponible en el sistema'
-              : 'Este cliente no podrá realizar nuevas operaciones'
-            }
-          </DialogDescription>
+          <p className="text-xs text-muted-foreground mt-1">
+            {isActivating ? 'Volverá a estar disponible para reparaciones y ventas' : 'Se archiva — no podrá usarse hasta reactivarlo'}
+          </p>
         </DialogHeader>
 
-        <div className="space-y-4 mt-4">
-          <Alert variant={isActivating ? 'default' : 'destructive'}>
-            {isActivating ? (
-              <Power className="h-4 w-4 text-success" />
-            ) : (
-              <PowerOff className="h-4 w-4" />
-            )}
-            <AlertDescription>
-              {isActivating 
-                ? `Estás a punto de activar al cliente <strong>${client?.nombre_completo}</strong>. Podrá realizar operaciones normalmente.`
-                : `Estás a punto de inactivar al cliente <strong>${client?.nombre_completo}</strong>. Esta acción se puede revertir más tarde.`
-              }
-            </AlertDescription>
-          </Alert>
+        <div className="px-6 py-4 space-y-4">
+          {/* Transition preview */}
+          <div className="rounded-xl border bg-muted/20 p-3 flex items-center gap-2">
+            <div className="flex-1 rounded-lg bg-card border px-3 py-2 flex items-center gap-2">
+              <span className={`h-2 w-2 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+              <span className="text-sm font-medium">{isActive ? 'Activo' : 'Archivado'}</span>
+              <span className="ml-auto text-[11px] text-muted-foreground">Actual</span>
+            </div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground/50 shrink-0" />
+            <div className={`flex-1 rounded-lg border px-3 py-2 flex items-center gap-2 ${isActivating ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/20' : 'bg-amber-50 border-amber-200 dark:bg-amber-950/20'}`}>
+              <span className={`h-2 w-2 rounded-full ${isActivating ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+              <span className="text-sm font-medium">{isActivating ? 'Activo' : 'Archivado'}</span>
+              <span className="ml-auto text-[11px] font-semibold" style={{ color: isActivating ? '#059669' : '#D97706' }}>Nuevo</span>
+            </div>
+          </div>
 
-          <div className="bg-muted/50 rounded-lg p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">Estado actual:</p>
-              <Badge
-                variant={isActive ? 'success' : 'secondary'}
-                className="capitalize"
-              >
-                {client?.estado || 'activo'}
-              </Badge>
+          {!isActivating && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-3 py-2.5 flex gap-2 text-xs text-amber-800 dark:text-amber-200">
+              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <span>No podrá crear reparaciones ni ventas con esta ficha hasta reactivarla. El historial se conserva.</span>
             </div>
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">Nuevo estado:</p>
-              <Badge
-                variant={isActivating ? 'success' : 'secondary'}
-                className="capitalize"
-              >
-                {isActivating ? 'activo' : 'inactivo'}
-              </Badge>
+          )}
+
+          <div className="rounded-xl border bg-card p-3 flex gap-3">
+            <div className="h-10 w-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0">
+              {(client?.nombre_completo || '?').trim().charAt(0).toUpperCase()}
             </div>
-            <div className="pt-2 border-t mt-2">
-              <p className="text-sm font-medium text-foreground">{client?.nombre_completo}</p>
-              <p className="text-sm text-muted-foreground">{client?.email || 'Sin email'}</p>
-              <p className="text-sm text-muted-foreground">{client?.telefono || 'Sin teléfono'}</p>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold leading-none truncate">{client?.nombre_completo}</p>
+              <p className="text-xs text-muted-foreground mt-1">{client?.dni ? `DNI ${client.dni}` : 'Sin DNI'} · {client?.telefono || 'Sin teléfono'}</p>
+              <Badge variant={isActive ? 'success' : 'secondary'} className="mt-2 capitalize text-xs h-5">{client?.estado || 'activo'}</Badge>
             </div>
           </div>
         </div>
 
-        <DialogFooter className="mt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={loading}
-          >
-            Cancelar
+        <div className="px-6 py-3 border-t bg-muted/20 flex justify-end gap-2">
+          <Button variant="outline" size="sm" className="h-8" onClick={() => onOpenChange(false)} disabled={loading}>Cancelar</Button>
+          <Button size="sm" className={`h-8 min-w-[130px] ${isActivating ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700'}`} onClick={async () => { await onConfirm(); onOpenChange(false); }} disabled={loading}>
+            {loading ? (isActivating ? 'Reactivando…' : 'Archivando…') : isActivating ? 'Reactivar ficha' : 'Archivar ficha'}
           </Button>
-          <Button
-            type="button"
-            variant={isActivating ? 'default' : 'destructive'}
-            onClick={handleConfirm}
-            disabled={loading}
-            className={isActivating ? 'bg-success hover:bg-success/90' : ''}
-          >
-            {loading 
-              ? (isActivating ? 'Activando...' : 'Inactivando...') 
-              : (isActivating ? 'Activar Cliente' : 'Inactivar Cliente')
-            }
-          </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   )

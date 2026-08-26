@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { preloadServiceOrderAssets } from '../../hooks/useRepairPDF/serviceOrderPDF';
 import { useRepairList } from '../../hooks/useRepairList';
 import { RepairListHeader } from './RepairListHeader';
 import { RepairListKPIs } from './RepairListKPIs';
@@ -63,6 +64,10 @@ export default function RepairsList() {
   const handlePageChange = (page: number) => {
     setCurrentPage(page);
   };
+
+  useEffect(() => {
+    preloadServiceOrderAssets();
+  }, []);
 
   return (
     <div className="space-y-4">

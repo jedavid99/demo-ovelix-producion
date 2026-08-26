@@ -1,9 +1,9 @@
-import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Link, useNavigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Plus, Users, UserCheck, UserX, SearchX } from 'lucide-react';
 import { MdPerson } from 'react-icons/md';
 import { Button } from '@/shared/components/ui/button';
+import { Card, CardContent } from '@/shared/components/ui/card';
 import { AsyncState } from '@/shared/components/async/AsyncState';
 import { useClientsPage } from '../hooks/useClientsPage';
 import { ClientsFilters } from '../components/ClientsFilters';
@@ -16,18 +16,42 @@ import DeactivateClientDialog from '@/features/components/DeactivateClientDialog
 
 export default function ClientsPage() {
   const hook = useClientsPage();
-  const navigate = useNavigate();
+  const total = hook.clients.length;
+  const activos = hook.clients.filter(c => c.estado === 'activo').length;
+  const inactivos = total - activos;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-4">
+      {/* Header: thesis */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Clientes</h1>
-          <p className="text-muted-foreground">Gestiona tu base de clientes ({hook.clients.length} registrados)</p>
+          <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-primary">Directorio · Personas</p>
+          <h1 className="text-2xl font-bold tracking-tight leading-none mt-1">Clientes</h1>
+          <p className="text-sm text-muted-foreground mt-1">Fichas que usan reparaciones, ventas y WhatsApp — buscá por nombre, DNI o teléfono</p>
         </div>
         <Link to="/clients/add">
-          <Button className="gap-2"><Plus size={16} /> Nuevo cliente</Button>
+          <Button size="sm" className="h-9 shadow-sm"><Plus size={16} className="mr-1.5" /> Nuevo cliente</Button>
         </Link>
+      </div>
+
+      {/* KPIs como fichas de biblioteca */}
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { label: 'Total', value: total, sub: 'fichas', Icon: Users, accent: 'border-l-primary', bg: 'bg-primary/10', color: 'text-primary' },
+          { label: 'Activos', value: activos, sub: 'habilitados', Icon: UserCheck, accent: 'border-l-emerald-500', bg: 'bg-emerald-500/10', color: 'text-emerald-600' },
+          { label: 'Inactivos', value: inactivos, sub: 'archivados', Icon: UserX, accent: 'border-l-amber-500', bg: 'bg-amber-500/10', color: 'text-amber-600' },
+        ].map(it => (
+          <Card key={it.label} className={`border-l-4 ${it.accent} hover:shadow-sm transition-shadow`}>
+            <CardContent className="p-3">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-[11px] font-semibold tracking-wide uppercase text-muted-foreground">{it.label}</p>
+                <div className={`h-6 w-6 rounded-md ${it.bg} flex items-center justify-center`}><it.Icon className={`h-3.5 w-3.5 ${it.color}`} /></div>
+              </div>
+              <p className="text-xl font-bold leading-none">{it.value}</p>
+              <p className="text-[11px] text-muted-foreground">{it.sub}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       <ClientsFilters query={hook.query} onSearch={hook.onSearch} statusFilter={hook.statusFilter} onStatusFilter={hook.setStatusFilter} totalFiltered={hook.totalFiltered} />
@@ -37,11 +61,11 @@ export default function ClientsPage() {
         error={hook.error}
         empty={!hook.loading && !hook.error && hook.paginatedData.length === 0}
         onRetry={() => window.location.reload()}
-        emptyIcon={MdPerson}
-        emptyTitle={hook.query || hook.statusFilter !== 'all' ? 'No hay resultados' : 'No hay clientes aún'}
-        emptyDescription={hook.query || hook.statusFilter !== 'all' ? 'Prueba con otros filtros o términos de búsqueda' : 'Comienza agregando tu primer cliente'}
-        emptyActionLabel={!hook.query && hook.statusFilter === 'all' ? 'Agregar primer cliente' : undefined}
-        onEmptyAction={() => navigate('/clients/add')}
+        emptyIcon={hook.query || hook.statusFilter !== 'all' ? SearchX : MdPerson}
+        emptyTitle={hook.query || hook.statusFilter !== 'all' ? 'Sin coincidencias' : 'Aún no hay fichas'}
+        emptyDescription={hook.query || hook.statusFilter !== 'all' ? 'Probá con otro nombre, DNI o limpiá los filtros' : 'Creá la primera ficha para usarla en reparaciones y ventas'}
+        emptyActionLabel={!hook.query && hook.statusFilter === 'all' ? 'Crear cliente' : 'Limpiar filtros'}
+        onEmptyAction={() => hook.query || hook.statusFilter !== 'all' ? (hook.onSearch(''), hook.setStatusFilter('all')) : (window.location.href = '/clients/add')}
       >
         <ClientsTable data={hook.paginatedData} onView={hook.handleViewClient} onEdit={hook.handleEditClient} onDeactivate={hook.handleDeactivateClick} onDelete={hook.handleDeleteClick} />
         <ClientsPagination page={hook.page} totalPages={hook.totalPages} totalFiltered={hook.totalFiltered} pageSize={5} onPageChange={hook.setPage} />

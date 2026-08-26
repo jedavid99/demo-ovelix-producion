@@ -48,7 +48,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     description: 'Cómo cargar un cliente nuevo.',
     route: '/clients/add',
     steps: [
-      { selector: CONTENT, position: 'center', title: 'Nuevo cliente', content: 'Completá el formulario con los datos del cliente: nombre, teléfono, email y dirección.' },
+      { selector: CONTENT, position: 'center', title: 'Nuevo cliente', content: 'Completá el formulario con los datos del cliente: nombre, teléfono y dirección.' },
       { selector: CONTENT, position: 'bottom', title: 'Guardar cliente', content: 'Confirmá el alta para que el cliente quede disponible en ventas, reparaciones y WhatsApp.' },
     ],
   },
@@ -176,12 +176,13 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
   {
     id: 'repairs-list',
     title: 'Reparaciones',
-    description: 'Flujo técnico completo de reparaciones.',
+    description: 'Bandeja del taller: ingresá, diagnosticá y entregá sin perder tickets.',
     route: '/reparaciones/list',
     steps: [
-      { selector: CONTENT, position: 'center', title: 'Reparaciones', content: 'Esta es la sección central del taller. Registrás el ingreso de equipos, movés su estado (recibido, en reparación, listo, entregado) y gestionás presupuestos.' },
-      { selector: TABLE, position: 'center', title: 'Listado de órdenes', content: 'Cada orden muestra cliente, equipo, estado y técnico. Podés filtrar por estado y buscarlas por número.' },
-      { selector: TOPBAR, position: 'bottom', title: 'Escáner QR', content: 'Con el botón de QR podés escanear el código de una orden existente para abrirla al instante.' },
+      { selector: CONTENT, position: 'top', title: 'Bandeja del taller', content: 'Acá vive el flujo: ingresás el equipo, avanza por diagnóstico → presupuesto → reparación → listo → entregado. Filtrá por estado para enfocarte en lo urgente.' },
+      { selector: '[data-tour="kpi"]', position: 'bottom', title: 'Mide el día', content: 'Los 4 KPIs son filtros: tocá “Ingresados” o “Listos” y la tabla se filtra al instante — sin buscar.' },
+      { selector: TABLE, position: 'top', title: 'Órdenes como fichas', content: 'Fila = ficha técnica. Estado con punto de color, prioridad y acciones (ver, cambiar estado, PDF). En móvil se vuelve tarjeta.' },
+      { selector: TOPBAR, position: 'bottom', title: 'QR al mostrador', content: 'Escaneá el QR pegado al equipo y abrí la orden sin tipear — ideal para el ingreso rápido.' },
     ],
   },
   {

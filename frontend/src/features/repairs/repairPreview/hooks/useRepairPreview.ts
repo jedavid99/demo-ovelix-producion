@@ -3,6 +3,7 @@ import { repairService } from '@/services/repairService';
 import { toast } from '@/shared/components/ui/use-toast';
 import { formatCurrency } from '@/utils/currency';
 import type { RepairData } from '../types';
+import { getRepairsCache } from '../../services/repairsCache';
 
 export function useRepairPreview(repairId: string, isOpen: boolean) {
   const [loading, setLoading] = useState(false);
@@ -10,25 +11,37 @@ export function useRepairPreview(repairId: string, isOpen: boolean) {
 
   useEffect(() => {
     if (isOpen && repairId) {
-      loadRepairData();
+      const cached = getRepairsCache()?.repairs.find((r: any) => r.id === repairId) as any;
+      if (cached) {
+        setRepairData(cached as unknown as RepairData);
+        setLoading(false);
+        // refresca en background sin spinner para traer fotos/estado completo
+        loadRepairData(false);
+      } else {
+        loadRepairData(true);
+      }
+    } else if (!isOpen) {
+      setRepairData(null);
     }
   }, [isOpen, repairId]);
 
-  const loadRepairData = async () => {
+  const loadRepairData = async (withSpinner = true) => {
     try {
-      setLoading(true);
+      if (withSpinner) setLoading(true);
       const response = await repairService.getById(repairId) as any;
       const orderData = response?.data?.data || response?.data || response;
       setRepairData(orderData);
     } catch (error: any) {
       console.error('Error al cargar reparación:', error);
-      toast({
-        title: 'Error',
-        description: 'No se pudo cargar la reparación',
-        variant: 'destructive',
-      });
+      if (withSpinner) {
+        toast({
+          title: 'Error',
+          description: 'No se pudo cargar la reparación',
+          variant: 'destructive',
+        });
+      }
     } finally {
-      setLoading(false);
+      if (withSpinner) setLoading(false);
     }
   };
 

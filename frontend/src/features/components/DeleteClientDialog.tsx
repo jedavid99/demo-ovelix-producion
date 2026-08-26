@@ -1,8 +1,9 @@
-import React from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/shared/components/ui/dialog'
+import { useState } from 'react'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog'
 import { Button } from '@/shared/components/ui/button'
-import { Alert, AlertDescription } from '@/shared/components/ui/alert'
-import { AlertTriangle } from 'lucide-react'
+import { Input } from '@/shared/components/ui/input'
+import { Label } from '@/shared/components/ui/label'
+import { AlertTriangle, Trash2 } from 'lucide-react'
 
 interface DeleteClientDialogProps {
   open: boolean
@@ -13,57 +14,56 @@ interface DeleteClientDialogProps {
 }
 
 export default function DeleteClientDialog({ open, onOpenChange, client, onConfirm, loading }: DeleteClientDialogProps) {
+  const [confirmText, setConfirmText] = useState('')
+  const canDelete = confirmText.trim().toUpperCase() === 'ELIMINAR'
+
   const handleConfirm = async () => {
+    if (!canDelete) return
     await onConfirm()
     onOpenChange(false)
+    setConfirmText('')
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="sm" className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-xl text-destructive">Eliminar Cliente</DialogTitle>
-          <DialogDescription>
-            Esta acción no se puede deshacer
-          </DialogDescription>
+    <Dialog open={open} onOpenChange={(v) => { if (!v) setConfirmText(''); onOpenChange(v); }}>
+      <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
+        <div className="h-1 w-full bg-gradient-to-r from-red-600 to-orange-500" />
+        <DialogHeader className="px-6 pt-4 pr-10">
+          <DialogTitle className="flex items-center gap-2.5 text-[15px] font-bold tracking-tight text-destructive">
+            <span className="h-7 w-7 rounded-lg bg-destructive/10 flex items-center justify-center"><Trash2 className="h-3.5 w-3.5" /></span>
+            Eliminar ficha definitivamente
+          </DialogTitle>
+          <p className="text-xs text-muted-foreground">Esta acción no se puede deshacer — se conserva auditoría</p>
         </DialogHeader>
 
-        <div className="space-y-4 mt-4">
-          <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
-            <AlertDescription>
-              Estás a punto de eliminar el cliente <strong>{client?.nombre_completo}</strong>. Esta acción es irreversible.
-            </AlertDescription>
-          </Alert>
+        <div className="px-6 py-4 space-y-4">
+          <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2.5 flex gap-2 text-xs text-destructive">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>Vas a eliminar <strong>{client?.nombre_completo}</strong> (DNI {client?.dni || '—'}). Se bloqueará si tiene reparaciones asociadas.</span>
+          </div>
 
-          <div className="bg-muted/50 rounded-lg p-4 space-y-2">
-            <p className="text-sm text-muted-foreground">Información del cliente:</p>
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-foreground">{client?.nombre_completo}</p>
-              <p className="text-sm text-muted-foreground">{client?.email || 'Sin email'}</p>
-              <p className="text-sm text-muted-foreground">{client?.telefono || 'Sin teléfono'}</p>
+          <div className="rounded-xl border bg-card p-3 flex gap-3">
+            <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center font-bold text-sm shrink-0">
+              {(client?.nombre_completo || '?').trim().charAt(0).toUpperCase()}
             </div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold leading-none truncate">{client?.nombre_completo}</p>
+              <p className="text-xs text-muted-foreground mt-1">{client?.telefono || 'Sin teléfono'} · {client?.dni ? `DNI ${client.dni}` : 'Sin DNI'}</p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="confirm-delete" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Escribí <span className="font-mono text-destructive">ELIMINAR</span> para confirmar</Label>
+            <Input id="confirm-delete" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="ELIMINAR" className="h-9 font-mono" autoComplete="off" />
           </div>
         </div>
 
-        <DialogFooter className="mt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={loading}
-          >
-            Cancelar
+        <div className="px-6 py-3 border-t bg-muted/20 flex justify-end gap-2">
+          <Button variant="outline" size="sm" className="h-8" onClick={() => { setConfirmText(''); onOpenChange(false); }} disabled={loading}>Cancelar</Button>
+          <Button variant="destructive" size="sm" className="h-8 min-w-[130px]" onClick={handleConfirm} disabled={loading || !canDelete}>
+            {loading ? 'Eliminando…' : 'Eliminar definitivamente'}
           </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={handleConfirm}
-            disabled={loading}
-          >
-            {loading ? 'Eliminando...' : 'Eliminar Cliente'}
-          </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   )

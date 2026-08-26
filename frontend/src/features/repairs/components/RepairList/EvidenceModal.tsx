@@ -6,6 +6,7 @@ import { useUpload } from '@/shared/hooks/useUpload';
 import { parsePhotoEntry, createPhotoEntry, formatPhotoDate } from '@/shared/lib/photoUtils';
 import { repairService } from '@/services/repairService';
 import { toast } from '@/shared/components/ui/use-toast';
+import { getRepairsCache } from '../../services/repairsCache';
 
 interface EvidenceModalProps {
   open: boolean;
@@ -25,13 +26,21 @@ export function EvidenceModal({ open, onClose, repairId, onUpdated }: EvidenceMo
 
   useEffect(() => {
     if (open && repairId) {
-      setLoading(true);
+      const cached = (getRepairsCache()?.repairs.find((r: any) => r.id === repairId) as any)?.fotos_antes;
+      if (Array.isArray(cached) && cached.length > 0) {
+        setPhotos(cached);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
       (repairService.getById(repairId) as Promise<any>)
         .then((res) => {
           const repair = res?.data?.data || res?.data || res;
-          setPhotos(repair?.fotos_antes ?? []);
+          setPhotos(repair?.fotos_antes ?? cached ?? []);
         })
-        .catch(() => setPhotos([]))
+        .catch(() => {
+          if (!cached) setPhotos([]);
+        })
         .finally(() => setLoading(false));
     }
   }, [open, repairId]);

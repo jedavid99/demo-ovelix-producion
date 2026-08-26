@@ -7,6 +7,7 @@ export interface BusinessInfo {
   email: string;
   cuit: string;
   logoUrl: string;
+  logoDataUrl: string;
   primaryColor: string;
   warrantyMonths: string;
   warrantyTerms: string;
@@ -20,6 +21,7 @@ const DEFAULT_INFO: BusinessInfo = {
   email: 'info@techfix.com',
   cuit: '20-12345678-9',
   logoUrl: '',
+  logoDataUrl: '',
   primaryColor: '#003fb1',
   warrantyMonths: '',
   warrantyTerms: '',
@@ -43,6 +45,7 @@ export async function loadBusinessInfo(forceRefresh = false): Promise<BusinessIn
       email: pdfCfg.companyEmail || info?.email || DEFAULT_INFO.email,
       cuit: info?.cuit || DEFAULT_INFO.cuit,
       logoUrl: pdfCfg.companyLogo || info?.logo_url || DEFAULT_INFO.logoUrl,
+      logoDataUrl: info?.logoDataUrl || '',
       primaryColor: pdfCfg.primaryColor || DEFAULT_INFO.primaryColor,
       warrantyMonths: pdfCfg.warrantyMonths || DEFAULT_INFO.warrantyMonths,
       warrantyTerms: pdfCfg.warrantyTerms || DEFAULT_INFO.warrantyTerms,

@@ -6,6 +6,8 @@ import { UpdateBusinessInfoDto } from './dto/update-business-info.dto';
 export class BusinessInfoService {
   private readonly cache = new Map<string, { data: any; expiresAt: number }>();
   private static readonly CACHE_TTL_MS = 60_000;
+  private readonly logoDataUrlCache = new Map<string, { dataUrl: string; expiresAt: number }>();
+  private static readonly LOGO_TTL_MS = 5 * 60_000;
 
   constructor(private prisma: PrismaService) {}
 
@@ -52,6 +54,31 @@ export class BusinessInfoService {
         result = { ...result, cuit: (cuitRows as any[])[0].cuit };
       }
     } catch {}
+
+    // Pre-fetch logo as dataUrl to make PDF instant (cached 5min)
+    const logoUrl: string | undefined = result?.pdf_config?.companyLogo || result?.logo_url;
+    if (logoUrl && typeof logoUrl === 'string' && logoUrl.startsWith('http')) {
+      const cachedLogo = this.logoDataUrlCache.get(logoUrl);
+      if (cachedLogo && cachedLogo.expiresAt > Date.now()) {
+        result = { ...result, logoDataUrl: cachedLogo.dataUrl };
+      } else {
+        try {
+          const controller = new AbortController();
+          const t = setTimeout(() => controller.abort(), 2500);
+          const resp = await fetch(logoUrl, { signal: controller.signal } as any);
+          clearTimeout(t);
+          if (resp.ok) {
+            const buf = Buffer.from(await resp.arrayBuffer());
+            const ct = resp.headers.get('content-type') || 'image/png';
+            const dataUrl = `data:${ct};base64,${buf.toString('base64')}`;
+            this.logoDataUrlCache.set(logoUrl, { dataUrl, expiresAt: Date.now() + BusinessInfoService.LOGO_TTL_MS });
+            result = { ...result, logoDataUrl: dataUrl };
+          }
+        } catch {}
+      }
+    } else if (logoUrl && logoUrl.startsWith('data:image')) {
+      result = { ...result, logoDataUrl: logoUrl };
+    }
 
     this.cache.set(empresaId, { data: result, expiresAt: Date.now() + BusinessInfoService.CACHE_TTL_MS });
     return result;
@@ -116,6 +143,8 @@ export class BusinessInfoService {
     }
 
     this.cache.set(currentUser.empresa_id, { data: result, expiresAt: Date.now() + BusinessInfoService.CACHE_TTL_MS });
+    // logo cambió → invalida caché de dataUrl
+    this.logoDataUrlCache.clear();
     return result;
   }
 
@@ -131,6 +160,7 @@ export class BusinessInfoService {
     });
 
     this.cache.set(currentUser.empresa_id, { data: updatedInfo, expiresAt: Date.now() + BusinessInfoService.CACHE_TTL_MS });
+    this.logoDataUrlCache.clear();
     return updatedInfo;
   }
 

@@ -22,6 +22,7 @@ export function RepairListTableRow({ repair, onPreview, onEdit, onEditStatus, on
   const [open, setOpen] = useState(false);
   const config = getEstadoConfig(repair.estado);
   const priorityStyle = getPriorityBadge(repair.prioridad);
+  const diag = (repair.diagnosis || (repair as any).diagnostico || '').trim();
   return (
     <tr className="hover:bg-muted/40 transition-colors group">
       <td className="px-3 py-2.5 font-mono text-[11px] font-medium text-muted-foreground max-w-[78px] truncate" title={repair.numero_reparacion || repair.id}>
@@ -39,8 +40,12 @@ export function RepairListTableRow({ repair, onPreview, onEdit, onEditStatus, on
       <td className="px-3 py-2.5 text-muted-foreground max-w-[140px]">
         <span className="line-clamp-1" title={repair.problema_reportado || '—'}>{repair.problema_reportado || '—'}</span>
       </td>
-      <td className="hidden lg:table-cell px-3 py-2.5 text-muted-foreground max-w-[140px]">
-        <span className="line-clamp-1" title={repair.diagnosis || '—'}>{repair.diagnosis || '—'}</span>
+      <td className="hidden lg:table-cell px-3 py-2.5 max-w-[140px]">
+        {diag ? (
+          <span className="line-clamp-1 text-muted-foreground" title={diag}>{diag}</span>
+        ) : (
+          <span className="inline-flex items-center rounded-full bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">Por diagnosticar</span>
+        )}
       </td>
       <td className="px-3 py-2.5">
         <Badge className="px-2 py-0.5 text-[11px] font-semibold rounded-full border-0 shadow-none whitespace-nowrap" style={{ backgroundColor: config.color, color: config.textColor === '#FFFFFF' ? 'white' : '#111' }}>

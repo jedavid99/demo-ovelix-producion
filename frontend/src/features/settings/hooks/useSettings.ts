@@ -14,6 +14,17 @@ import type {
 } from '../types/settings.types';
 import type { TenantPageConfig, TenantPageResponse } from '../types/tenantPage/tenantPage.types';
 
+const SETTINGS_CACHE = new Map<string, { data: any; expires: number }>()
+const CACHE_TTL = 60_000
+function getCached<T>(key: string): T | null {
+  const c = SETTINGS_CACHE.get(key)
+  if (c && c.expires > Date.now()) return c.data as T
+  return null
+}
+function setCached(key: string, data: any) {
+  SETTINGS_CACHE.set(key, { data, expires: Date.now() + CACHE_TTL })
+}
+
 const PROFILE_REQUESTS = [
   settingsApi.getRepairStates,
   settingsApi.getRepairStateRequests,
@@ -47,14 +58,31 @@ export function useSettings() {
 
   // ---------- Carga por sección (solo lo que cada sección necesita) ----------
 
-  const loadProfile = useCallback(async () => {
+  const loadProfile = useCallback(async (opts?: { silent?: boolean }) => {
+    const cachedStates = getCached<string[]>('repairStates')
+    const cachedReqs = getCached<any[]>('stateRequests')
+    const cachedPay = getCached<any[]>('paymentMethods')
+    if (cachedStates) setRepairStates(cachedStates)
+    if (cachedReqs) setStateRequests(cachedReqs)
+    if (cachedPay) setPaymentMethods(cachedPay)
+    if (cachedStates && cachedReqs && cachedPay) {
+      // precargado — refresca en background
+      if (opts?.silent) {
+        Promise.allSettled(PROFILE_REQUESTS.map((fn) => fn())).then((results) => {
+          if (results[0].status === 'fulfilled') { setRepairStates(results[0].value); setCached('repairStates', results[0].value) }
+          if (results[1].status === 'fulfilled') { setStateRequests(results[1].value); setCached('stateRequests', results[1].value) }
+          if (results[2].status === 'fulfilled') { setPaymentMethods(results[2].value); setCached('paymentMethods', results[2].value) }
+        })
+        return
+      }
+    }
     setSectionLoading(true);
     setConfigError(null);
     try {
       const results = await Promise.allSettled(PROFILE_REQUESTS.map((fn) => fn()));
-      if (results[0].status === 'fulfilled') setRepairStates(results[0].value);
-      if (results[1].status === 'fulfilled') setStateRequests(results[1].value);
-      if (results[2].status === 'fulfilled') setPaymentMethods(results[2].value);
+      if (results[0].status === 'fulfilled') { setRepairStates(results[0].value); setCached('repairStates', results[0].value) }
+      if (results[1].status === 'fulfilled') { setStateRequests(results[1].value); setCached('stateRequests', results[1].value) }
+      if (results[2].status === 'fulfilled') { setPaymentMethods(results[2].value); setCached('paymentMethods', results[2].value) }
       const failed = results.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
       if (failed) setConfigError(failed.reason?.message || 'Error al cargar la configuración');
     } catch (e: any) {
