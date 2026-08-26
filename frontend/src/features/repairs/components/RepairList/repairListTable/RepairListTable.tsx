@@ -6,6 +6,11 @@ import { ErrorState } from '@/shared/components/async/ErrorState';
 import { RepairListTableHeader } from './components/RepairListTableHeader';
 import { RepairListTableRow } from './components/RepairListTableRow';
 import { RepairListTablePagination } from './components/RepairListTablePagination';
+import { Wrench } from 'lucide-react';
+import { Button } from '@/shared/components/ui/button';
+import { Badge } from '@/shared/components/ui/badge';
+import { getEstadoConfig } from '@/config/estadosReparacion.config';
+import { getPriorityBadge } from '../RepairList.types';
 
 interface RepairListTableProps {
   loading: boolean;
@@ -26,34 +31,54 @@ interface RepairListTableProps {
   onPageChange: (page: number) => void;
 }
 
-export function RepairListTable({
-  loading,
-  error,
-  onRetry,
-  paginatedRepairs,
-  currentPage,
-  totalPages,
-  totalFiltered,
-  onPreview,
-  onEdit,
-  onEditStatus,
-  onPDF,
-  onThermalPrint,
-  onMarkDelivered,
-  onDelete,
-  onEvidencias,
-  onPageChange,
-}: RepairListTableProps) {
+function MobileCard({ repair, onPreview, onEdit, onPDF }: { repair: Repair; onPreview: (id: string) => void; onEdit: (id: string) => void; onPDF: (id: string) => void }) {
+  const cfg = getEstadoConfig(repair.estado);
+  const pri = getPriorityBadge(repair.prioridad);
+  return (
+    <div className="rounded-xl border bg-card p-3 flex gap-3">
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-1">
+          <span className="font-mono text-xs font-semibold">{repair.numero_reparacion || repair.id.slice(0, 8)}</span>
+          <Badge className="h-5 text-[10px] px-1.5 rounded-full border-0" style={{ backgroundColor: cfg.color, color: cfg.textColor === '#FFFFFF' ? 'white' : '#1a1a1a' }}>{cfg.label}</Badge>
+          <Badge variant="outline" className={`${pri.bg} ${pri.text} ${pri.border} text-[10px] h-5 px-1.5`}>{pri.label}</Badge>
+        </div>
+        <p className="text-sm font-medium leading-none truncate">{repair.cliente_nombre || '—'}</p>
+        <p className="text-xs text-muted-foreground truncate">{[repair.marca, repair.modelo].filter(Boolean).join(' ') || repair.dispositivo || '—'} · {repair.problema_reportado?.slice(0, 48) || 'Sin descripción'}</p>
+      </div>
+      <Button variant="outline" size="sm" className="h-8 shrink-0" onClick={() => onPreview(repair.id)}>Ver</Button>
+    </div>
+  );
+}
+
+export function RepairListTable(props: RepairListTableProps) {
+  const { loading, error, onRetry, paginatedRepairs, currentPage, totalPages, totalFiltered, onPreview, onEdit, onEditStatus, onPDF, onThermalPrint, onMarkDelivered, onDelete, onEvidencias, onPageChange } = props;
   if (loading) return <LoadingState />;
   if (error) return <ErrorState message={error} onRetry={onRetry} />;
-  if (paginatedRepairs.length === 0) return <EmptyState />;
+  if (paginatedRepairs.length === 0) {
+    return (
+      <Card className="border-dashed">
+        <CardContent className="py-12 text-center">
+          <div className="mx-auto w-10 h-10 rounded-xl bg-muted flex items-center justify-center mb-3"><Wrench className="h-5 w-5 text-muted-foreground" /></div>
+          <p className="text-sm font-medium">Sin reparaciones</p>
+          <p className="text-xs text-muted-foreground mt-1">Ajustá los filtros o creá una nueva reparación</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   const actions = { onPreview, onEdit, onEditStatus, onPDF, onThermalPrint, onMarkDelivered, onDelete, onEvidencias };
 
   return (
-    <Card className="border shadow-sm">
+    <Card className="border shadow-sm overflow-hidden">
       <CardContent className="p-0">
-        <div className="overflow-x-auto">
+        {/* Móvil: cards */}
+        <div className="grid gap-2 p-3 md:hidden">
+          {paginatedRepairs.map((r) => (
+            <MobileCard key={r.id} repair={r} onPreview={onPreview} onEdit={onEdit} onPDF={onPDF} />
+          ))}
+        </div>
+        {/* Desktop: tabla */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full min-w-[720px] text-xs">
             <RepairListTableHeader />
             <tbody className="divide-y divide-border/60">
@@ -63,13 +88,7 @@ export function RepairListTable({
             </tbody>
           </table>
         </div>
-        <RepairListTablePagination
-          currentPage={currentPage}
-          totalPages={totalPages}
-          totalFiltered={totalFiltered}
-          pageSize={paginatedRepairs.length}
-          onPageChange={onPageChange}
-        />
+        <RepairListTablePagination currentPage={currentPage} totalPages={totalPages} totalFiltered={totalFiltered} pageSize={paginatedRepairs.length} onPageChange={onPageChange} />
       </CardContent>
     </Card>
   );

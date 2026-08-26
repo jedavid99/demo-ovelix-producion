@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Camera, Upload, Loader2, Calendar, Trash2, Image } from 'lucide-react';
+import { Camera, Upload, Loader2, Calendar, Trash2, Image } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { useUpload } from '@/shared/hooks/useUpload';
@@ -81,14 +81,11 @@ export function EvidenceModal({ open, onClose, repairId, onUpdated }: EvidenceMo
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
-        <DialogHeader className="flex flex-row items-center justify-between space-y-0 pb-4 border-b">
+        <DialogHeader className="pr-8 pb-4 border-b">
           <DialogTitle className="flex items-center gap-2 text-base">
             <Camera className="w-5 h-5 text-primary" />
             Evidencias de la Reparación
           </DialogTitle>
-          <Button variant="ghost" size="icon" onClick={onClose} className="h-7 w-7">
-            <X className="h-4 w-4" />
-          </Button>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto py-4 space-y-4">

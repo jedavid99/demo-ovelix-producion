@@ -65,7 +65,7 @@ export default function RepairsList() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <RepairListHeader onNewRepair={() => navigate('/reparaciones/add')} />
 
@@ -75,6 +75,8 @@ export default function RepairsList() {
         expiringSoon={expiringSoon}
         readyToPickup={readyToPickup}
         totalRevenue={totalRevenue}
+        activeFilter={filterStatus}
+        onSelect={(f) => setFilterStatus((prev) => (prev === f ? 'all' : f))}
       />
 
       {/* Filtros */}
@@ -83,6 +85,7 @@ export default function RepairsList() {
         onFilterStatusChange={setFilterStatus}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
+        totalFiltered={totalFiltered}
       />
 
       {/* Tabla */}

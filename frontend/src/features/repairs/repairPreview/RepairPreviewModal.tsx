@@ -1,194 +1,221 @@
-import { useRef, useState, useEffect } from 'react';
-import { Eye, X, Printer } from 'lucide-react';
+import { useEffect } from 'react';
+import { Eye, Info, Package, Wrench, User, Smartphone, Calendar, DollarSign, Shield, Camera } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
+import { Badge } from '@/shared/components/ui/badge';
 import { useRepairPreview } from './hooks/useRepairPreview';
 import { LoadingState } from '@/shared/components/async/LoadingState';
-import { toast } from '@/shared/components/ui/use-toast';
-import ServiceOrderPreview from '../../settings/serviceOrderPreview/ServiceOrderPreview';
+import { GarantiaProgress } from '../components/GarantiaProgress';
+import { parsePhotoEntry, formatPhotoDate } from '@/shared/lib/photoUtils';
 import type { RepairPreviewModalProps } from './types';
-import type { ServiceOrderData } from '../../settings/types/pdfConfig/pdfConfig.types';
-import api from '@/services/api';
 
 export default function RepairPreviewModal({ isOpen, onClose, repairId }: RepairPreviewModalProps) {
-  const {
-    loading, repairData, formatDate, formatCurrency,
-  } = useRepairPreview(repairId, isOpen);
-
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [generatingPdf, setGeneratingPdf] = useState(false);
-  const [companyData, setCompanyData] = useState<Partial<ServiceOrderData>>({});
+  const { loading, repairData, formatDate, formatCurrency, getStatusBadge, getPriorityBadge } = useRepairPreview(repairId, isOpen);
 
   useEffect(() => {
     if (!isOpen) return;
-    api.get('/business-info')
-      .then((res) => {
-        const info = res.data?.data || res.data;
-        const pdfCfg = info?.pdf_config || {};
-        setCompanyData({
-          companyName: pdfCfg.companyName || info?.nombre_negocio || '',
-          companyAddress: pdfCfg.companyAddress || info?.direccion || '',
-          companyPhone: pdfCfg.companyPhone || info?.telefono || '',
-          companyEmail: pdfCfg.companyEmail || info?.email || '',
-          showWatermark: pdfCfg.showWatermark ?? false,
-          watermarkUrl: pdfCfg.watermarkUrl || '',
-          warrantyMonths: pdfCfg.warrantyMonths || '',
-          warrantyTerms: pdfCfg.warrantyTerms || '',
-        });
-      })
-      .catch(() => {});
   }, [isOpen]);
 
-  const handlePrintPDF = async () => {
-    if (!contentRef.current) return;
-    setGeneratingPdf(true);
-    try {
-      const html2canvas = (await import('html2canvas')).default;
-      const { default: jsPDF } = await import('jspdf');
-
-      const el = contentRef.current;
-      const canvas = await html2canvas(el, {
-        scale: 3,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: '#ffffff',
-        logging: false,
-        windowWidth: el.scrollWidth,
-        windowHeight: el.scrollHeight,
-      });
-
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const usableWidth = pdfWidth;
-      const ratio = usableWidth / canvas.width;
-      const totalHeight = canvas.height * ratio;
-
-      if (totalHeight <= pdfHeight) {
-        pdf.addImage(imgData, 'JPEG', 0, 0, usableWidth, totalHeight);
-      } else {
-        let yOffset = 0;
-        const pageContentHeight = pdfHeight / ratio;
-        while (yOffset < canvas.height) {
-          if (yOffset > 0) pdf.addPage();
-          const sliceHeight = Math.min(pageContentHeight, canvas.height - yOffset);
-          const sliceCanvas = document.createElement('canvas');
-          sliceCanvas.width = canvas.width;
-          sliceCanvas.height = sliceHeight;
-          const ctx = sliceCanvas.getContext('2d')!;
-          ctx.drawImage(canvas, 0, yOffset, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
-          const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.95);
-          pdf.addImage(sliceData, 'JPEG', 0, 0, usableWidth, sliceHeight * ratio);
-          yOffset += sliceHeight;
-        }
-      }
-
-      const fileName = repairData?.numero_reparacion
-        ? `orden-${repairData.numero_reparacion}.pdf`
-        : 'orden-servicio.pdf';
-      pdf.save(fileName);
-      toast({ title: 'PDF generado', description: `Se descargó ${fileName}` });
-    } catch {
-      toast({ title: 'Error', description: 'No se pudo generar el PDF', variant: 'destructive' });
-    } finally {
-      setGeneratingPdf(false);
-    }
-  };
-
-  const mapRepairToOrderData = (): ServiceOrderData => {
-    const r = repairData as any;
-    return {
-      companyName: companyData.companyName || '',
-      companyAddress: companyData.companyAddress || '',
-      companyPhone: companyData.companyPhone || '',
-      companyEmail: companyData.companyEmail || '',
-      orderNumber: r.numero_reparacion || r.id || '',
-      orderDate: formatDate(r.fecha_ingreso),
-      clientName: r.cliente?.nombre_completo || '',
-      clientPhone: r.cliente?.telefono || '',
-      clientEmail: r.cliente?.email || '',
-      clientAddress: '',
-      clientId: r.cliente?.id || '',
-      deviceModel: [r.dispositivo, r.marca, r.modelo].filter(Boolean).join(' ') || '',
-      deviceImei: r.numero_serie || '',
-      deviceSerial: r.numero_serie || '',
-      deviceColor: r.color || '',
-      deviceStorage: r.almacenamiento || '',
-      deviceDescription: r.descripcion_dispositivo || '',
-      repairDescription: r.problema_reportado || '',
-      repairDiagnostic: r.diagnostico || '',
-      laborCost: r.mano_obra?.toString() || '',
-      partsCost: r.repuestos_total?.toString() || '',
-      totalPrice: r.total_reparacion?.toString() || '',
-      warrantyMonths: companyData.warrantyMonths || r.garantia_meses?.toString() || '',
-      warrantyTerms: companyData.warrantyTerms || '',
-      securityType: 'none',
-      securityPin: '',
-      securityPattern: '',
-      securityNotes: '',
-      technicianName: '',
-      technicianNotes: r.notas || '',
-      estimatedTime: '',
-      showHeader: true,
-      showFooter: true,
-      headerText: '',
-      footerText: '',
-      fontSize: 11,
-      margin: 6,
-      showClientSection: true,
-      showTechnicianSection: true,
-      showSecurityInfo: false,
-      showWarrantyTerms: true,
-      showSignatures: true,
-      showWatermark: companyData.showWatermark ?? false,
-      watermarkUrl: companyData.watermarkUrl || '',
-    };
-  };
+  const r: any = repairData;
+  const status = r ? getStatusBadge(r.estado || '') : null;
+  const priority = r ? getPriorityBadge(r.prioridad || '') : null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-border/60">
-          <DialogTitle className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-base font-semibold">
-              <Eye className="h-4 w-4 text-muted-foreground" />
-              Detalle de Reparación
-            </span>
-            <button
-              onClick={onClose}
-              className="rounded-md p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-              aria-label="Cerrar"
-            >
-              <X className="h-4 w-4" />
-            </button>
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden p-0 gap-0 flex flex-col">
+        <DialogHeader className="px-6 pt-5 pb-3 border-b border-border/60 shrink-0 pr-10">
+          <DialogTitle className="flex items-center gap-2 text-base font-semibold">
+            <Eye className="h-4 w-4 text-muted-foreground" />
+            Detalle de Reparación
           </DialogTitle>
+          {!loading && repairData && (
+            <div className="flex gap-2 mt-3">
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border bg-foreground text-background border-foreground">
+                <Info className="h-3.5 w-3.5" /> Detalle completo
+              </span>
+            </div>
+          )}
         </DialogHeader>
 
         {loading ? (
           <div className="p-12"><LoadingState /></div>
-        ) : repairData && (
-          <>
-            <div ref={contentRef}>
-              <ServiceOrderPreview data={mapRepairToOrderData()} />
-            </div>
+        ) : repairData ? (
+          <div className="flex-1 overflow-y-auto">
+            <div className="p-6 space-y-6">
+              {/* Orden + estado */}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">N° de Orden</p>
+                  <p className="text-2xl font-bold tracking-tight">{r.numero_reparacion || r.id}</p>
+                  <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1.5"><Calendar className="h-3 w-3" /> Ingreso: {formatDate(r.fecha_ingreso)} {r.fecha_estimada_entrega && <>· Est. entrega: {formatDate(r.fecha_estimada_entrega)}</>}</p>
+                </div>
+                <div className="flex gap-2">
+                  {status && <Badge variant={status.variant as any}>{status.label}</Badge>}
+                  {priority && <Badge variant={priority.variant as any}>{priority.label}</Badge>}
+                </div>
+              </div>
 
-            <div className="px-6 py-4 flex items-center justify-between border-t border-border/60">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handlePrintPDF}
-                disabled={generatingPdf}
-              >
-                <Printer className="h-4 w-4 mr-2" />
-                {generatingPdf ? 'Generando...' : 'Descargar PDF'}
-              </Button>
-              <Button variant="outline" size="sm" onClick={onClose}>
-                Cerrar
-              </Button>
+              {/* Cliente / Dispositivo */}
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="rounded-xl border bg-card p-4 space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"><User className="h-3.5 w-3.5" /> Cliente</p>
+                  <div className="space-y-1 text-sm">
+                    <p className="font-medium">{r.cliente?.nombre_completo || r.cliente_nombre || '—'}</p>
+                    <p className="text-muted-foreground">{r.cliente?.telefono || r.cliente_telefono || '—'} {r.cliente?.email ? `· ${r.cliente.email}` : ''}</p>
+                    {r.cliente?.dni && <p className="text-xs text-muted-foreground">DNI: {r.cliente.dni}</p>}
+                  </div>
+                </div>
+                <div className="rounded-xl border bg-card p-4 space-y-3">
+                  <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"><Smartphone className="h-3.5 w-3.5" /> Dispositivo</p>
+                  <div className="space-y-1 text-sm">
+                    <p className="font-medium">{[r.marca, r.modelo, r.dispositivo].filter(Boolean).join(' ') || '—'}</p>
+                    {(r.numero_serie || r.imei) && <p className="text-muted-foreground text-xs">Serie: {r.numero_serie || '—'} {r.imei ? `· IMEI: ${r.imei}` : ''}</p>}
+                    {(r.color || r.almacenamiento) && <p className="text-xs text-muted-foreground">{r.color || ''} {r.almacenamiento || ''}</p>}
+                  </div>
+                </div>
+              </div>
+
+              {/* Problema / diagnóstico / reparación */}
+              <div className="rounded-xl border bg-card p-4 space-y-4">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"><Wrench className="h-3.5 w-3.5" /> Problema reportado</p>
+                  <p className="text-sm mt-1 whitespace-pre-wrap">{r.problema_reportado || '—'}</p>
+                </div>
+                {(r.diagnostico || r.diagnosis) && (
+                  <>
+                    <div className="h-px bg-border my-2" />
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase">Diagnóstico</p>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{r.diagnostico || r.diagnosis}</p>
+                    </div>
+                  </>
+                )}
+                {r.reparacion_realizada && (
+                  <>
+                    <div className="h-px bg-border my-2" />
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase">Reparación realizada</p>
+                      <p className="text-sm mt-1 whitespace-pre-wrap">{r.reparacion_realizada}</p>
+                    </div>
+                  </>
+                )}
+                {r.notas && (
+                  <>
+                    <div className="h-px bg-border my-2" />
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground uppercase">Notas internas</p>
+                      <p className="text-sm mt-1 whitespace-pre-wrap text-muted-foreground">{r.notas}</p>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Repuestos */}
+              {r.repuestos && r.repuestos.length > 0 && (
+                <div className="rounded-xl border bg-card p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 mb-3"><Package className="h-3.5 w-3.5" /> Repuestos ({r.repuestos.length})</p>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-xs text-muted-foreground border-b">
+                          <th className="text-left font-semibold py-1.5">Repuesto</th>
+                          <th className="text-center font-semibold">Cant.</th>
+                          <th className="text-right font-semibold">Costo unit.</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {r.repuestos.map((rep: any, i: number) => (
+                          <tr key={i} className="border-b last:border-0">
+                            <td className="py-1.5">{rep.nombre}</td>
+                            <td className="text-center">{rep.cantidad}</td>
+                            <td className="text-right">{formatCurrency(rep.costo_unitario)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Costos y garantía */}
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="rounded-xl border bg-card p-4 space-y-2">
+                  <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"><DollarSign className="h-3.5 w-3.5" /> Costos</p>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Mano de obra</span><span>{formatCurrency(r.mano_obra)}</span></div>
+                  <div className="flex justify-between text-sm"><span className="text-muted-foreground">Repuestos</span><span>{formatCurrency(r.repuestos_total)}</span></div>
+                  <div className="h-px bg-border" />
+                  <div className="flex justify-between text-base font-bold"><span>Total</span><span className="text-primary">{formatCurrency(r.total_reparacion)}</span></div>
+                  {r.forma_pago && <p className="text-xs text-muted-foreground">Pago: {r.forma_pago}</p>}
+                </div>
+                <div className="rounded-xl border bg-card p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 mb-2"><Shield className="h-3.5 w-3.5" /> Garantía</p>
+                  <GarantiaProgress
+                    tiene_garantia={r.tiene_garantia || false}
+                    fecha_inicio_garantia={r.fecha_inicio_garantia}
+                    fecha_fin_garantia={r.fecha_fin_garantia}
+                    garantia_duracion={r.garantia_duracion}
+                    garantia_unidad={r.garantia_unidad}
+                  />
+                  {r.tecnico_asignado && (
+                    <p className="text-xs text-muted-foreground mt-3">Técnico: <span className="text-foreground font-medium">{typeof r.tecnico_asignado === 'string' ? r.tecnico_asignado : `${r.tecnico_asignado.nombre || ''} ${r.tecnico_asignado.apellido || ''}`.trim()}</span></p>
+                  )}
+                </div>
+              </div>
+
+              {((r.fotos_antes && r.fotos_antes.length > 0) || (r.fotos_despues && r.fotos_despues.length > 0)) && (
+                <div className="rounded-xl border bg-card p-4 space-y-4">
+                  <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"><Camera className="h-3.5 w-3.5" /> Fotos de evidencia</p>
+                  {r.fotos_antes && r.fotos_antes.length > 0 && (
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground mb-2">Antes ({r.fotos_antes.length})</p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {r.fotos_antes.map((entry: string, i: number) => {
+                          const photo = parsePhotoEntry(entry);
+                          return (
+                            <div key={i} className="aspect-square rounded-lg overflow-hidden bg-muted border relative group">
+                              <img src={photo.url} alt={`foto antes ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
+                              {photo.uploadedAt && (
+                                <div className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-[10px] px-2 py-1 flex items-center gap-1">
+                                  <Calendar className="w-3 h-3 shrink-0" />
+                                  <span className="truncate">{formatPhotoDate(photo.uploadedAt)}</span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  {r.fotos_despues && r.fotos_despues.length > 0 && (
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground mb-2">Después ({r.fotos_despues.length})</p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {r.fotos_despues.map((entry: string, i: number) => {
+                          const photo = parsePhotoEntry(entry);
+                          return (
+                            <div key={i} className="aspect-square rounded-lg overflow-hidden bg-muted border relative group">
+                              <img src={photo.url} alt={`foto después ${i + 1}`} loading="lazy" className="w-full h-full object-cover" />
+                              {photo.uploadedAt && (
+                                <div className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-[10px] px-2 py-1 flex items-center gap-1">
+                                  <Calendar className="w-3 h-3 shrink-0" />
+                                  <span className="truncate">{formatPhotoDate(photo.uploadedAt)}</span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
-          </>
-        )}
+          </div>
+        ) : null}
+
+        <div className="px-6 py-4 flex items-center justify-end border-t border-border/60 shrink-0">
+          <Button variant="outline" size="sm" onClick={onClose}>Cerrar</Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

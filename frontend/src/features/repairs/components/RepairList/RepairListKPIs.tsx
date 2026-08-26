@@ -1,70 +1,49 @@
-import React from 'react';
-import { Clock, AlertCircle, CheckCircle, DollarSign } from 'lucide-react';
+import { Clock, AlertCircle, CheckCircle, DollarSign, ArrowUpRight } from 'lucide-react';
 import { Card, CardContent } from '@/shared/components/ui/card';
-import { formatCurrency } from './RepairList.types';
 
 interface RepairListKPIsProps {
   pendingToday: number;
   expiringSoon: number;
   readyToPickup: number;
   totalRevenue: number;
+  onSelect?: (filter: string) => void;
+  activeFilter?: string;
 }
 
-export const RepairListKPIs: React.FC<RepairListKPIsProps> = ({
-  pendingToday,
-  expiringSoon,
-  readyToPickup,
-  totalRevenue,
-}) => {
+export const RepairListKPIs: React.FC<RepairListKPIsProps> = ({ pendingToday, expiringSoon, readyToPickup, totalRevenue, onSelect, activeFilter }) => {
+  const formatARS = (n: number) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n);
+  const items = [
+    { label: 'Ingresados', value: pendingToday, sub: 'hoy · por diagnosticar', icon: Clock, accent: 'border-l-primary', filter: 'INGRESADO', iconBg: 'bg-primary/10', iconColor: 'text-primary' },
+    { label: 'Esperando repuesto', value: expiringSoon, sub: 'local + importación', icon: AlertCircle, accent: 'border-l-amber-500', filter: 'ESPERANDO_REPUESTO_LOCAL', iconBg: 'bg-amber-500/10', iconColor: 'text-amber-600' },
+    { label: 'Listos', value: readyToPickup, sub: 'para retirar', icon: CheckCircle, accent: 'border-l-emerald-500', filter: 'LISTO_PARA_RETIRAR', iconBg: 'bg-emerald-500/10', iconColor: 'text-emerald-600' },
+    { label: 'Recaudado', value: formatARS(totalRevenue), sub: 'entregados', icon: DollarSign, accent: 'border-l-primary', filter: 'ENTREGADO_AL_CLIENTE', iconBg: 'bg-primary/10', iconColor: 'text-primary' },
+  ] as const;
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      <Card variant="interactive" className="hover:shadow-md hover:-translate-y-1 transition-all duration-200">
-        <CardContent className="p-6">
-          <div className="flex items-start justify-between mb-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pendientes Hoy</p>
-            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Clock className="h-5 w-5 text-primary" />
-            </div>
-          </div>
-          <p className="text-3xl font-bold text-foreground mb-2">{pendingToday}</p>
-        </CardContent>
-      </Card>
-
-      <Card variant="interactive" className="hover:shadow-md hover:-translate-y-1 transition-all duration-200">
-        <CardContent className="p-6">
-          <div className="flex items-start justify-between mb-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Esperando Repuestos</p>
-            <div className="h-8 w-8 rounded-lg bg-orange-500/10 flex items-center justify-center">
-              <AlertCircle className="h-5 w-5 text-orange-500" />
-            </div>
-          </div>
-          <p className="text-3xl font-bold text-foreground mb-2">{expiringSoon}</p>
-        </CardContent>
-      </Card>
-
-      <Card variant="interactive" className="hover:shadow-md hover:-translate-y-1 transition-all duration-200">
-        <CardContent className="p-6">
-          <div className="flex items-start justify-between mb-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Listos para Recoger</p>
-            <div className="h-8 w-8 rounded-lg bg-success/10 flex items-center justify-center">
-              <CheckCircle className="h-5 w-5 text-success" />
-            </div>
-          </div>
-          <p className="text-3xl font-bold text-foreground mb-2">{readyToPickup}</p>
-        </CardContent>
-      </Card>
-
-      <Card variant="interactive" className="hover:shadow-md hover:-translate-y-1 transition-all duration-200">
-        <CardContent className="p-6">
-          <div className="flex items-start justify-between mb-4">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Ingresos Totales</p>
-            <div className="h-8 w-8 rounded-lg bg-primary/10 flex items-center justify-center">
-              <DollarSign className="h-5 w-5 text-primary" />
-            </div>
-          </div>
-          <p className="text-3xl font-bold text-foreground mb-2">{formatCurrency(totalRevenue)}</p>
-        </CardContent>
-      </Card>
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {items.map((it) => {
+        const isActive = activeFilter === it.filter;
+        return (
+          <Card
+            key={it.label}
+            onClick={() => onSelect?.(it.filter)}
+            className={`border-l-4 ${it.accent} hover:shadow-sm transition-shadow cursor-pointer ${isActive ? 'ring-1 ring-primary/30 shadow-sm' : ''}`}
+          >
+            <CardContent className="p-3.5">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-[11px] font-semibold tracking-wide uppercase text-muted-foreground leading-none">{it.label}</p>
+                <div className={`h-6 w-6 rounded-md ${it.iconBg} flex items-center justify-center`}>
+                  <it.icon className={`h-3.5 w-3.5 ${it.iconColor}`} />
+                </div>
+              </div>
+              <p className="text-[22px] font-bold leading-none tracking-tight">{it.value}</p>
+              <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
+                {it.sub} {onSelect && <ArrowUpRight className="h-3 w-3 opacity-60" />}
+              </p>
+            </CardContent>
+          </Card>
+        );
+      })}
     </div>
   );
 };
