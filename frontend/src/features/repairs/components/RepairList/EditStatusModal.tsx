@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ArrowRight, AlertCircle } from 'lucide-react';
 import { toast } from '@/shared/components/ui/use-toast';
 import { repairService } from '@/services/repairService';
 import { ESTADOS_CONFIG, ESTADOS_KEYS } from '@/config/estadosReparacion.config';
@@ -17,218 +17,123 @@ interface EditStatusModalProps {
   onSuccess: () => void;
 }
 
-
-export const EditStatusModal: React.FC<EditStatusModalProps> = ({
-  open,
-  onClose,
-  repairId,
-  currentStatus,
-  onSuccess,
-}) => {
+export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose, repairId, currentStatus, onSuccess }) => {
   const [selectedStatus, setSelectedStatus] = useState(currentStatus);
   const [actualCurrentStatus, setActualCurrentStatus] = useState(currentStatus);
   const [note, setNote] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [loadingRepair, setLoadingRepair] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { permitted, loading: loadingPermitted, error: permittedError } = usePermittedStates(repairId);
 
-  // Al abrir, recargar el estado actual de la reparación
   useEffect(() => {
     if (open && repairId) {
-      setLoadingRepair(true);
       api.get(`/repairs/${repairId}`)
         .then((res) => {
           const repairData = res.data?.data || res.data;
           const status = repairData?.estado || currentStatus;
           setActualCurrentStatus(status);
-          const exists = ESTADOS_KEYS.includes(status);
-          setSelectedStatus(exists ? status : ESTADOS_KEYS[0]);
+          setSelectedStatus(ESTADOS_KEYS.includes(status) ? status : ESTADOS_KEYS[0]);
           setIsDropdownOpen(false);
         })
-        .catch((err) => {
-          toast({ title: 'Error', description: 'Error al cargar los datos. Intentalo de nuevo.', variant: 'destructive' });
-          if (process.env.NODE_ENV === 'development') console.error('Error loading repair status:', err);
+        .catch(() => {
           setActualCurrentStatus(currentStatus);
-          const exists = ESTADOS_KEYS.includes(currentStatus);
-          setSelectedStatus(exists ? currentStatus : ESTADOS_KEYS[0]);
-        })
-        .finally(() => {
-          setLoadingRepair(false);
+          setSelectedStatus(ESTADOS_KEYS.includes(currentStatus) ? currentStatus : ESTADOS_KEYS[0]);
         });
     }
-  }, [open, repairId]);
+  }, [open, repairId, currentStatus]);
 
-  // Cerrar dropdown al hacer clic fuera
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    const h = (e: MouseEvent) => { if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) setIsDropdownOpen(false); };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
   }, []);
 
   const currentOption = ESTADOS_CONFIG[actualCurrentStatus];
   const selectedOption = ESTADOS_CONFIG[selectedStatus];
-
-  const handleSelect = (value: string) => {
-    setSelectedStatus(value);
-    setIsDropdownOpen(false);
-  };
+  const hasChange = selectedStatus !== actualCurrentStatus;
 
   const handleSave = async () => {
-    if (selectedStatus === actualCurrentStatus) {
-      onClose();
-      return;
-    }
-
+    if (!hasChange) { onClose(); return; }
     try {
       setIsSaving(true);
       await repairService.updateStatus(repairId, { estado: selectedStatus, nota: note });
-      toast({ title: 'Éxito', description: 'Estado actualizado correctamente' });
+      toast({ title: 'Estado actualizado', description: `${currentOption?.label} → ${selectedOption?.label}` });
       onSuccess();
       onClose();
       setNote('');
     } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.response?.data?.message || 'No se pudo actualizar el estado',
-        variant: 'destructive',
-      });
-      if (process.env.NODE_ENV === 'development') console.error('Error updating status:', error);
-    } finally {
-      setIsSaving(false);
-    }
+      toast({ title: 'Error', description: error.response?.data?.message || 'No se pudo actualizar el estado', variant: 'destructive' });
+    } finally { setIsSaving(false); }
   };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Editar Estado de Reparación</DialogTitle>
+      <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden">
+        <div className="h-1 w-full bg-gradient-to-r from-amber-500 to-primary shrink-0" />
+        <DialogHeader className="px-6 pt-4 pr-10">
+          <DialogTitle className="text-[15px] font-bold tracking-tight">Cambiar estado</DialogTitle>
+          <p className="text-xs text-muted-foreground font-normal mt-1">Solo se muestran transiciones válidas desde el estado actual</p>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          {/* Estado actual (solo lectura) */}
-          <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Estado Actual
-            </label>
-            <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-md">
-              <span 
-                className="w-2 h-2 rounded-full"
-                style={{ backgroundColor: currentOption?.color || '#95A5A6' }}
-              />
-              <span className="text-sm">{currentOption?.label || currentStatus}</span>
+        <div className="px-6 py-4 space-y-4">
+          {/* Preview transición */}
+          <div className="rounded-xl border bg-muted/30 p-3 flex items-center gap-2">
+            <div className="flex-1 rounded-lg bg-background border px-3 py-2 flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: currentOption?.color || '#95A5A6' }} />
+              <span className="text-sm font-medium truncate">{currentOption?.label || actualCurrentStatus}</span>
+              <span className="ml-auto text-[11px] text-muted-foreground">Actual</span>
+            </div>
+            <ArrowRight className={`h-4 w-4 shrink-0 ${hasChange ? 'text-primary' : 'text-muted-foreground/40'}`} />
+            <div className={`flex-1 rounded-lg border px-3 py-2 flex items-center gap-2 ${hasChange ? 'bg-primary/5 border-primary/20' : 'bg-background'}`}>
+              <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: selectedOption?.color || '#95A5A6' }} />
+              <span className="text-sm font-medium truncate">{selectedOption?.label || '—'}</span>
+              {hasChange && <span className="ml-auto text-[11px] font-semibold text-primary">Nuevo</span>}
             </div>
           </div>
 
-          {/* Nuevo estado - Custom Dropdown con todas las opciones habilitadas */}
+          {loadingPermitted && <p className="text-xs text-muted-foreground">Cargando transiciones...</p>}
+          {permittedError && (
+            <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 flex gap-2 text-xs text-amber-800">
+              <AlertCircle className="h-4 w-4 shrink-0" /> Mostrando todos los estados por error de carga.
+            </div>
+          )}
+
+          {/* Selector */}
           <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Nuevo Estado
-            </label>
+            <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Nuevo estado</label>
             <div ref={dropdownRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="w-full h-10 px-3 py-2 rounded-md border border-input bg-background text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer flex items-center justify-between"
-              >
-                <div className="flex items-center gap-2">
-                  <span 
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: selectedOption?.color || '#95A5A6' }}
-                  />
-                  <span>{selectedOption?.label || 'Seleccionar'}</span>
-                </div>
+              <button type="button" onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full h-10 px-3 rounded-lg border bg-background text-sm flex items-center justify-between hover:border-primary/30 transition-colors">
+                <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: selectedOption?.color }} />{selectedOption?.label}</span>
                 <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
-
               {isDropdownOpen && (
-                <div className="absolute z-[999] w-full mt-1 bg-background border border-input rounded-md shadow-lg max-h-60 overflow-auto">
-                  {loadingPermitted ? (
-                    <div className="px-3 py-2 text-sm text-muted-foreground">Cargando estados...</div>
-                  ) : permittedError ? (
-                    <>
-                      <div className="px-3 py-2 text-xs text-destructive bg-destructive/10">
-                        Error cargando estados permitidos. Mostrando todos los estados.
-                      </div>
-                      {ESTADOS_KEYS.map((estadoKey) => {
-                        const config = ESTADOS_CONFIG[estadoKey];
-                        return (
-                          <button
-                            key={estadoKey}
-                            type="button"
-                            onClick={() => handleSelect(estadoKey)}
-                            className="w-full px-3 py-2 text-sm flex items-center gap-2 hover:bg-accent focus:bg-accent focus:outline-none cursor-pointer"
-                          >
-                            <span
-                              className="w-2 h-2 rounded-full"
-                              style={{ backgroundColor: config?.color || '#95A5A6' }}
-                            />
-                            <span>{config?.label || estadoKey}</span>
-                            {estadoKey === selectedStatus && (
-                              <span className="ml-auto text-xs text-muted-foreground">✓</span>
-                            )}
-                          </button>
-                        );
-                      })}
-                    </>
-                  ) : permitted.length === 0 ? (
-                    <div className="px-3 py-2 text-sm text-muted-foreground">No hay transiciones disponibles</div>
-                  ) : (
-                    permitted.map((estadoKey) => {
-                      const config = ESTADOS_CONFIG[estadoKey];
-                      return (
-                        <button
-                          key={estadoKey}
-                          type="button"
-                          onClick={() => handleSelect(estadoKey)}
-                          className="w-full px-3 py-2 text-sm flex items-center gap-2 hover:bg-accent focus:bg-accent focus:outline-none cursor-pointer"
-                        >
-                          <span
-                            className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: config?.color || '#95A5A6' }}
-                          />
-                          <span>{config?.label || estadoKey}</span>
-                          {estadoKey === selectedStatus && (
-                            <span className="ml-auto text-xs text-muted-foreground">✓</span>
-                          )}
-                        </button>
-                      );
-                    })
-                  )}
+                <div className="absolute z-50 w-full mt-1 bg-background border rounded-xl shadow-lg max-h-60 overflow-auto">
+                  {(permittedError ? ESTADOS_KEYS : permitted.length ? permitted : ESTADOS_KEYS).map((k) => {
+                    const c = ESTADOS_CONFIG[k];
+                    const active = k === selectedStatus;
+                    return (
+                      <button key={k} type="button" onClick={() => { setSelectedStatus(k); setIsDropdownOpen(false); }} className={`w-full px-3 py-2 text-sm flex items-center gap-2 hover:bg-accent text-left ${active ? 'bg-accent font-medium' : ''}`}>
+                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c?.color }} />{c?.label}
+                        {active && <span className="ml-auto text-primary">✓</span>}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Solo se muestran las transiciones válidas según el estado actual.
-            </p>
           </div>
 
-          {/* Nota opcional */}
           <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-2">
-              Nota (opcional)
-            </label>
-            <Textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Agrega una nota sobre este cambio de estado..."
-              rows={3}
-            />
+            <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Nota <span className="font-normal normal-case text-muted-foreground/70">— opcional</span></label>
+            <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Motivo del cambio, detalle para el cliente..." rows={3} className="resize-none" />
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 pt-4">
-          <Button variant="outline" onClick={onClose} disabled={isSaving}>
-            Cancelar
-          </Button>
-          <Button onClick={handleSave} disabled={isSaving || selectedStatus === currentStatus}>
-            {isSaving ? 'Guardando...' : 'Guardar'}
+        <div className="flex justify-end gap-2 px-6 py-3 border-t bg-muted/20">
+          <Button variant="outline" size="sm" onClick={onClose} disabled={isSaving} className="h-8">Cancelar</Button>
+          <Button size="sm" onClick={handleSave} disabled={isSaving || !hasChange} className="h-8 min-w-[90px]">
+            {isSaving ? 'Guardando...' : 'Guardar cambio'}
           </Button>
         </div>
       </DialogContent>

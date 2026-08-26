@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Camera, Upload, Loader2, Calendar, Trash2, Image } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Camera, Upload, Loader2, Calendar, Trash2, Image, Eye, X } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { useUpload } from '@/shared/hooks/useUpload';
@@ -18,45 +18,36 @@ export function EvidenceModal({ open, onClose, repairId, onUpdated }: EvidenceMo
   const [photos, setPhotos] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { upload } = useUpload({ folder: 'repairs/evidence' });
 
   useEffect(() => {
     if (open && repairId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (repairService.getById(repairId) as Promise<any>)
-        .then((response) => {
-          const repair = response?.data?.data || response?.data || response;
+        .then((res) => {
+          const repair = res?.data?.data || res?.data || res;
           setPhotos(repair?.fotos_antes ?? []);
         })
-        .catch(() => {
-          setPhotos([]);
-        })
-        .finally(() => {
-          setLoading(false);
-        });
+        .catch(() => setPhotos([]))
+        .finally(() => setLoading(false));
     }
   }, [open, repairId]);
 
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
+  const uploadFiles = async (files: FileList | File[]) => {
+    if (!files.length) return;
     setUploading(true);
     try {
       const newPhotos = [...photos];
       for (const file of Array.from(files)) {
         const result = await upload(file);
-        if (result) {
-          newPhotos.push(createPhotoEntry(result.url));
-        }
+        if (result) newPhotos.push(createPhotoEntry(result.url));
       }
-
       await repairService.update(repairId, { fotos_antes: newPhotos } as Record<string, unknown>);
       setPhotos(newPhotos);
-      toast({ title: 'Éxito', description: `${files.length} foto(s) subida(s)` });
+      toast({ title: `${files.length} foto(s) subida(s)` });
       onUpdated?.();
     } catch {
       toast({ title: 'Error', description: 'No se pudieron subir las fotos', variant: 'destructive' });
@@ -79,81 +70,94 @@ export function EvidenceModal({ open, onClose, repairId, onUpdated }: EvidenceMo
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
-        <DialogHeader className="pr-8 pb-4 border-b">
-          <DialogTitle className="flex items-center gap-2 text-base">
-            <Camera className="w-5 h-5 text-primary" />
-            Evidencias de la Reparación
-          </DialogTitle>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+        <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden flex flex-col p-0 gap-0">
+          <div className="h-1 w-full bg-gradient-to-r from-primary to-violet-500 shrink-0" />
+          <DialogHeader className="px-6 pt-4 pb-3 pr-10">
+            <DialogTitle className="flex items-center gap-2.5 text-[15px] font-bold">
+              <span className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center"><Camera className="w-3.5 h-3.5 text-primary" /></span>
+              Evidencias
+              <span className="ml-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium">{photos.length}</span>
+            </DialogTitle>
+            <p className="text-xs text-muted-foreground mt-1">Documentá el estado del equipo con fotos — se guardan como prueba técnica</p>
+          </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto py-4 space-y-4">
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+            {/* Dropzone */}
+            <div
+              onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => { e.preventDefault(); setDragOver(false); uploadFiles(e.dataTransfer.files); }}
+              onClick={() => !uploading && fileInputRef.current?.click()}
+              className={`rounded-xl border-2 border-dashed p-4 flex items-center justify-between gap-3 cursor-pointer transition-colors ${dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40 hover:bg-muted/30'} ${uploading ? 'pointer-events-none opacity-60' : ''}`}
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  {uploading ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Upload className="h-4 w-4 text-primary" />}
+                </div>
+                <div>
+                  <p className="text-sm font-medium leading-none">{uploading ? 'Subiendo...' : 'Arrastrá fotos o hacé clic'}</p>
+                  <p className="text-xs text-muted-foreground mt-1">JPG, PNG, WebP — hasta 10MB c/u</p>
+                </div>
+              </div>
+              <Button variant="secondary" size="sm" className="h-8 shrink-0" disabled={uploading}>
+                Seleccionar
+              </Button>
             </div>
-          ) : photos.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-muted-foreground border-2 border-dashed rounded-lg">
-              <Image className="w-12 h-12 mb-3 opacity-40" />
-              <p className="text-sm">No hay evidencias subidas</p>
-              <p className="text-xs">Subí fotos para documentar el estado del equipo</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {photos.map((entry, idx) => {
-                const photo = parsePhotoEntry(entry);
-                return (
-                  <div key={idx} className="group relative aspect-square rounded-lg overflow-hidden border border-border bg-muted">
-                    <img src={photo.url} alt={`Evidencia ${idx + 1}`} loading="lazy" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors" />
-                    {photo.uploadedAt && (
-                      <div className="absolute bottom-1.5 left-1.5 right-1.5 bg-black/70 text-white text-[9px] px-2 py-1 rounded flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Calendar className="w-3 h-3 shrink-0" />
-                        <span className="truncate">{formatPhotoDate(photo.uploadedAt)}</span>
-                      </div>
-                    )}
-                    <button
-                      onClick={() => handleDelete(idx)}
-                      className="absolute top-1.5 right-1.5 p-1.5 bg-destructive/90 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive"
-                      aria-label="Eliminar foto"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
 
-        <div className="border-t pt-3 flex justify-end gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-            multiple
-            onChange={handleUpload}
-            className="hidden"
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={uploading}
-          >
-            {uploading ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            {loading ? (
+              <div className="flex items-center justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+            ) : photos.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-muted-foreground border rounded-xl bg-muted/20">
+                <div className="h-12 w-12 rounded-xl bg-muted flex items-center justify-center mb-3"><Image className="w-6 h-6 opacity-40" /></div>
+                <p className="text-sm font-medium">Sin evidencias aún</p>
+                <p className="text-xs mt-1">Agregá la primera foto para dejar constancia</p>
+              </div>
             ) : (
-              <Upload className="w-4 h-4 mr-2" />
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {photos.map((entry, idx) => {
+                  const photo = parsePhotoEntry(entry);
+                  return (
+                    <div key={idx} className="group relative aspect-square rounded-xl overflow-hidden border bg-muted">
+                      <img src={photo.url} alt={`Evidencia ${idx + 1}`} loading="lazy" className="w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                      {/* Siempre visible en móvil, hover en desktop */}
+                      <div className="absolute top-1.5 right-1.5 flex gap-1">
+                        <button onClick={() => setPreview(photo.url)} className="h-7 w-7 rounded-full bg-black/70 text-white flex items-center justify-center backdrop-blur-sm hover:bg-black/80" aria-label="Ver grande">
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => handleDelete(idx)} className="h-7 w-7 rounded-full bg-destructive/90 text-white flex items-center justify-center hover:bg-destructive" aria-label="Eliminar">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      {photo.uploadedAt && (
+                        <div className="absolute bottom-1 left-1 right-1 bg-black/75 text-white text-[10px] px-2 py-1 rounded-md flex items-center gap-1">
+                          <Calendar className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{formatPhotoDate(photo.uploadedAt)}</span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
-            {uploading ? 'Subiendo...' : 'Subir fotos'}
-          </Button>
-          <Button variant="outline" size="sm" onClick={onClose}>
-            Cerrar
-          </Button>
+          </div>
+
+          <div className="border-t bg-muted/20 px-6 py-3 flex justify-end gap-2 shrink-0">
+            <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple onChange={(e) => e.target.files && uploadFiles(e.target.files)} className="hidden" />
+            <Button variant="outline" size="sm" onClick={onClose} className="h-8">Cerrar</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Lightbox */}
+      {preview && (
+        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPreview(null)}>
+          <button onClick={() => setPreview(null)} className="absolute top-4 right-4 h-9 w-9 rounded-full bg-white/10 text-white flex items-center justify-center hover:bg-white/20"><X className="h-5 w-5" /></button>
+          <img src={preview} alt="Preview" className="max-w-full max-h-[85vh] rounded-xl shadow-2xl" onClick={(e) => e.stopPropagation()} />
         </div>
-      </DialogContent>
-    </Dialog>
+      )}
+    </>
   );
 }
