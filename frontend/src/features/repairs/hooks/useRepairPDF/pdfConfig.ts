@@ -10,6 +10,7 @@ export interface BusinessInfo {
   primaryColor: string;
   warrantyMonths: string;
   warrantyTerms: string;
+  showWatermark: boolean;
 }
 
 const DEFAULT_INFO: BusinessInfo = {
@@ -22,12 +23,15 @@ const DEFAULT_INFO: BusinessInfo = {
   primaryColor: '#003fb1',
   warrantyMonths: '',
   warrantyTerms: '',
+  showWatermark: false,
 };
 
 let cachedInfo: BusinessInfo | null = null;
+let cacheExpiresAt = 0;
+const CACHE_TTL = 60_000; // 60s
 
-export async function loadBusinessInfo(): Promise<BusinessInfo> {
-  if (cachedInfo) return cachedInfo;
+export async function loadBusinessInfo(forceRefresh = false): Promise<BusinessInfo> {
+  if (cachedInfo && !forceRefresh && Date.now() < cacheExpiresAt) return cachedInfo;
   try {
     const res = await api.get('/business-info');
     const info = res.data?.data || res.data;
@@ -38,19 +42,29 @@ export async function loadBusinessInfo(): Promise<BusinessInfo> {
       phone: pdfCfg.companyPhone || info?.telefono || DEFAULT_INFO.phone,
       email: pdfCfg.companyEmail || info?.email || DEFAULT_INFO.email,
       cuit: info?.cuit || DEFAULT_INFO.cuit,
-      logoUrl: info?.logo_url || DEFAULT_INFO.logoUrl,
+      logoUrl: pdfCfg.companyLogo || info?.logo_url || DEFAULT_INFO.logoUrl,
       primaryColor: pdfCfg.primaryColor || DEFAULT_INFO.primaryColor,
       warrantyMonths: pdfCfg.warrantyMonths || DEFAULT_INFO.warrantyMonths,
       warrantyTerms: pdfCfg.warrantyTerms || DEFAULT_INFO.warrantyTerms,
+      showWatermark: pdfCfg.showWatermark ?? false,
     };
-  } catch {
+    cacheExpiresAt = Date.now() + CACHE_TTL;
+    if (!cachedInfo.logoUrl) {
+      console.warn('[loadBusinessInfo] logoUrl vacío. pdfCfg:', pdfCfg, 'info.logo_url:', info?.logo_url);
+    } else {
+      console.log('[loadBusinessInfo] logoUrl:', cachedInfo.logoUrl.substring(0, 80));
+    }
+  } catch (e) {
+    console.warn('[loadBusinessInfo] error:', e);
     cachedInfo = { ...DEFAULT_INFO };
+    cacheExpiresAt = Date.now() + 10_000;
   }
   return cachedInfo;
 }
 
 export function clearBusinessInfoCache() {
   cachedInfo = null;
+  cacheExpiresAt = 0;
 }
 
 export function loadBusinessName(): string {

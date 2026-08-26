@@ -15,5 +15,11 @@ export default defineConfig({
   server: {
     port: parseInt(process.env.VITE_PORT || '5173'),
     strictPort: false,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+    },
   },
 });

@@ -1,9 +1,49 @@
 import jsPDF from 'jspdf';
+import api from '@/services/api';
 import { loadBusinessInfo } from './pdfConfig';
 
 function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace('#', '');
   return [parseInt(h.substring(0, 2), 16), parseInt(h.substring(2, 4), 16), parseInt(h.substring(4, 6), 16)];
+}
+
+function detectFormat(dataUrl: string): 'PNG' | 'JPEG' {
+  if (dataUrl.includes('image/png')) return 'PNG';
+  return 'JPEG';
+}
+
+const dataUrlCache = new Map<string, string>();
+
+async function imageToDataUrl(url: string): Promise<string | null> {
+  if (!url) return null;
+  if (url.startsWith('data:image')) return url;
+  if (dataUrlCache.has(url)) return dataUrlCache.get(url)!;
+  try {
+    const res = await api.get('/business-info/logo-proxy', { params: { url } });
+    const data = (res.data as any)?.dataUrl || (res.data as any)?.data?.dataUrl || null;
+    if (data) {
+      dataUrlCache.set(url, data);
+      return data;
+    }
+  } catch (e) {
+    console.warn('[serviceOrderPDF] proxy failed, trying direct fetch:', e);
+  }
+  try {
+    const r = await fetch(url, { mode: 'cors' });
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    const result: string | null = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result as string);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+    if (result) dataUrlCache.set(url, result);
+    return result;
+  } catch (e) {
+    console.warn('[serviceOrderPDF] direct fetch failed:', e);
+    return null;
+  }
 }
 
 export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
@@ -27,7 +67,7 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
   const clientPhone = orderData.cliente_telefono || orderData.cliente?.telefono || '—';
   const clientDni = orderData.cliente_dni || orderData.cliente?.dni || '—';
   const deviceName = `${orderData.marca || ''} ${orderData.modelo || ''}`.trim() || orderData.dispositivo || '—';
-  const imei = orderData.imei || 'SIN IMEI ';
+  const imei = orderData.imei || 'SIN IMEI';
   const problemDesc = orderData.problema_reportado || 'No especificado';
   const statusText = orderData.estado || 'INGRESADO';
   const techName = orderData.tecnico_nombre
@@ -35,61 +75,36 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
 
   let y = margin;
 
-  // ═══ HEADER CON LOGO ═══
-  // Intentar cargar el logo
-  let logoLoaded = false;
-  
-  if (biz.logoUrl) {
+  // ═══ LOGO (una sola descarga, reutilizado para watermark + header) ═══
+  let logoData: string | null = null;
+  if (biz.logoUrl) logoData = await imageToDataUrl(biz.logoUrl);
+
+  if (biz.showWatermark && logoData) {
     try {
-      // Intentar diferentes formas de cargar la imagen
-      let imageData: string | null = null;
-      
-      // Si la URL ya es un dataURL, usarlo directamente
-      if (biz.logoUrl.startsWith('data:image')) {
-        imageData = biz.logoUrl;
-      } else {
-        // Si es una URL, intentar descargarla
-        try {
-          const response = await fetch(biz.logoUrl);
-          if (response.ok) {
-            const blob = await response.blob();
-            imageData = await new Promise((resolve) => {
-              const reader = new FileReader();
-              reader.onloadend = () => resolve(reader.result as string);
-              reader.readAsDataURL(blob);
-            });
-          }
-        } catch (fetchError) {
-          console.warn('Error fetching logo:', fetchError);
-        }
-      }
-      
-      // Si tenemos datos de imagen, agregar al PDF
-      if (imageData) {
-        try {
-          pdf.addImage(imageData, 'PNG', margin, y, 18, 18);
-          logoLoaded = true;
-        } catch (addImageError) {
-          console.warn('Error adding image to PDF:', addImageError);
-        }
-      }
-    } catch (error) {
-      console.warn('Error loading logo:', error);
+      const fmt = detectFormat(logoData);
+      pdf.setGState(new (pdf as any).GState({ opacity: 0.06 }));
+      pdf.addImage(logoData, fmt, (pageWidth - 60) / 2, 100, 60, 60);
+      pdf.setGState(new (pdf as any).GState({ opacity: 1 }));
+    } catch {}
+  }
+
+  let logoLoaded = false;
+  if (logoData) {
+    try {
+      const fmt = detectFormat(logoData);
+      pdf.addImage(logoData, fmt, margin, y, 18, 18);
+      logoLoaded = true;
+    } catch (e) {
+      console.warn('[serviceOrderPDF] addImage error:', e);
     }
   }
+  if (!logoLoaded) drawInitial(pdf, margin, y, pr, pg, pb);
 
-  // Si el logo no se cargó, mostrar iniciales
-  if (!logoLoaded) {
-    drawInitial(pdf, margin, y, pr, pg, pb);
-  }
-
-  // Company name
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(14);
   pdf.setTextColor(pr, pg, pb);
   pdf.text(biz.name || 'TechFix', margin + 22, y + 7);
 
-  // Address, CUIT, email
   let infoY = y + 12;
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(7);
@@ -98,7 +113,6 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
   if (biz.cuit) { pdf.text(`CUIT: ${biz.cuit}`, margin + 22, infoY); infoY += 4; }
   if (biz.email) { pdf.text(biz.email, margin + 22, infoY); infoY += 4; }
 
-  // Right side: order info
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(7);
   pdf.setTextColor(...mutedColor);
@@ -216,9 +230,10 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
   pdf.setFontSize(6);
   pdf.setTextColor(115, 118, 134);
   pdf.text('✂ Cortar aquí para copia técnica', pageWidth / 2, y - 1.5, { align: 'center' });
-  y += 5;
+  y += 7;
 
   // ═══ COPIA DE RUTA TÉCNICA ═══
+  // Título y número de orden
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(6);
   pdf.setTextColor(...mutedColor);
@@ -227,6 +242,7 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
   pdf.setTextColor(...textColor);
   pdf.text(orderNumber, margin, y + 5);
 
+  // Prioridad badge
   pdf.setFillColor(219, 234, 254);
   pdf.roundedRect(pageWidth - margin - 22, y + 1, 22, 6, 2, 2, 'F');
   pdf.setFont('helvetica', 'bold');
@@ -235,9 +251,9 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
   pdf.text('ESTÁNDAR', pageWidth - margin - 11, y + 5, { align: 'center' });
   pdf.setTextColor(...mutedColor);
   pdf.text('PRIORIDAD', pageWidth - margin - 11, y - 1, { align: 'center' });
-  y += 12;
+  y += 14;
 
-  // ═══ DATOS DEL CLIENTE ═══
+  // ═══ DATOS DEL CLIENTE Y DISPOSITIVO ═══
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(6);
   pdf.setTextColor(...mutedColor);
@@ -246,88 +262,80 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
 
   pdf.setDrawColor(230, 230, 230);
   pdf.line(margin, y, margin + contentWidth, y);
-  y += 3;
+  y += 4;
 
+  // Cliente y DNI
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(7);
   pdf.setTextColor(...mutedColor);
   pdf.text('CLIENTE', margin, y);
-  pdf.text('TELÉFONO', margin + 60, y);
-  pdf.text('DNI', margin + 120, y);
+  pdf.text('DNI', margin + 80, y);
+  pdf.text('TELÉFONO', margin + 130, y);
   y += 4;
 
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(8);
   pdf.setTextColor(...textColor);
   pdf.text(clientName, margin, y);
-  pdf.text(clientPhone, margin + 60, y);
-  pdf.text(clientDni, margin + 120, y);
-  y += 6;
+  pdf.text(clientDni, margin + 80, y);
+  pdf.text(clientPhone, margin + 130, y);
+  y += 7;
 
+  // Dispositivo e IMEI
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(7);
   pdf.setTextColor(...mutedColor);
   pdf.text('DISPOSITIVO', margin, y);
-  pdf.text('IMEI', margin + 60, y);
+  pdf.text('IMEI', margin + 80, y);
   y += 4;
 
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(8);
   pdf.setTextColor(...textColor);
   pdf.text(deviceName, margin, y);
-  pdf.text(imei, margin + 60, y);
+  pdf.text(imei, margin + 80, y);
   y += 8;
 
-  // ═══ DISPOSITIVO + PARTES ═══
- 
-  const tableX = margin + 60;
-  const tableW = contentWidth - 60;
-  
+  // ═══ TABLA DE PARTES ═══
   const parts = orderData.repuestos || [];
-
   if (parts.length > 0) {
+    const tableW = contentWidth;
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(6);
     pdf.setTextColor(...mutedColor);
-    pdf.text('N° DE PARTE / DESCRIPCIÓN', tableX, y);
-    pdf.text('CANT.', tableX + tableW - 20, y);
-    pdf.text('UBICACIÓN', tableX + tableW - 8, y);
+    pdf.text('N° DE PARTE / DESCRIPCIÓN', margin, y);
+    pdf.text('CANT.', margin + tableW - 20, y);
+    pdf.text('UBICACIÓN', margin + tableW - 8, y);
 
     pdf.setDrawColor(195, 197, 215);
-    pdf.line(tableX, y + 3, tableX + tableW, y + 3);
+    pdf.line(margin, y + 3, margin + tableW, y + 3);
 
     parts.slice(0, 4).forEach((p: any, i: number) => {
       const py = y + 7 + i * 5;
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(7);
       pdf.setTextColor(...grayColor);
-      pdf.text(p?.nombre || p?.descripcion || '', tableX, py, { maxWidth: tableW - 30 });
-      pdf.text(p?.cantidad?.toString() || '1', tableX + tableW - 20, py);
-      pdf.text(p?.ubicacion || '', tableX + tableW - 8, py);
+      pdf.text(p?.nombre || p?.descripcion || '', margin, py, { maxWidth: tableW - 30 });
+      pdf.text(p?.cantidad?.toString() || '1', margin + tableW - 20, py);
+      pdf.text(p?.ubicacion || '', margin + tableW - 8, py);
     });
 
     y += 7 + Math.min(parts.length, 4) * 5 + 3;
-  } else {
-    pdf.setFont('helvetica', 'italic');
-    pdf.setFontSize(6);
-    pdf.setTextColor(...grayColor);
-    pdf.text('Sin repuestos asignados', tableX, y + 5);
-    y += 10;
   }
 
-  // ═══ DESCRIPCIÓN DEL PROBLEMA (copia técnica) ═══
+  // ═══ DESCRIPCIÓN DEL PROBLEMA ═══
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(6);
   pdf.setTextColor(...mutedColor);
-  pdf.text('DESCRIPCIÓN DEL PROBLEMA', tableX, y);
+  pdf.text('DESCRIPCIÓN DEL PROBLEMA', margin, y);
   pdf.setDrawColor(148, 163, 184);
-  pdf.rect(tableX, y + 3, tableW, 10);
+  pdf.rect(margin, y + 3, contentWidth, 10);
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(6);
   pdf.setTextColor(...grayColor);
-  const techDescLines = pdf.splitTextToSize(problemDesc, tableW - 4);
-  pdf.text(techDescLines.slice(0, 3), tableX + 2, y + 7);
-  y += 18;
+  const techDescLines = pdf.splitTextToSize(problemDesc, contentWidth - 4);
+  pdf.text(techDescLines.slice(0, 3), margin + 2, y + 7);
+  y += 16;
 
   // ═══ NOMBRE DEL TÉCNICO ASIGNADO ═══
   pdf.setFont('helvetica', 'bold');
