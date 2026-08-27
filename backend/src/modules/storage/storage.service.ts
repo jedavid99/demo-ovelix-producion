@@ -34,6 +34,16 @@ export class StorageService {
     this.bucket = this.config.get<string>('R2_BUCKET_NAME') || '';
     this.publicUrl = this.config.get<string>('R2_PUBLIC_URL') || '';
 
+    const missing: string[] = [];
+    if (!accountId) missing.push('R2_ACCOUNT_ID');
+    if (!accessKeyId) missing.push('R2_ACCESS_KEY_ID');
+    if (!secretAccessKey) missing.push('R2_SECRET_ACCESS_KEY');
+    if (!this.bucket) missing.push('R2_BUCKET_NAME');
+    if (!this.publicUrl) missing.push('R2_PUBLIC_URL');
+    if (missing.length > 0) {
+      this.logger.error(`Faltan variables de entorno para R2: ${missing.join(', ')}. Configuralas en Railway.`);
+    }
+
     this.s3 = new S3Client({
       region: 'auto',
       endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
@@ -65,6 +75,12 @@ export class StorageService {
     folder = 'uploads',
   ): Promise<{ url: string; key: string }> {
     this.validateFile(file);
+
+    if (!this.bucket) {
+      throw new BadRequestException(
+        'El servicio de almacenamiento no está configurado. Verificá las variables de entorno R2 en Railway.',
+      );
+    }
 
     const key = this.buildKey(folder, file.originalname);
 

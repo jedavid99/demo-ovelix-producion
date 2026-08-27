@@ -126,22 +126,13 @@ export const ESTADOS_CONFIG: Record<string, EstadoConfig> = {
     orden: 13,
     esFinal: false,
   },
-  CERRADO_FACTURADO: {
-    label: 'Cerrado Facturado',
-    color: '#7F8C8D',
-    bgColor: '#D5D8DC',
-    textColor: '#424949',
-    fase: 'Cierre',
-    orden: 14,
-    esFinal: true,
-  },
   IRREPARABLE_PARA_RETIRAR: {
     label: 'Irreparable - Para Retirar',
     color: '#2C3E50',
     bgColor: '#D4E6F1',
     textColor: '#1A252F',
     fase: 'Irreparable',
-    orden: 15,
+    orden: 14,
     esFinal: false,
   },
   IRREPARABLE_ENTREGADO: {
@@ -150,7 +141,7 @@ export const ESTADOS_CONFIG: Record<string, EstadoConfig> = {
     bgColor: '#F2F3F4',
     textColor: '#5F6A6A',
     fase: 'Irreparable',
-    orden: 16,
+    orden: 15,
     esFinal: true,
   },
   EN_GARANTIA_REINGRESO: {
@@ -159,7 +150,7 @@ export const ESTADOS_CONFIG: Record<string, EstadoConfig> = {
     bgColor: '#FADBD8',
     textColor: '#922B21',
     fase: 'Garantía',
-    orden: 17,
+    orden: 16,
     esFinal: false,
   },
   GARANTIA_ENTREGADO: {
@@ -168,7 +159,7 @@ export const ESTADOS_CONFIG: Record<string, EstadoConfig> = {
     bgColor: '#FCF3CF',
     textColor: '#7D6608',
     fase: 'Garantía',
-    orden: 18,
+    orden: 17,
     esFinal: true,
   },
   ABANDONADO_POR_CLIENTE: {
@@ -177,7 +168,7 @@ export const ESTADOS_CONFIG: Record<string, EstadoConfig> = {
     bgColor: '#F5B7B1',
     textColor: '#922B21',
     fase: 'Cierre',
-    orden: 19,
+    orden: 18,
     esFinal: true,
   },
   CANCELADO_POR_CLIENTE: {
@@ -186,7 +177,7 @@ export const ESTADOS_CONFIG: Record<string, EstadoConfig> = {
     bgColor: '#EAEDED',
     textColor: '#566573',
     fase: 'Cierre',
-    orden: 20,
+    orden: 19,
     esFinal: true,
   },
 };

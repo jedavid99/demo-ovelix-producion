@@ -14,79 +14,34 @@ import { normalizeWarranty } from '../tenant-pages/tenant-pages.service';
 export class RepairsService {
   constructor(private prisma: PrismaService) {}
 
-  private readonly allowedTransitions: Record<EstadoReparacion, EstadoReparacion[]> = {
-    [EstadoReparacion.INGRESADO]: [
-      EstadoReparacion.EN_COLA_DIAGNOSTICO,
-      EstadoReparacion.CANCELADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.EN_COLA_DIAGNOSTICO]: [
-      EstadoReparacion.EN_DIAGNOSTICO,
-      EstadoReparacion.CANCELADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.EN_DIAGNOSTICO]: [
-      EstadoReparacion.PRESUPUESTADO_ESPERANDO_OK,
-      EstadoReparacion.IRREPARABLE_PARA_RETIRAR,
-      EstadoReparacion.CANCELADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.PRESUPUESTADO_ESPERANDO_OK]: [
-      EstadoReparacion.RESPALDO_DE_DATOS,
-      EstadoReparacion.EN_REPARACION,
-      EstadoReparacion.PRESUPUESTO_RECHAZADO,
-      EstadoReparacion.CANCELADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.PRESUPUESTO_RECHAZADO]: [
-      EstadoReparacion.ENTREGADO_AL_CLIENTE,
-      EstadoReparacion.ABANDONADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.RESPALDO_DE_DATOS]: [
-      EstadoReparacion.EN_REPARACION,
-      EstadoReparacion.CANCELADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.EN_REPARACION]: [
-      EstadoReparacion.EN_PRUEBAS_CONTROL_CALIDAD,
-      EstadoReparacion.ESPERANDO_REPUESTO_LOCAL,
-      EstadoReparacion.ESPERANDO_REPUESTO_IMPORTACION,
-      EstadoReparacion.CANCELADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.ESPERANDO_REPUESTO_LOCAL]: [
-      EstadoReparacion.EN_REPARACION,
-      EstadoReparacion.CANCELADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.ESPERANDO_REPUESTO_IMPORTACION]: [
-      EstadoReparacion.EN_REPARACION,
-      EstadoReparacion.CANCELADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.EN_PRUEBAS_CONTROL_CALIDAD]: [
-      EstadoReparacion.REPARADO_PENDIENTE_PAGO,
-      EstadoReparacion.EN_REPARACION,
-      EstadoReparacion.CANCELADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.REPARADO_PENDIENTE_PAGO]: [
-      EstadoReparacion.LISTO_PARA_RETIRAR,
-      EstadoReparacion.CANCELADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.LISTO_PARA_RETIRAR]: [
-      EstadoReparacion.ENTREGADO_AL_CLIENTE,
-      EstadoReparacion.ABANDONADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.ENTREGADO_AL_CLIENTE]: [
-      EstadoReparacion.CERRADO_FACTURADO,
-    ],
-    [EstadoReparacion.CERRADO_FACTURADO]: [],
-    [EstadoReparacion.IRREPARABLE_PARA_RETIRAR]: [
-      EstadoReparacion.IRREPARABLE_ENTREGADO,
-      EstadoReparacion.ABANDONADO_POR_CLIENTE,
-    ],
-    [EstadoReparacion.IRREPARABLE_ENTREGADO]: [],
-    [EstadoReparacion.EN_GARANTIA_REINGRESO]: [
-      EstadoReparacion.EN_REPARACION,
-      EstadoReparacion.GARANTIA_ENTREGADO,
-      EstadoReparacion.IRREPARABLE_PARA_RETIRAR,
-    ],
-    [EstadoReparacion.GARANTIA_ENTREGADO]: [],
-    [EstadoReparacion.ABANDONADO_POR_CLIENTE]: [],
-    [EstadoReparacion.CANCELADO_POR_CLIENTE]: [],
+  private readonly ESTADO_ORDEN: Record<string, number> = {
+    [EstadoReparacion.INGRESADO]: 1,
+    [EstadoReparacion.EN_COLA_DIAGNOSTICO]: 2,
+    [EstadoReparacion.EN_DIAGNOSTICO]: 3,
+    [EstadoReparacion.PRESUPUESTADO_ESPERANDO_OK]: 4,
+    [EstadoReparacion.PRESUPUESTO_RECHAZADO]: 5,
+    [EstadoReparacion.RESPALDO_DE_DATOS]: 6,
+    [EstadoReparacion.EN_REPARACION]: 7,
+    [EstadoReparacion.ESPERANDO_REPUESTO_LOCAL]: 8,
+    [EstadoReparacion.ESPERANDO_REPUESTO_IMPORTACION]: 9,
+    [EstadoReparacion.EN_PRUEBAS_CONTROL_CALIDAD]: 10,
+    [EstadoReparacion.REPARADO_PENDIENTE_PAGO]: 11,
+    [EstadoReparacion.LISTO_PARA_RETIRAR]: 12,
+    [EstadoReparacion.ENTREGADO_AL_CLIENTE]: 13,
+    [EstadoReparacion.IRREPARABLE_PARA_RETIRAR]: 14,
+    [EstadoReparacion.IRREPARABLE_ENTREGADO]: 15,
+    [EstadoReparacion.EN_GARANTIA_REINGRESO]: 16,
+    [EstadoReparacion.GARANTIA_ENTREGADO]: 17,
+    [EstadoReparacion.ABANDONADO_POR_CLIENTE]: 18,
+    [EstadoReparacion.CANCELADO_POR_CLIENTE]: 19,
   };
+
+  private readonly ESTADOS_FINALES = new Set<string>([
+    EstadoReparacion.IRREPARABLE_ENTREGADO,
+    EstadoReparacion.GARANTIA_ENTREGADO,
+    EstadoReparacion.ABANDONADO_POR_CLIENTE,
+    EstadoReparacion.CANCELADO_POR_CLIENTE,
+  ]);
 
   async findAll(currentUser: any, page: number = 1, limit: number = 10, filters?: any) {
     const where: any = {
@@ -450,12 +405,18 @@ export class RepairsService {
     }
 
     const estadoActual = repair.estado;
-    const allowed = this.allowedTransitions[estadoActual] || [];
 
-    // 2. Validar transición
-    if (!allowed.includes(nuevoEstado)) {
+    // 2. Validar transición: no se puede cambiar desde un estado final
+    if (this.ESTADOS_FINALES.has(estadoActual)) {
+      throw new BadRequestException('Este estado es final y no puede modificarse.');
+    }
+
+    // 3. Validar que el nuevo estado tenga un orden mayor al actual (solo se avanza, no se retrocede)
+    const ordenActual = this.ESTADO_ORDEN[estadoActual] || 0;
+    const ordenNuevo = this.ESTADO_ORDEN[nuevoEstado] || 0;
+    if (ordenNuevo <= ordenActual) {
       throw new BadRequestException(
-        `No se puede cambiar de "${estadoActual}" a "${nuevoEstado}". Transición no permitida.`
+        `No se puede volver al estado "${nuevoEstado}". Solo se permiten estados posteriores.`
       );
     }
 
@@ -542,8 +503,15 @@ export class RepairsService {
     });
     if (!repair) throw new NotFoundException('Reparación no encontrada');
 
-    const permitted = this.allowedTransitions[repair.estado] || [];
-    
+    if (this.ESTADOS_FINALES.has(repair.estado)) {
+      return { permitted: [] };
+    }
+
+    const ordenActual = this.ESTADO_ORDEN[repair.estado] || 0;
+    const permitted = (Object.entries(this.ESTADO_ORDEN) as [string, number][])
+      .filter(([key, orden]) => orden > ordenActual && !this.ESTADOS_FINALES.has(key))
+      .map(([key]) => key as EstadoReparacion);
+
     return { permitted };
   }
 

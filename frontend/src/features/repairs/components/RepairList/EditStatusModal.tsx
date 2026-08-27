@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
-import { ChevronDown, ArrowRight, AlertCircle } from 'lucide-react';
+import { ChevronDown, ArrowRight, Lock } from 'lucide-react';
 import { toast } from '@/shared/components/ui/use-toast';
 import { repairService } from '@/services/repairService';
-import { ESTADOS_CONFIG, ESTADOS_KEYS } from '@/config/estadosReparacion.config';
+import { ESTADOS_CONFIG } from '@/config/estadosReparacion.config';
 import { usePermittedStates } from '@/hooks/usePermittedStates';
 import api from '@/services/api';
 
@@ -24,14 +24,14 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
   const [isSaving, setIsSaving] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const { permitted, loading: loadingPermitted, error: permittedError } = usePermittedStates(repairId);
+  const { permitted, loading: loadingPermitted } = usePermittedStates(repairId);
 
-  // Muestra al instante el estado de la tabla; refresca en background por si cambió
   useEffect(() => {
     if (open && repairId) {
-      const exists = ESTADOS_KEYS.includes(currentStatus);
+      const exists = !!ESTADOS_CONFIG[currentStatus];
       setActualCurrentStatus(currentStatus);
-      setSelectedStatus(exists ? currentStatus : ESTADOS_KEYS[0]);
+      setSelectedStatus(exists ? currentStatus : '');
+      setNote('');
       setIsDropdownOpen(false);
       api.get(`/repairs/${repairId}`)
         .then((res) => {
@@ -39,7 +39,7 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
           const status = repairData?.estado || currentStatus;
           if (status !== currentStatus) {
             setActualCurrentStatus(status);
-            if (ESTADOS_KEYS.includes(status)) setSelectedStatus(status);
+            if (ESTADOS_CONFIG[status]) setSelectedStatus(status);
           }
         })
         .catch(() => {});
@@ -54,7 +54,8 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
 
   const currentOption = ESTADOS_CONFIG[actualCurrentStatus];
   const selectedOption = ESTADOS_CONFIG[selectedStatus];
-  const hasChange = selectedStatus !== actualCurrentStatus;
+  const hasChange = selectedStatus !== actualCurrentStatus && selectedStatus !== '';
+  const noPermitted = !loadingPermitted && permitted.length === 0;
 
   const handleSave = async () => {
     if (!hasChange) { onClose(); return; }
@@ -76,7 +77,11 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
         <div className="h-1 w-full bg-gradient-to-r from-amber-500 to-primary shrink-0" />
         <DialogHeader className="px-6 pt-4 pr-10">
           <DialogTitle className="text-[15px] font-bold tracking-tight">Cambiar estado</DialogTitle>
-          <p className="text-xs text-muted-foreground font-normal mt-1">Solo se muestran transiciones válidas desde el estado actual</p>
+          <p className="text-xs text-muted-foreground font-normal mt-1">
+            {noPermitted
+              ? 'Este estado no permite cambios.'
+              : 'Elegí el siguiente estado — no podés volver atrás'}
+          </p>
         </DialogHeader>
 
         <div className="px-6 py-4 space-y-4">
@@ -94,48 +99,57 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
             </div>
           </div>
 
-          {loadingPermitted && <p className="text-xs text-muted-foreground">Cargando transiciones...</p>}
-          {permittedError && (
-            <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 flex gap-2 text-xs text-amber-800">
-              <AlertCircle className="h-4 w-4 shrink-0" /> Mostrando todos los estados por error de carga.
+          {loadingPermitted && <p className="text-xs text-muted-foreground">Cargando estados disponibles...</p>}
+
+          {noPermitted ? (
+            <div className="rounded-lg bg-muted/50 px-4 py-6 flex flex-col items-center gap-2 text-center">
+              <Lock className="h-5 w-5 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">Este estado es final y no permite cambios.</p>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Nuevo estado</label>
+              <div ref={dropdownRef} className="relative">
+                <button type="button" onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full h-10 px-3 rounded-lg border bg-background text-sm flex items-center justify-between hover:border-primary/30 transition-colors">
+                  <span className="flex items-center gap-2">
+                    {selectedOption && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: selectedOption.color }} />}
+                    {selectedOption?.label || 'Seleccionar estado...'}
+                  </span>
+                  <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {isDropdownOpen && (
+                  <div className="absolute z-50 w-full mt-1 bg-background border rounded-xl shadow-lg max-h-60 overflow-auto">
+                    {permitted.map((k) => {
+                      const c = ESTADOS_CONFIG[k];
+                      const active = k === selectedStatus;
+                      return (
+                        <button key={k} type="button" onClick={() => { setSelectedStatus(k); setIsDropdownOpen(false); }} className={`w-full px-3 py-2 text-sm flex items-center gap-2 hover:bg-accent text-left ${active ? 'bg-accent font-medium' : ''}`}>
+                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c?.color }} />{c?.label}
+                          {active && <span className="ml-auto text-primary">✓</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Nuevo estado</label>
-            <div ref={dropdownRef} className="relative">
-              <button type="button" onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full h-10 px-3 rounded-lg border bg-background text-sm flex items-center justify-between hover:border-primary/30 transition-colors">
-                <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: selectedOption?.color }} />{selectedOption?.label}</span>
-                <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {isDropdownOpen && (
-                <div className="absolute z-50 w-full mt-1 bg-background border rounded-xl shadow-lg max-h-60 overflow-auto">
-                  {(permittedError ? ESTADOS_KEYS : permitted.length ? permitted : ESTADOS_KEYS).map((k) => {
-                    const c = ESTADOS_CONFIG[k];
-                    const active = k === selectedStatus;
-                    return (
-                      <button key={k} type="button" onClick={() => { setSelectedStatus(k); setIsDropdownOpen(false); }} className={`w-full px-3 py-2 text-sm flex items-center gap-2 hover:bg-accent text-left ${active ? 'bg-accent font-medium' : ''}`}>
-                        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c?.color }} />{c?.label}
-                        {active && <span className="ml-auto text-primary">✓</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+          {!noPermitted && (
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Nota <span className="font-normal normal-case text-muted-foreground/70">— opcional</span></label>
+              <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Motivo del cambio, detalle para el cliente..." rows={3} className="resize-none" />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Nota <span className="font-normal normal-case text-muted-foreground/70">— opcional</span></label>
-            <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Motivo del cambio, detalle para el cliente..." rows={3} className="resize-none" />
-          </div>
+          )}
         </div>
 
         <div className="flex justify-end gap-2 px-6 py-3 border-t bg-muted/20">
           <Button variant="outline" size="sm" onClick={onClose} disabled={isSaving} className="h-8">Cancelar</Button>
-          <Button size="sm" onClick={handleSave} disabled={isSaving || !hasChange} className="h-8 min-w-[90px]">
-            {isSaving ? 'Guardando...' : 'Guardar cambio'}
-          </Button>
+          {!noPermitted && (
+            <Button size="sm" onClick={handleSave} disabled={isSaving || !hasChange} className="h-8 min-w-[90px]">
+              {isSaving ? 'Guardando...' : 'Guardar cambio'}
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

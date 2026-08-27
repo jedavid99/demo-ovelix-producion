@@ -246,7 +246,7 @@ describe('RepairsService', () => {
     });
 
     it('should return an empty permitted list for final states', async () => {
-      prisma.repair.findFirst.mockResolvedValue({ ...repair, estado: EstadoReparacion.CERRADO_FACTURADO });
+      prisma.repair.findFirst.mockResolvedValue({ ...repair, estado: EstadoReparacion.IRREPARABLE_ENTREGADO });
 
       const result = await service.getPermittedStates('repair-1', userEmp1);
 
