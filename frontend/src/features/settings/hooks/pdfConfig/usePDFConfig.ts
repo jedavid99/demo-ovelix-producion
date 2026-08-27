@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import api from '@/services/api';
@@ -9,39 +9,32 @@ import type { ServiceOrderData } from '../../types/pdfConfig/pdfConfig.types';
 export function usePDFConfig() {
   const [data, setData] = useState<ServiceOrderData>(defaultData);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
-
-  // Cargar configuración desde el backend
-  useEffect(() => {
-    api.get('/business-info')
-      .then((res) => {
-        const info = res.data?.data || res.data;
-        const pdfCfg = info?.pdf_config || {};
-        setData(prev => ({
-          ...prev,
-          companyName: info?.nombre_negocio || prev.companyName,
-          companyAddress: pdfCfg.companyAddress || info?.direccion || prev.companyAddress,
-          companyPhone: pdfCfg.companyPhone || info?.telefono || prev.companyPhone,
-          companyEmail: pdfCfg.companyEmail || info?.email || prev.companyEmail,
-          companyCuit: pdfCfg.companyCuit || info?.cuit || prev.companyCuit,
-          companyLogo: pdfCfg.companyLogo || info?.logo_url || prev.companyLogo,
-          warrantyTerms: pdfCfg.warrantyTerms || prev.warrantyTerms,
-          showWatermark: pdfCfg.showWatermark ?? prev.showWatermark,
-          watermarkUrl: pdfCfg.watermarkUrl || prev.watermarkUrl,
-          clientId: pdfCfg.clientId || prev.clientId,
-          technicianName: pdfCfg.technicianName || prev.technicianName,
-        }));
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
 
   const handleChange = useCallback(<K extends keyof ServiceOrderData>(key: K, value: ServiceOrderData[K]) => {
     setData(prev => ({ ...prev, [key]: value }));
   }, []);
 
   const resetData = useCallback(() => setData(defaultData), []);
+
+  const loadData = useCallback((businessInfo: any) => {
+    if (!businessInfo) return;
+    const pdfConfig = businessInfo.pdf_config || {};
+    setData(prev => ({
+      ...prev,
+      companyName: businessInfo.nombre_negocio || pdfConfig.companyName || prev.companyName,
+      companyAddress: businessInfo.direccion || pdfConfig.companyAddress || prev.companyAddress,
+      companyPhone: businessInfo.telefono || pdfConfig.companyPhone || prev.companyPhone,
+      companyEmail: businessInfo.email || pdfConfig.companyEmail || prev.companyEmail,
+      companyCuit: businessInfo.cuit || pdfConfig.companyCuit || prev.companyCuit,
+      companyLogo: businessInfo.logo_url || pdfConfig.companyLogo || '',
+      warrantyMonths: pdfConfig.warrantyMonths || prev.warrantyMonths,
+      warrantyTerms: pdfConfig.warrantyTerms || prev.warrantyTerms,
+      showWatermark: pdfConfig.showWatermark ?? prev.showWatermark,
+      watermarkUrl: pdfConfig.watermarkUrl || prev.watermarkUrl,
+    }));
+  }, []);
 
   const handleSave = useCallback(async () => {
     try {
@@ -50,11 +43,14 @@ export function usePDFConfig() {
         direccion: data.companyAddress,
         telefono: data.companyPhone,
         email: data.companyEmail,
+        logo_url: data.companyLogo,
         pdf_config: {
           companyName: data.companyName,
           companyAddress: data.companyAddress,
           companyPhone: data.companyPhone,
           companyEmail: data.companyEmail,
+          companyCuit: data.companyCuit,
+          companyLogo: data.companyLogo,
           warrantyMonths: data.warrantyMonths,
           warrantyTerms: data.warrantyTerms,
           showWatermark: data.showWatermark,
@@ -133,5 +129,5 @@ export function usePDFConfig() {
     }
   }, []);
 
-  return { data, isGenerating, loading, previewRef, handleChange, resetData, handleSave, generatePDF, handlePrint };
+  return { data, isGenerating, loading, previewRef, handleChange, resetData, loadData, handleSave, generatePDF, handlePrint };
 }

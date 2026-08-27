@@ -10,12 +10,17 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import {
-  MdPrint,
-  MdCheckCircle,
-  MdCancel,
-  MdEdit,
-  MdDelete,
-} from 'react-icons/md';
+  Printer,
+  CheckCircle,
+  XCircle,
+  Pencil,
+  Trash2,
+  User,
+  Smartphone,
+  Calendar,
+  FileText,
+  Clock,
+} from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatCurrency, getStatusBadge } from './Budgets.types';
@@ -32,12 +37,17 @@ interface BudgetDetailProps {
   onPrint?: (budget: Budget) => void;
 }
 
+const SectionLabel = ({ icon: Icon, label }: { icon: React.ElementType; label: string }) => (
+  <div className="flex items-center gap-2 mb-3">
+    <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+    <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{label}</span>
+  </div>
+);
+
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex items-baseline justify-between gap-4 border-b border-dashed border-border pb-2">
-    <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-      {label}
-    </dt>
-    <dd className="truncate text-right font-medium text-foreground">{children}</dd>
+  <div className="flex items-baseline justify-between gap-4 py-1.5">
+    <dt className="text-xs text-muted-foreground">{label}</dt>
+    <dd className="truncate text-right text-sm font-medium text-foreground">{children}</dd>
   </div>
 );
 
@@ -61,9 +71,9 @@ export const BudgetDetail: React.FC<BudgetDetailProps> = ({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[560px]">
         <DialogHeader>
           <div className="flex items-center justify-between gap-3 pr-8">
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-2 text-lg">
               Presupuesto
-              <span className="font-mono text-sm text-primary">{budget.numero || budget.id}</span>
+              <span className="font-mono text-sm text-primary">#{budget.numero || budget.id.slice(0, 8)}</span>
             </DialogTitle>
             <Badge variant={getStatusBadge(budget.status)} size="sm">
               {budget.status}
@@ -73,66 +83,51 @@ export const BudgetDetail: React.FC<BudgetDetailProps> = ({
         </DialogHeader>
 
         <div className="space-y-4">
+          {/* Cliente */}
           <div className="rounded-xl border border-border bg-card p-4">
-            <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              Cliente
-            </p>
-            <dl className="space-y-2">
+            <SectionLabel icon={User} label="Cliente" />
+            <dl>
               <Row label="Nombre">{budget.clientName}</Row>
               {budget.clientDni && <Row label="DNI">{budget.clientDni}</Row>}
               <Row label="Teléfono">{budget.clientPhone}</Row>
             </dl>
           </div>
 
+          {/* Dispositivo */}
           <div className="rounded-xl border border-border bg-card p-4">
-            <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              Detalle
-            </p>
-            <dl className="space-y-2">
-              <Row label="Dispositivo">{budget.device}</Row>
+            <SectionLabel icon={Smartphone} label="Dispositivo" />
+            <dl>
+              <Row label="Equipo">{budget.device}</Row>
               {budget.deviceType && <Row label="Tipo">{budget.deviceType}</Row>}
-              {budget.issue && (
-                <div className="flex items-baseline justify-between gap-4 border-b border-dashed border-border pb-2">
-                  <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                    Problema
-                  </dt>
-                  <dd className="text-right text-sm text-foreground">{budget.issue}</dd>
-                </div>
-              )}
+              {budget.issue && <Row label="Problema">{budget.issue}</Row>}
               {budget.tipo && <Row label="Tipo">{budget.tipo === 'venta' ? 'Venta' : 'Reparación'}</Row>}
               {budget.category && <Row label="Categoría">{budget.category}</Row>}
               {budget.esAseguradora && (
                 <Row label="Aseguradora">{budget.aseguradoraNombre || '—'}</Row>
               )}
-              <Row label="Emitido">
-                {format(budget.date, 'dd/MM/yyyy HH:mm', { locale: es })}
-              </Row>
             </dl>
           </div>
 
+          {/* Modalidad especial */}
           {budget.sumaTotal === false && (
-            <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                Modalidad
-              </p>
-              <p className="mt-1 text-sm text-foreground">
+            <div className="rounded-xl border border-dashed border-amber-500/30 bg-amber-500/5 p-4">
+              <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
                 Cotización con varias opciones: cada servicio tiene su precio y el cliente elige cuál realizar.
               </p>
             </div>
           )}
 
+          {/* Productos */}
           {items.length > 0 && (
             <div className="rounded-xl border border-border bg-card p-4">
-              <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-                Productos / Servicios
-              </p>
+              <SectionLabel icon={FileText} label="Productos / Servicios" />
               <ul className="space-y-1.5">
                 {items.map((it, i) => (
-                  <li key={it.id} className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="truncate text-foreground">
+                  <li key={it.id} className="flex items-baseline justify-between gap-3 py-1">
+                    <span className="truncate text-sm text-foreground">
                       {it.device || it.deviceType || `Producto ${i + 1}`}
                     </span>
-                    <span className="shrink-0 font-mono tabular-nums text-foreground">
+                    <span className="shrink-0 font-mono text-sm tabular-nums text-foreground">
                       {formatCurrency(it.price)}
                     </span>
                   </li>
@@ -141,27 +136,22 @@ export const BudgetDetail: React.FC<BudgetDetailProps> = ({
             </div>
           )}
 
+          {/* Totales */}
           <div className="rounded-xl border border-border bg-card p-4">
-            <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              Totales
-            </p>
+            <SectionLabel icon={FileText} label="Totales" />
             {budget.sumaTotal === false ? (
-              <p className="text-sm text-muted-foreground">
-                Sin total definido — cotización con opciones.
-              </p>
+              <p className="text-sm text-muted-foreground">Sin total definido — cotización con opciones.</p>
             ) : (
-              <dl className="space-y-2">
+              <dl>
                 <Row label="Subtotal">{formatCurrency(budget.baseTotal ?? budget.total)}</Row>
                 {(budget.taxRatePorct ?? 0) > 0 && (
                   <Row label={`Recargo (${budget.taxRatePorct}%)`}>
                     {formatCurrency(budget.total - (budget.baseTotal ?? budget.total))}
                   </Row>
                 )}
-                <div className="flex items-baseline justify-between gap-4 pt-1">
-                  <dt className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">
-                    Total a pagar
-                  </dt>
-                  <dd className="font-mono text-2xl font-bold tabular-nums text-primary">
+                <div className="flex items-baseline justify-between gap-4 pt-2 mt-2 border-t border-border">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-primary">Total</dt>
+                  <dd className="font-mono text-xl font-bold tabular-nums text-primary">
                     {formatCurrency(budget.total)}
                   </dd>
                 </div>
@@ -169,82 +159,71 @@ export const BudgetDetail: React.FC<BudgetDetailProps> = ({
             )}
           </div>
 
+          {/* Vigencia */}
           <div className="rounded-xl border border-border bg-card p-4">
-            <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-              Vigencia
-            </p>
-            <dl className="space-y-2">
+            <SectionLabel icon={Clock} label="Vigencia" />
+            <dl>
               <Row label="Válido por">{budget.vigenciaDias ?? 7} días</Row>
               <Row label="Vence el">
                 {budget.fechaVencimiento
                   ? format(budget.fechaVencimiento, 'dd/MM/yyyy', { locale: es })
-                  : '\u2014'}
+                  : '—'}
               </Row>
-              {budget.status === 'Pendiente' && budget.fechaVencimiento && budget.fechaVencimiento < new Date() && (
-                <p className="text-sm font-medium text-destructive">
-                  Este presupuesto venció. No se puede aprobar ni modificar: emití uno nuevo.
-                </p>
-              )}
             </dl>
+            {budget.status === 'Pendiente' && budget.fechaVencimiento && budget.fechaVencimiento < new Date() && (
+              <div className="mt-3 rounded-lg bg-destructive/10 px-3 py-2">
+                <p className="text-xs font-medium text-destructive">
+                  Este presupuesto venció. No se puede aprobar ni modificar — emití uno nuevo.
+                </p>
+              </div>
+            )}
           </div>
 
+          {/* Aprobado */}
           {budget.status === 'Aprobado' && budget.repairNumber && (
-            <div className="rounded-xl border border-green-500/20 bg-green-500/5 p-4">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-green-600">
-                Aprobado y enviado a reparaciones
-              </p>
-              <p className="mt-1 font-mono text-sm font-semibold text-foreground">
-                Reparación N° {budget.repairNumber}
-              </p>
+            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Enviado a reparaciones</p>
+              <p className="mt-1 font-mono text-sm font-semibold text-foreground">Reparación N° {budget.repairNumber}</p>
             </div>
           )}
 
           {budget.status === 'Aprobado' && !budget.repairNumber && (
-            <p className="text-sm text-muted-foreground">
-              Aprobado por el cliente. El precio queda fijado y no puede modificarse.
-            </p>
+            <p className="text-sm text-muted-foreground">Aprobado — el precio queda fijado.</p>
           )}
         </div>
 
-        <DialogFooter className="flex-wrap gap-2">
+        <DialogFooter className="flex-wrap gap-2 pt-2">
           {onPrint && (
-            <Button variant="outline" onClick={() => onPrint?.(budget)} className="gap-1.5">
-              <MdPrint size={16} />
-              Imprimir PDF
+            <Button variant="outline" size="sm" onClick={() => onPrint(budget)} className="gap-1.5">
+              <Printer className="h-4 w-4" />
+              PDF
             </Button>
           )}
           {editable && budget.sumaTotal !== false && onApprove && (
-            <Button
-              onClick={() => onApprove?.(budget.id)}
-              className="gap-1.5 bg-green-600 hover:bg-green-700"
-            >
-              <MdCheckCircle size={16} />
+            <Button size="sm" onClick={() => onApprove(budget.id)} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700">
+              <CheckCircle className="h-4 w-4" />
               Aprobar
             </Button>
           )}
           {editable && onReject && (
-            <Button variant="destructive" onClick={() => onReject?.(budget.id)} className="gap-1.5">
-              <MdCancel size={16} />
+            <Button variant="destructive" size="sm" onClick={() => onReject(budget.id)} className="gap-1.5">
+              <XCircle className="h-4 w-4" />
               Rechazar
             </Button>
           )}
           {editable && onEdit && (
-            <Button variant="outline" onClick={() => onEdit?.(budget.id)} className="gap-1.5">
-              <MdEdit size={16} />
+            <Button variant="outline" size="sm" onClick={() => onEdit(budget.id)} className="gap-1.5">
+              <Pencil className="h-4 w-4" />
               Editar
             </Button>
           )}
           {editable && onDelete && (
-            <Button
-              variant="ghost"
-              className="gap-1.5 text-destructive hover:text-destructive"
-              onClick={() => onDelete?.(budget.id)}
-            >
-              <MdDelete size={16} />
+            <Button variant="ghost" size="sm" className="gap-1.5 text-destructive hover:text-destructive" onClick={() => onDelete(budget.id)}>
+              <Trash2 className="h-4 w-4" />
               Eliminar
             </Button>
           )}
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button variant="ghost" size="sm" onClick={() => onOpenChange(false)}>
             Cerrar
           </Button>
         </DialogFooter>

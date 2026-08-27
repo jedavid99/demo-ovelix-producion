@@ -3,9 +3,10 @@ import type { RepairData } from '../../RepairFlow';
 
 interface RepairSummaryCardProps {
   state: RepairData;
+  orderNumber?: string;
 }
 
-export function RepairSummaryCard({ state }: RepairSummaryCardProps) {
+export function RepairSummaryCard({ state, orderNumber }: RepairSummaryCardProps) {
   return (
     <div className="bg-card rounded-xl border border-border p-6 shadow-sm">
       <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
@@ -13,7 +14,7 @@ export function RepairSummaryCard({ state }: RepairSummaryCardProps) {
           <Smartphone size={20} className="text-primary" />
           Resumen de Reparación
         </h2>
-        <span className="text-muted-foreground font-mono bg-muted px-3 py-1 rounded border border-border text-sm">#REP-001</span>
+        <span className="text-muted-foreground font-mono bg-muted px-3 py-1 rounded border border-border text-sm">{orderNumber || 'Nueva orden'}</span>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
         <div className="flex gap-4">

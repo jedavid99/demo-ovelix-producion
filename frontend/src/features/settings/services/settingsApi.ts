@@ -100,6 +100,12 @@ export const settingsApi = {
     return unwrap(response);
   },
 
+  // Información del negocio (para configuración PDF)
+  getBusinessInfo: async () => {
+    const response = await api.get('/business-info');
+    return unwrap(response);
+  },
+
   // Plan
   getPlan: async () => {
     const response = await api.get('/settings/plan');

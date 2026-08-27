@@ -108,6 +108,8 @@ export const NOTIFICATION_EVENTS = [
   { name: 'Pago vencido', description: 'Se envía cuando una factura permanece impagada después de la fecha de vencimiento', color: 'amber' },
 ];
 
+export const SELECT_CLASS = 'h-10 w-full rounded border border-input bg-background px-3 text-sm text-foreground focus:border-ring focus:ring-2 focus:ring-ring/20 focus:outline-none';
+
 export const EMPTY_BUSINESS_INFO = {
   id: '',
   empresa_id: '',

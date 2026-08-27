@@ -742,6 +742,18 @@ export class RepairsService {
       } catch {}
     }
 
+    // Convert Buffers to data URIs for jsPDF compatibility
+    let logoDataUrl: string | null = null;
+    let watermarkDataUrl: string | null = null;
+    if (logoBuffer) {
+      const ct = 'image/png';
+      logoDataUrl = `data:${ct};base64,${logoBuffer.toString('base64')}`;
+    }
+    if (watermarkBuffer) {
+      const ct = 'image/png';
+      watermarkDataUrl = `data:${ct};base64,${watermarkBuffer.toString('base64')}`;
+    }
+
     return new Promise((resolve, reject) => {
       const doc = new PDFDocument({ margin: 50, size: 'A4', autoFirstPage: false });
       doc.addPage();
@@ -770,9 +782,9 @@ export class RepairsService {
       let y = 50;
 
       // ═══ HEADER ═══
-      if (logoBuffer) {
+      if (logoDataUrl) {
         try {
-          doc.image(logoBuffer, 50, y, { width: 45, height: 45 });
+          doc.image(logoDataUrl, 50, y, { width: 45, height: 45 });
         } catch {
           doc.roundedRect(50, y, 45, 45, 6).fill(primaryColor);
           doc.fontSize(22).font('Helvetica-Bold').fillColor('#ffffff')
@@ -964,6 +976,18 @@ export class RepairsService {
       }
     }
 
+    // Convert Buffers to data URIs for jsPDF compatibility
+    let logoDataUrl: string | null = null;
+    let watermarkDataUrl: string | null = null;
+    if (logoBuffer) {
+      const ct = 'image/png';
+      logoDataUrl = `data:${ct};base64,${logoBuffer.toString('base64')}`;
+    }
+    if (watermarkBuffer) {
+      const ct = 'image/png';
+      watermarkDataUrl = `data:${ct};base64,${watermarkBuffer.toString('base64')}`;
+    }
+
     return new Promise((resolve, reject) => {
       const doc = new PDFDocument({ margin: 50, size: 'A4', autoFirstPage: false });
       doc.addPage();
@@ -993,9 +1017,9 @@ export class RepairsService {
 
       // ═══ HEADER ═══
       // Logo o cuadrado con inicial
-      if (logoBuffer) {
+      if (logoDataUrl) {
         try {
-          doc.image(logoBuffer, 50, y, { width: 45, height: 45 });
+          doc.image(logoDataUrl, 50, y, { width: 45, height: 45 });
         } catch {
           doc.roundedRect(50, y, 45, 45, 6).fill(primaryColor);
           doc.fontSize(22).font('Helvetica-Bold').fillColor('#ffffff')
@@ -1143,14 +1167,14 @@ export class RepairsService {
       doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(config.technicianName || '_________________', 50, y + 12, { width: 145 });
 
       // ═══ MARCA DE AGUA ═══
-      if (watermarkBuffer) {
+      if (watermarkDataUrl) {
         try {
           const pages = doc.bufferedPageRange();
           for (let i = pages.start; i < pages.start + pages.count; i++) {
             doc.switchToPage(i);
             doc.save();
             doc.opacity(0.06);
-            doc.image(watermarkBuffer, 170, 300, { fit: [200, 200], align: 'center', valign: 'center' });
+            doc.image(watermarkDataUrl, 170, 300, { fit: [200, 200], align: 'center', valign: 'center' });
             doc.restore();
           }
         } catch { /* ignore */ }

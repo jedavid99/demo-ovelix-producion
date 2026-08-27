@@ -6,7 +6,7 @@ import type { PlanSubscription } from '../types/settings.types';
 import { PLAN_LABELS, PLAN_MONTHS_OPTIONS } from '../types/settings.types';
 import { settingsApi } from '../services/settingsApi';
 import { toast } from '@/shared/components/ui/use-toast';
-import { getSectionMeta } from '../constants/settings.constants';
+import { getSectionMeta, SELECT_CLASS } from '../constants/settings.constants';
 import { SectionHeader } from './ui/SectionHeader';
 import { SettingsCard } from './ui/SettingsCard';
 import { Field } from './ui/Field';
@@ -40,7 +40,7 @@ export const PlanSection: React.FC<PlanSectionProps> = ({ plan, setPlan, isDevel
       setPlan(updated);
       toast({ title: 'Éxito', description: 'Plan actualizado correctamente' });
     } catch {
-      toast({ title: 'Error', description: 'Error al actualizar el plan', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No actualizamos tu plan. Verificá tus datos e intentá de nuevo, o contactá soporte si el problema persiste.', variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -94,7 +94,7 @@ export const PlanSection: React.FC<PlanSectionProps> = ({ plan, setPlan, isDevel
                   <Field label="Plan" htmlFor="plan-select">
                     <select
                       id="plan-select"
-                      className="h-10 w-full rounded border border-input bg-background px-3 text-sm text-foreground focus:border-ring focus:ring-2 focus:ring-ring/20 focus:outline-none"
+                      className={SELECT_CLASS}
                       value={selectedPlan}
                       onChange={(e) => setSelectedPlan(e.target.value)}
                     >
@@ -106,7 +106,7 @@ export const PlanSection: React.FC<PlanSectionProps> = ({ plan, setPlan, isDevel
                   <Field label="Duración (meses)" htmlFor="plan-meses">
                     <select
                       id="plan-meses"
-                      className="h-10 w-full rounded border border-input bg-background px-3 text-sm text-foreground focus:border-ring focus:ring-2 focus:ring-ring/20 focus:outline-none"
+                      className={SELECT_CLASS}
                       value={selectedMonths}
                       onChange={(e) => setSelectedMonths(parseInt(e.target.value))}
                     >
@@ -123,10 +123,12 @@ export const PlanSection: React.FC<PlanSectionProps> = ({ plan, setPlan, isDevel
             )}
           </>
         ) : (
-          <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
-            <CreditCard size={28} className="mb-1 opacity-40" />
-            <p className="font-medium">No hay información de plan disponible</p>
-          </div>
+          <EmptyState
+            icon={Crown}
+            title="Sin plan activo"
+            description="Elegí un plan para comenzar a ofrecer tus servicios de reparación a tus clientes."
+            className="pt-8"
+          />
         )}
       </SettingsCard>
     </div>

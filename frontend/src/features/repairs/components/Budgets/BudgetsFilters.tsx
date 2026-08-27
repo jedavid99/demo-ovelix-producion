@@ -1,8 +1,9 @@
 import React from 'react';
-import { MdSearch, MdCancel } from 'react-icons/md';
-import { Card, CardContent } from '@/shared/components/ui/card';
+import { Search, X } from 'lucide-react';
+import { Card } from '@/shared/components/ui/card';
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
+import { Input } from '@/shared/components/ui/input';
 import { STATUS_FILTERS } from './Budgets.types';
 
 interface BudgetsFiltersProps {
@@ -24,41 +25,38 @@ export const BudgetsFilters: React.FC<BudgetsFiltersProps> = ({
 }) => {
   return (
     <Card className="p-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px]">
-          <MdSearch size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="text"
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1 min-w-0">
+          <Input
             placeholder="Buscar por cliente, dispositivo o ID..."
-            aria-label="Buscar por cliente, dispositivo o ID"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            leftIcon={<Search className="h-4 w-4" />}
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex items-center gap-2 flex-wrap">
           {STATUS_FILTERS.map((status) => (
             <Badge
               key={status}
               variant={statusFilter === status ? 'default' : 'outline'}
-              className="cursor-pointer hover:bg-primary/20 transition-colors"
+              className="cursor-pointer transition-colors hover:bg-primary/10"
               onClick={() => onStatusFilterChange(status)}
             >
               {status === 'all' ? 'Todos' : status}
             </Badge>
           ))}
+          {hasActiveFilters && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 px-2 text-muted-foreground"
+              onClick={onClearFilters}
+            >
+              <X className="h-3.5 w-3.5 mr-1" />
+              Limpiar
+            </Button>
+          )}
         </div>
-        {hasActiveFilters && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-9 px-3 text-muted-foreground"
-            onClick={onClearFilters}
-          >
-            <MdCancel size={14} className="mr-1" />
-            Limpiar
-          </Button>
-        )}
       </div>
     </Card>
   );

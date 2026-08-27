@@ -5,7 +5,7 @@ import { es } from 'date-fns/locale';
 import { EmptyState } from '@/shared/components/async/EmptyState';
 import { LoadingState } from '@/shared/components/async/LoadingState';
 import { ESTADOS_CONFIG } from '@/config/estadosReparacion.config';
-import { API_BASE } from '@/services/api';
+import api from '@/services/api';
 
 interface HistoryEntry {
   id: string;
@@ -19,32 +19,24 @@ interface Props {
   repairId: string;
 }
 
-const API_URL = API_BASE;
-
 export const RepairTimeline: React.FC<Props> = ({ repairId }) => {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    
-    fetch(`${API_URL}/repairs/${repairId}/historial`, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })
+    let mounted = true;
+    api.get(`/repairs/${repairId}/historial`)
       .then((res) => {
-        if (!res.ok) throw new Error('Error fetching history');
-        return res.json();
-      })
-      .then((data) => {
+        if (!mounted) return;
+        const data = res.data;
         setHistory(Array.isArray(data.data) ? data.data : []);
-        setLoading(false);
       })
       .catch(() => {
+        if (!mounted) return;
         setHistory([]);
-        setLoading(false);
-      });
+      })
+      .finally(() => mounted && setLoading(false));
+    return () => { mounted = false; };
   }, [repairId]);
 
   if (loading) return <LoadingState label="Cargando historial..." />;

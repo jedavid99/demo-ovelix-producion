@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { FaWhatsapp } from 'react-icons/fa6';
 import { Landmark, Wallet, RefreshCw, Plug } from 'lucide-react';
 import { EmptyState } from '@/shared/components/async/EmptyState';
@@ -18,24 +18,33 @@ interface ApiSectionProps {
 
 export const ApiSection: React.FC<ApiSectionProps> = ({ integrations, setIntegrations }) => {
   const meta = getSectionMeta('api');
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const toggleIntegration = async (integration: Integration) => {
+    setTogglingId(integration.id);
     try {
       const updated = await settingsApi.updateIntegration(integration.id, !integration.conectado);
       setIntegrations(prev => prev.map(i => (i.id === integration.id ? updated : i)));
-      toast({ title: 'Éxito', description: 'Integración actualizada correctamente' });
+      toast({ title: 'Éxito', description: `${renderName(integration.nombre)} ${integration.conectado ? 'desconectado' : 'conectado'} correctamente` });
     } catch (e: any) {
-      toast({ title: 'Error', description: e?.response?.data?.message || 'Error al actualizar la integración', variant: 'destructive' });
+      const msg = e?.response?.data?.message || 'No pudimos conectar con el servicio. Verificá tus credenciales e intentá de nuevo.';
+      toast({ title: 'Error', description: msg, variant: 'destructive' });
+    } finally {
+      setTogglingId(null);
     }
   };
 
   const refreshIntegrations = async () => {
+    setRefreshing(true);
     try {
       const data = await settingsApi.getIntegrations();
       setIntegrations(data);
       toast({ title: 'Éxito', description: 'Estado de las integraciones actualizado' });
     } catch {
-      toast({ title: 'Error', description: 'Error al refrescar las integraciones', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No pudimos refrescar el estado. Verificá tu conexión e intentá de nuevo.', variant: 'destructive' });
+    } finally {
+      setRefreshing(false);
     }
   };
 
@@ -61,15 +70,20 @@ export const ApiSection: React.FC<ApiSectionProps> = ({ integrations, setIntegra
         title={meta.label}
         description={meta.description}
         actions={
-          <Button variant="outline" size="sm" onClick={refreshIntegrations}>
-            <RefreshCw size={14} /> Refrescar estado
+          <Button variant="outline" size="sm" onClick={refreshIntegrations} disabled={refreshing}>
+            <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} /> {refreshing ? 'Actualizando...' : 'Refrescar estado'}
           </Button>
         }
       />
 
       <SettingsCard title="APIs conectadas" description="Servicios de terceros vinculados a tu cuenta" icon={<Plug size={18} />}>
         {integrations.length === 0 ? (
-          <EmptyState icon={Plug} title="No hay integraciones configuradas" className="py-8" />
+          <EmptyState
+            icon={Plug}
+            title="Sin integraciones conectadas"
+            description="Conectá servicios externos como WhatsApp, ARCA o Mobbex para automatizar tu flujo de trabajo y recibir notificaciones automáticas."
+            className="py-8"
+          />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {integrations.map((integration) => (
@@ -101,6 +115,7 @@ export const ApiSection: React.FC<ApiSectionProps> = ({ integrations, setIntegra
                     size="sm"
                     variant={integration.conectado ? 'outline' : 'default'}
                     onClick={() => toggleIntegration(integration)}
+                    disabled={togglingId === integration.id}
                   >
                     {integration.conectado ? 'Desconectar' : 'Conectar cuenta'}
                   </Button>

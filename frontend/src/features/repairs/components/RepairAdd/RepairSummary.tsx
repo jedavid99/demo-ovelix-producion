@@ -12,6 +12,8 @@ interface RepairSummaryProps {
   hardwareChecks: Record<string, boolean>;
   currentHardwareItems: Array<{ key: string; label: string; icon: any }>;
   orderNumber: string;
+  laborCost?: number;
+  partsCost?: number;
 }
 
 export const RepairSummary: React.FC<RepairSummaryProps> = ({
@@ -23,7 +25,11 @@ export const RepairSummary: React.FC<RepairSummaryProps> = ({
   hardwareChecks,
   currentHardwareItems,
   orderNumber,
+  laborCost = 0,
+  partsCost = 0,
 }) => {
+  const formatCurrency = (n: number) => '$ ' + n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const total = laborCost + partsCost;
   const functionalCount = Object.values(hardwareChecks).filter(Boolean).length;
 
   return (
@@ -82,15 +88,15 @@ export const RepairSummary: React.FC<RepairSummaryProps> = ({
           <div className="pt-4 border-t border-white/10">
             <div className="flex items-center justify-between mb-1">
               <span className="text-primary-foreground text-sm">Mano de Obra</span>
-              <span className="font-bold text-sm">$0.00</span>
+              <span className="font-bold text-sm">{formatCurrency(laborCost)}</span>
             </div>
             <div className="flex items-center justify-between mb-3">
               <span className="text-primary-foreground text-sm">Repuestos</span>
-              <span className="font-bold text-sm">$0.00</span>
+              <span className="font-bold text-sm">{formatCurrency(partsCost)}</span>
             </div>
             <div className="flex items-center justify-between text-lg font-bold pt-3 border-t border-white/20">
               <span>Total</span>
-              <span className="text-blue-400">$0.00</span>
+              <span className="text-blue-400">{formatCurrency(total)}</span>
             </div>
           </div>
         </div>

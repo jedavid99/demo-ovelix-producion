@@ -7,7 +7,7 @@ import { Switch } from '@/shared/components/ui/switch';
 import type { TaxRate, BankAccount } from '../types/settings.types';
 import { settingsApi } from '../services/settingsApi';
 import { toast } from '@/shared/components/ui/use-toast';
-import { getSectionMeta } from '../constants/settings.constants';
+import { getSectionMeta, SELECT_CLASS } from '../constants/settings.constants';
 import { SectionHeader } from './ui/SectionHeader';
 import { SettingsCard } from './ui/SettingsCard';
 import { Field } from './ui/Field';
@@ -46,9 +46,12 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
   const [editRatePct, setEditRatePct] = useState('');
   const [editRateSection, setEditRateSection] = useState('');
   const [editRateDesc, setEditRateDesc] = useState('');
+  const [submittingRate, setSubmittingRate] = useState(false);
+  const [submittingAccount, setSubmittingAccount] = useState(false);
 
   const addTaxRate = async () => {
     if (!newRateName.trim() || !newRatePct) return;
+    setSubmittingRate(true);
     try {
       const created = await settingsApi.createTaxRate({
         nombre: newRateName.trim(),
@@ -63,7 +66,9 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
       setNewRateDesc('');
       toast({ title: 'Éxito', description: 'Porcentaje creado correctamente' });
     } catch {
-      toast({ title: 'Error', description: 'Error al crear el porcentaje', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No pudimos crear el porcentaje. Verificá los datos e intentá de nuevo.', variant: 'destructive' });
+    } finally {
+      setSubmittingRate(false);
     }
   };
 
@@ -72,7 +77,7 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
       const updated = await settingsApi.updateTaxRate(rate.id, { activo: !rate.activo });
       setTaxRates(prev => prev.map(r => (r.id === rate.id ? updated : r)));
     } catch {
-      toast({ title: 'Error', description: 'Error al actualizar el porcentaje', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No pudimos actualizar el estado. Verificá tu conexión e intentá de nuevo.', variant: 'destructive' });
     }
   };
 
@@ -82,7 +87,7 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
       setTaxRates(prev => prev.filter(r => r.id !== id));
       toast({ title: 'Éxito', description: 'Porcentaje eliminado correctamente' });
     } catch {
-      toast({ title: 'Error', description: 'Error al eliminar el porcentaje', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No pudimos eliminar el porcentaje. Podría estar en uso. Verificá e intentá de nuevo.', variant: 'destructive' });
     }
   };
 
@@ -107,12 +112,13 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
       setEditingRateId(null);
       toast({ title: 'Éxito', description: 'Porcentaje actualizado correctamente' });
     } catch {
-      toast({ title: 'Error', description: 'Error al actualizar el porcentaje', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No pudimos guardar los cambios. Verificá los datos e intentá de nuevo.', variant: 'destructive' });
     }
   };
 
   const addBankAccount = async () => {
     if (!newAlias.trim() && !newCbu.trim() && !newCuenta.trim()) return;
+    setSubmittingAccount(true);
     try {
       const created = await settingsApi.createBankAccount({
         alias: newAlias.trim() || undefined,
@@ -129,7 +135,9 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
       setNewTitular('');
       toast({ title: 'Éxito', description: 'Cuenta bancaria agregada correctamente' });
     } catch {
-      toast({ title: 'Error', description: 'Error al agregar la cuenta bancaria', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No pudimos agregar la cuenta. Verificá los datos e intentá de nuevo.', variant: 'destructive' });
+    } finally {
+      setSubmittingAccount(false);
     }
   };
 
@@ -139,11 +147,11 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
       setBankAccounts(prev => prev.filter(a => a.id !== id));
       toast({ title: 'Éxito', description: 'Cuenta bancaria eliminada correctamente' });
     } catch {
-      toast({ title: 'Error', description: 'Error al eliminar la cuenta bancaria', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No pudimos eliminar la cuenta. Verificá tu conexión e intentá de nuevo.', variant: 'destructive' });
     }
   };
 
-  const hasNewRate = newRateName.trim() && newRatePct;
+  const hasNewRate = newRateName.trim() && newRatePct && parseFloat(newRatePct) >= 0 && parseFloat(newRatePct) <= 100;
   const hasNewAccount = newAlias.trim() || newCbu.trim() || newCuenta.trim();
 
   return (
@@ -155,7 +163,7 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
         description="Impuestos, recargos y qué sección del sistema afectan"
         icon={<Percent size={18} />}
       >
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <Field label="Nombre" htmlFor="rate-nombre">
             <Input id="rate-nombre" placeholder="Ej. IVA" value={newRateName} onChange={(e) => setNewRateName(e.target.value)} />
           </Field>
@@ -165,18 +173,26 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
                 id="rate-pct"
                 type="number"
                 step="0.01"
-                className="pr-8"
+                className={parseFloat(newRatePct) > 100 || parseFloat(newRatePct) < 0 
+                  ? 'pr-8 border-destructive/50 text-destructive' 
+                  : 'pr-8'}
                 placeholder="21"
                 value={newRatePct}
                 onChange={(e) => setNewRatePct(e.target.value)}
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
+              {parseFloat(newRatePct) > 100 && (
+                <p className="mt-1 text-xs text-destructive">El porcentaje debe ser entre 0 y 100</p>
+              )}
+              {parseFloat(newRatePct) < 0 && (
+                <p className="mt-1 text-xs text-destructive">El porcentaje no puede ser negativo</p>
+              )}
             </div>
           </Field>
           <Field label="Sección" htmlFor="rate-seccion">
             <select
               id="rate-seccion"
-              className="h-10 w-full rounded border border-input bg-background px-3 text-sm text-foreground focus:border-ring focus:ring-2 focus:ring-ring/20 focus:outline-none"
+              className={SELECT_CLASS}
               value={newRateSection}
               onChange={(e) => setNewRateSection(e.target.value)}
             >
@@ -187,13 +203,18 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
             <Input id="rate-desc" placeholder="Opcional" value={newRateDesc} onChange={(e) => setNewRateDesc(e.target.value)} />
           </Field>
         </div>
-        <Button onClick={addTaxRate} disabled={!hasNewRate} className="mt-4">
+        <Button onClick={addTaxRate} disabled={submittingRate || !hasNewRate} className="mt-4">
           <Plus size={16} /> Agregar porcentaje
         </Button>
 
         <div className="mt-6 space-y-2.5">
           {taxRates.length === 0 && (
-            <EmptyState icon={Percent} title="No hay porcentajes configurados" className="py-8" />
+            <EmptyState
+              icon={Percent}
+              title="No hay porcentajes configurados"
+              description="Configá los porcentajes de impuesto que se aplicarán a reparaciones y ventas"
+              className="py-8"
+            />
           )}
           {taxRates.map((rate) => (
             <SettingsRow key={rate.id}>
@@ -217,7 +238,7 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
                   </div>
                   <select
-                    className="h-10 rounded border border-input bg-background px-3 text-sm text-foreground focus:border-ring focus:ring-2 focus:ring-ring/20 focus:outline-none"
+                    className={SELECT_CLASS}
                     value={editRateSection}
                     onChange={(e) => setEditRateSection(e.target.value)}
                     aria-label="Sección en edición"
@@ -281,7 +302,7 @@ export const TaxesSection: React.FC<TaxesSectionProps> = ({ taxRates, setTaxRate
             <Input id="banco-titular" placeholder="Titular" value={newTitular} onChange={(e) => setNewTitular(e.target.value)} />
           </Field>
         </div>
-        <Button onClick={addBankAccount} disabled={!hasNewAccount} className="mt-4">
+        <Button onClick={addBankAccount} disabled={submittingAccount || !hasNewAccount} className="mt-4">
           <Plus size={16} /> Agregar cuenta
         </Button>
 

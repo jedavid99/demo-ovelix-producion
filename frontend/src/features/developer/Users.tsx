@@ -351,9 +351,9 @@ export default function DeveloperUsers() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        user.rol.name === 'DESARROLLADOR' ? 'bg-purple-100 text-purple-800' :
-                        user.rol.name === 'ADMIN' ? 'bg-primary/10 text-blue-800' :
-                        user.rol.name === 'TECNICO' ? 'bg-green-100 text-green-800' :
+                        user.rol.name === 'DESARROLLADOR' ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300' :
+                        user.rol.name === 'ADMIN' ? 'bg-primary/10 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                        user.rol.name === 'TECNICO' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
                         'bg-muted text-foreground'
                       }`}>
                         {user.rol.name}
@@ -376,11 +376,11 @@ export default function DeveloperUsers() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        user.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800' :
-                        user.status === 'REJECTED' ? 'bg-red-100 text-red-800' :
+                        user.status === 'PENDING' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
+                        user.status === 'REJECTED' ? 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300' :
                         user.activo
-                          ? 'bg-green-100 text-green-800'
-                          : 'bg-red-100 text-red-800'
+                          ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                          : 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
                       }`}>
                         {user.status === 'PENDING' ? 'Pendiente' :
                          user.status === 'REJECTED' ? 'Rechazado' :
@@ -419,7 +419,7 @@ export default function DeveloperUsers() {
         open={showPermissions && !!selectedUser}
         onOpenChange={(open) => { if (!open) { setShowPermissions(false); setSelectedUser(null); } }}
       >
-        <DialogContent hideClose className="sm:max-w-6xl max-h-[90vh] overflow-hidden p-0">
+        <DialogContent hideClose className="sm:max-w-6xl h-[90vh] overflow-hidden p-0 flex flex-col">
           {selectedUser && (
             <UserPermissions
               userId={selectedUser.id}

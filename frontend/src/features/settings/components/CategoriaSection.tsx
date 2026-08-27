@@ -24,6 +24,7 @@ export const CategoriaSection: React.FC<CategoriaSectionProps> = ({ categories, 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editDesc, setEditDesc] = useState('');
+  const [submittingEdit, setSubmittingEdit] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const addCategory = async () => {
@@ -39,7 +40,7 @@ export const CategoriaSection: React.FC<CategoriaSectionProps> = ({ categories, 
       setNewDesc('');
       toast({ title: 'Éxito', description: 'Categoría creada correctamente' });
     } catch {
-      toast({ title: 'Error', description: 'Error al crear la categoría', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No pudimos crear la categoría. Verificá que el nombre no esté vacío e intentá de nuevo.', variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
@@ -53,6 +54,7 @@ export const CategoriaSection: React.FC<CategoriaSectionProps> = ({ categories, 
 
   const saveEdit = async (id: string) => {
     if (!editName.trim()) return;
+    setSubmittingEdit(true);
     try {
       const updated = await settingsApi.updateCategory(id, {
         nombre: editName.trim(),
@@ -62,7 +64,9 @@ export const CategoriaSection: React.FC<CategoriaSectionProps> = ({ categories, 
       setEditingId(null);
       toast({ title: 'Éxito', description: 'Categoría actualizada correctamente' });
     } catch {
-      toast({ title: 'Error', description: 'Error al actualizar la categoría', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No actualizamos la categoría. Verificá los datos e intentá de nuevo.', variant: 'destructive' });
+    } finally {
+      setSubmittingEdit(false);
     }
   };
 
@@ -72,7 +76,7 @@ export const CategoriaSection: React.FC<CategoriaSectionProps> = ({ categories, 
       setCategories(prev => prev.filter(c => c.id !== id));
       toast({ title: 'Éxito', description: 'Categoría eliminada correctamente' });
     } catch {
-      toast({ title: 'Error', description: 'Error al eliminar la categoría', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No eliminamos la categoría. Podría estar en uso. Verificá los datos e intentá de nuevo.', variant: 'destructive' });
     }
   };
 
@@ -140,7 +144,9 @@ export const CategoriaSection: React.FC<CategoriaSectionProps> = ({ categories, 
                       aria-label="Descripción de la categoría en edición"
                     />
                     <div className="flex items-center gap-2">
-                      <Button size="sm" onClick={() => saveEdit(cat.id)}>Guardar</Button>
+                      <Button size="sm" onClick={() => saveEdit(cat.id)} disabled={submittingEdit}>
+                        {submittingEdit ? 'Guardando...' : 'Guardar'}
+                      </Button>
                       <Button size="sm" variant="outline" onClick={() => setEditingId(null)}>Cancelar</Button>
                     </div>
                   </div>

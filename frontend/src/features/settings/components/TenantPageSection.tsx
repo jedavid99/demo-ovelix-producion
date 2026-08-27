@@ -31,6 +31,7 @@ import { tenantPagesApi } from '../services/tenantPagesApi';
 import { getSectionMeta } from '../constants/settings.constants';
 import { SectionHeader } from './ui/SectionHeader';
 import { Field } from './ui/Field';
+import { LoadingState } from '@/shared/components/async/LoadingState';
 
 function Card({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -107,6 +108,7 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
   const isGlobalDev = user?.rol === 'DESARROLLADOR' && !user?.empresa_id;
   const [saving, setSaving] = useState(false);
   const [config, setConfig] = useState<TenantPageConfig>(initialConfig || DEFAULT_CONFIG);
+  const [loadingConfig, setLoadingConfig] = useState(false);
   const [enabled, setEnabled] = useState(initialEnabled);
   const [company, setCompany] = useState(initialCompany);
   const [copied, setCopied] = useState(false);
@@ -136,6 +138,7 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
   useEffect(() => {
     if (!selectedEmpresaId) return;
     let mounted = true;
+    setLoadingConfig(true);
     tenantPagesApi
       .get(isGlobalDev ? selectedEmpresaId : undefined)
       .then((res) => {
@@ -151,7 +154,8 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
       .catch(() => {
         if (!mounted) return;
         toast({ title: 'Error', description: 'No se pudo cargar la configuración de la página', variant: 'destructive' });
-      });
+      })
+      .finally(() => mounted && setLoadingConfig(false));
     return () => {
       mounted = false;
     };
@@ -347,6 +351,8 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
     <div className="space-y-6 pb-24">
       <SectionHeader icon={meta.icon} eyebrow={meta.eyebrow} title={meta.label} description={meta.description} />
 
+      {loadingConfig && <LoadingState label="Cargando configuración de la página..." />}
+
       {isGlobalDev && (
         <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
           <label className="block text-sm font-semibold text-foreground mb-1.5">Empresa a configurar</label>
@@ -453,7 +459,7 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {THEME_FIELDS.map(({ key, label, hint }) => (
             <div key={key}>
-              <label className="block text-sm font-semibold text-foreground dark:text-muted-foreground mb-0.5">{label}</label>
+              <label className="block text-sm font-semibold text-foreground mb-0.5">{label}</label>
               <p className="text-xs text-muted-foreground mb-1.5">{hint}</p>
               <div className="flex items-center gap-2">
                 <input
@@ -759,7 +765,7 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-semibold text-foreground dark:text-muted-foreground mb-1.5">
+            <label className="block text-sm font-semibold text-foreground mb-1.5">
               Costo de envío (ARS)
             </label>
             <input
@@ -809,7 +815,7 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
           {(config.warranty?.enabled ?? false) && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-semibold text-foreground dark:text-muted-foreground mb-1.5">
+                <label className="block text-sm font-semibold text-foreground mb-1.5">
                   Duración
                 </label>
                 <input
@@ -822,7 +828,7 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-foreground dark:text-muted-foreground mb-1.5">
+                <label className="block text-sm font-semibold text-foreground mb-1.5">
                   Unidad
                 </label>
                 <select
@@ -852,7 +858,7 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
                 <Field label="Slug" value={page.slug} onChange={(v) => setLegalPageField(i, 'slug', v)} />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-foreground dark:text-muted-foreground mb-1.5">
+                <label className="block text-sm font-semibold text-foreground mb-1.5">
                   Contenido
                 </label>
                 <textarea

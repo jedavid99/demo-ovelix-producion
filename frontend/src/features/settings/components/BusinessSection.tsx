@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Send, Trash2, Wrench, CreditCard } from 'lucide-react';
+import { Plus, Send, Trash2, Wrench, CreditCard, RefreshCw, Building2 } from 'lucide-react';
 import { BusinessInfoCard } from '@/features/business/BusinessInfoCard';
 import { BusinessInfoForm } from '@/features/business/BusinessInfoForm';
 import { LoadingState } from '@/shared/components/async/LoadingState';
@@ -46,6 +46,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({
 
   const [newMethodName, setNewMethodName] = useState('');
   const [newMethodDesc, setNewMethodDesc] = useState('');
+  const [submittingPayment, setSubmittingPayment] = useState(false);
 
   const submitStateRequest = async () => {
     if (!newStateName.trim()) return;
@@ -72,12 +73,13 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({
       const updated = await settingsApi.updatePaymentMethod(method.id, { activo: !method.activo });
       setPaymentMethods(prev => prev.map(m => (m.id === method.id ? updated : m)));
     } catch {
-      toast({ title: 'Error', description: 'Error al actualizar el método de pago', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No pudimos actualizar el método. Verificá tu conexión e intentá de nuevo.', variant: 'destructive' });
     }
   };
 
   const addPaymentMethod = async () => {
     if (!newMethodName.trim()) return;
+    setSubmittingPayment(true);
     try {
       const created = await settingsApi.createPaymentMethod({
         nombre: newMethodName.trim(),
@@ -87,7 +89,9 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({
       setNewMethodName('');
       setNewMethodDesc('');
     } catch {
-      toast({ title: 'Error', description: 'Error al agregar el método de pago', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No pudimos agregar el método. Verificá los datos e intentá de nuevo.', variant: 'destructive' });
+    } finally {
+      setSubmittingPayment(false);
     }
   };
 
@@ -102,16 +106,21 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({
 
   const renderBusinessInfo = () => {
     if (loading) {
-      return <LoadingState label="Cargando información de la empresa..." className="!py-16" />;
+      return <LoadingState label="Cargando información de la empresa..." />;
     }
     if (error) {
       return (
         <div className="space-y-4">
-          <div className="rounded-lg border border-amber-300/40 bg-amber-50 px-4 py-3 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-            <p className="font-semibold">No se pudo cargar la información</p>
-            <p className="mt-1 text-sm">{error}</p>
+          <div className="rounded-lg border border-border bg-card px-4 py-3 text-foreground dark:bg-card">
+            <p className="font-semibold">Tenemos un problemita para cargar los datos</p>
+            <p className="mt-1 text-sm text-muted-foreground">{error || 'Intentá de nuevo más tarde'}</p>
+            <Button
+              onClick={() => window.location.reload()}
+              className="mt-2 flex shrink-0 items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition-colors hover:bg-primary/20"
+            >
+              <RefreshCw size={14} /> Reintentar
+            </Button>
           </div>
-          <BusinessInfoForm businessInfo={EMPTY_BUSINESS_INFO as any} onSubmit={handleBusinessEdit} onCancel={() => setIsEditingBusiness(false)} loading={mutationLoading} />
         </div>
       );
     }
@@ -123,12 +132,12 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({
       );
     }
     return (
-      <div className="space-y-4">
-        <div className="rounded-lg border border-amber-300/40 bg-amber-50 px-4 py-3 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
-          No hay información de la empresa configurada
-        </div>
-        <BusinessInfoForm businessInfo={EMPTY_BUSINESS_INFO as any} onSubmit={handleBusinessEdit} onCancel={() => setIsEditingBusiness(false)} loading={mutationLoading} />
-      </div>
+      <EmptyState
+        icon={Building2}
+        title="Primera vez aquí?"
+        description="Completá tus datos de negocio para personalizar tus órdenes de servicio y mostrarles a tus clientes."
+        className="pt-8"
+      />
     );
   };
 
@@ -277,7 +286,7 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({
               />
             </Field>
           </div>
-          <Button onClick={addPaymentMethod} disabled={!newMethodName.trim()}>
+          <Button onClick={addPaymentMethod} disabled={submittingPayment || !newMethodName.trim()}>
             <Plus size={16} /> Agregar método
           </Button>
         </div>

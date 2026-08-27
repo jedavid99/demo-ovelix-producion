@@ -1,20 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  MdPerson,
-  MdPhone,
-  MdContactPage,
-  MdDevices,
-  MdBuild,
-  MdStorefront,
-  MdCategory,
-  MdReceiptLong,
-  MdArrowBack,
-  MdSave,
-  MdAdd,
-  MdClose,
-  MdCheck,
-} from 'react-icons/md';
+  User,
+  Phone,
+  Contact,
+  Smartphone,
+  Wrench,
+  Store,
+  Tag,
+  Receipt,
+  ArrowLeft,
+  Save,
+  Plus,
+  X,
+  Check,
+} from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
@@ -165,7 +165,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <motion.div variants={receiptLineVariants}>
           <Button variant="ghost" size="sm" onClick={onClose} className="gap-2 px-2" aria-label="Volver a presupuestos">
-            <MdArrowBack size={18} />
+            <ArrowLeft className="h-4 w-4" />
             Presupuestos
           </Button>
         </motion.div>
@@ -197,7 +197,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                     value={newBudget.clientName}
                     onChange={(e) => onBudgetChange('clientName', e.target.value)}
                     placeholder="Nombre completo"
-                    leftIcon={<MdPerson size={18} />}
+                    leftIcon={<User className="h-4 w-4" />}
                     error={errors.clientName}
                   />
                 </div>
@@ -210,7 +210,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                       onChange={(e) => onBudgetChange('clientDni', e.target.value)}
                       placeholder="00.000.000"
                       inputMode="numeric"
-                      leftIcon={<MdContactPage size={18} />}
+                      leftIcon={<IdCard className="h-4 w-4" />}
                       error={errors.clientDni}
                     />
                   </div>
@@ -222,7 +222,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                       onChange={(e) => onBudgetChange('clientPhone', e.target.value)}
                       placeholder="11 2345 6789"
                       inputMode="tel"
-                      leftIcon={<MdPhone size={18} />}
+                      leftIcon={<Phone className="h-4 w-4" />}
                       error={errors.clientPhone}
                     />
                   </div>
@@ -241,7 +241,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                     value={newBudget.device}
                     onChange={(e) => onBudgetChange('device', e.target.value)}
                     placeholder="Ej. iPhone 12, Samsung A54, Notebook HP..."
-                    leftIcon={<MdDevices size={18} />}
+                    leftIcon={<Smartphone className="h-4 w-4" />}
                     error={errors.device}
                   />
                 </div>
@@ -291,7 +291,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                           />
                         )}
                         <span className="flex items-center gap-2 font-medium">
-                          <MdStorefront size={16} className={active ? 'text-primary-foreground' : ''} />
+                          <Store size={16} className={active ? 'text-primary-foreground' : ''} />
                           {opt.label}
                         </span>
                         <span className={cn('mt-0.5 block text-[11px]', active ? 'text-primary-foreground/80' : 'text-muted-foreground')}>
@@ -307,9 +307,8 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
               <div className="mt-4 space-y-2">
                 <Label htmlFor="bc-category">Categoría del presupuesto</Label>
                 <div className="relative">
-                  <MdCategory
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                    size={18}
+                  <Tag
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground h-4 w-4"
                   />
                   <select
                     id="bc-category"
@@ -373,7 +372,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                       value={newBudget.aseguradoraNombre}
                       onChange={(e) => onBudgetChange('aseguradoraNombre', e.target.value)}
                       placeholder="Ej. Sancor Seguros, La Caja..."
-                      leftIcon={<MdStorefront size={18} />}
+                      leftIcon={<Store className="h-4 w-4" />}
                       error={errors.aseguradoraNombre}
                     />
                   </div>
@@ -386,7 +385,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
             <Section eyebrow="Productos">
               {!hasTipo ? (
                 <div className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-6 text-center">
-                  <MdDevices className="mx-auto mb-2 text-muted-foreground" size={22} />
+                  <Smartphone className="mx-auto mb-2 text-muted-foreground h-5 w-5" />
                   <p className="text-sm text-muted-foreground">
                     Seleccioná si es <span className="font-medium text-foreground">venta</span> o{' '}
                     <span className="font-medium text-foreground">reparación</span> para agregar productos y servicios.
@@ -468,7 +467,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                               title="Aplicar el porcentaje a este ítem"
                             >
                               <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-[3px] border border-current">
-                                {item.aplicaPorcentaje && <MdCheck size={11} />}
+                                {item.aplicaPorcentaje &&                           <Check size={11} />}
                               </span>
                               +{newBudget.taxRatePorct}%
                             </button>
@@ -486,14 +485,14 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                           onClick={() => onRemoveItem(item.id)}
                           aria-label={`Eliminar producto ${index + 1}`}
                         >
-                          <MdClose size={18} />
+                          <X className="h-4 w-4" />
                         </Button>
                       </motion.div>
                     ))}
                   </AnimatePresence>
 
                   <Button type="button" variant="secondary" size="sm" onClick={onAddItem} className="gap-1.5">
-                    <MdAdd size={16} />
+                    <Plus className="h-4 w-4" />
                     Agregar producto
                   </Button>
                   {errors.items && <p className="text-sm font-medium text-destructive">{errors.items}</p>}
@@ -514,7 +513,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                             value={newBudget.issue}
                             onChange={(e) => onBudgetChange('issue', e.target.value)}
                             placeholder="Descripción del problema"
-                            leftIcon={<MdBuild size={18} />}
+                            leftIcon={<Wrench className="h-4 w-4" />}
                             error={errors.issue}
                           />
                         </div>
@@ -597,7 +596,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
               <Button onClick={onSave} disabled={isSubmitting} className="min-w-[11rem] gap-2">
                 {isSubmitting ? 'Guardando...' : (
                   <>
-                    <MdSave className="h-4 w-4" />
+                    <Save className="h-4 w-4" />
                     {isEditing ? 'Guardar cambios' : 'Guardar presupuesto'}
                   </>
                 )}
@@ -640,7 +639,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
 
               {emptySlip ? (
                 <div className="rounded-lg border border-dashed border-border/70 bg-background/40 px-4 py-6 text-center">
-                  <MdReceiptLong className="mx-auto mb-2 text-muted-foreground/60" size={20} />
+                    <Receipt className="mx-auto mb-2 text-muted-foreground/60 h-5 w-5" />
                   <p className="font-mono text-xs leading-relaxed text-muted-foreground">
                     El comprobante se arma mientras completás el formulario.<br />
                     Empezá por el cliente y los productos.

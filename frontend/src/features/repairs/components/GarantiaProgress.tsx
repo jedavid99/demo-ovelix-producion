@@ -119,7 +119,7 @@ export const GarantiaProgress: React.FC<GarantiaProgressProps> = ({
         };
       default:
         return {
-          color: 'bg-muted0',
+          color: 'bg-muted',
           textColor: 'text-foreground',
           bgColor: 'bg-muted',
           borderColor: 'border-border',

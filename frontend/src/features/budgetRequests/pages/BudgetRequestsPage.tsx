@@ -94,6 +94,8 @@ function DetailDialog({
   const [saving, setSaving] = useState(false);
   const [converting, setConverting] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const handleSave = async () => {
     if (!request) return;
@@ -157,13 +159,16 @@ function DetailDialog({
 
   const handleDelete = async () => {
     if (!request) return;
-    if (!window.confirm('¿Eliminar esta solicitud de presupuesto? Esta acción no se puede deshacer.')) return;
+    setDeleting(true);
     try {
       await budgetRequestsApi.deleteRequest(request.id);
       toast({ title: 'Solicitud eliminada' });
+      setShowDeleteConfirm(false);
       onClose();
     } catch (err: unknown) {
       toast({ title: 'Error', description: errMsg(err), variant: 'destructive' });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -311,7 +316,7 @@ function DetailDialog({
                 variant="ghost"
                 size="sm"
                 className="text-destructive hover:text-destructive"
-                onClick={handleDelete}
+                onClick={() => setShowDeleteConfirm(true)}
               >
                 <Trash2 size={14} className="mr-2" /> Eliminar
               </Button>
@@ -567,6 +572,26 @@ export default function BudgetRequestsPage() {
       </Card>
 
       <DetailDialog key={selected?.id ?? 'closed'} request={selected} onClose={() => setSelected(null)} onSaved={onSaved} />
+
+      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Eliminar solicitud</DialogTitle>
+            <DialogDescription>
+              ¿Eliminar esta solicitud de presupuesto? Esta acción no se puede deshacer.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setShowDeleteConfirm(false)} disabled={deleting}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" size="sm" onClick={handleDelete} disabled={deleting}>
+              {deleting ? <Loader2 size={14} className="mr-2 animate-spin" /> : <Trash2 size={14} className="mr-2" />}
+              {deleting ? 'Eliminando...' : 'Eliminar'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

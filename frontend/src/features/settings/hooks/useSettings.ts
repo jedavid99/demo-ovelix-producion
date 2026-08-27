@@ -54,7 +54,7 @@ export function useSettings() {
 
   const [sectionLoading, setSectionLoading] = useState(true);
   const [configError, setConfigError] = useState<string | null>(null);
-  const loadedSections = useRef<Set<string>>(new Set(['pdf']));
+  const loadedSections = useRef<Set<string>>(new Set());
 
   // ---------- Carga por sección (solo lo que cada sección necesita) ----------
 
@@ -164,6 +164,17 @@ export function useSettings() {
     }
   }, []);
 
+  const loadPdf = useCallback(async () => {
+    try {
+      const res = await settingsApi.getBusinessInfo();
+      setCached('pdf', res);
+    } catch {
+      // PDF section maneja sus propios errores
+    } finally {
+      setSectionLoading(false);
+    }
+  }, []);
+
   const sectionLoaders: Record<string, () => Promise<void>> = {
     business: loadProfile,
     Categoria: loadCategories,
@@ -172,6 +183,7 @@ export function useSettings() {
     api: loadApi,
     plan: loadPlan,
     tenantPage: loadTenantPage,
+    pdf: loadPdf,
   };
 
   // Carga inicial: todas las secciones en paralelo
@@ -183,6 +195,7 @@ export function useSettings() {
     loadTaxes();
     loadNotifications();
     loadApi();
+    loadPdf();
     loadedSections.current.add('business');
     loadedSections.current.add('plan');
     loadedSections.current.add('tenantPage');
@@ -190,7 +203,8 @@ export function useSettings() {
     loadedSections.current.add('taxes');
     loadedSections.current.add('notificationes');
     loadedSections.current.add('api');
-  }, [loadProfile, loadPlan, loadTenantPage, loadCategories, loadTaxes, loadNotifications, loadApi]);
+    loadedSections.current.add('pdf');
+  }, [loadProfile, loadPlan, loadTenantPage, loadCategories, loadTaxes, loadNotifications, loadApi, loadPdf]);
 
   // Cambio de sección: carga perezosa solo si no se cargó antes
   useEffect(() => {

@@ -1,228 +1,95 @@
-import { useState, useEffect, useCallback } from 'react';
-import { Download, Save, RotateCcw, Building2, User, Smartphone, FileText, Shield, Palette, Upload, X, Loader2 } from 'lucide-react';
+import { useEffect } from 'react';
+import { Download, Save, RotateCcw, Building2, User, Shield, Palette, Loader2 } from 'lucide-react';
+import { usePDFConfig } from '@/features/settings/hooks/pdfConfig/usePDFConfig';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { Switch } from '@/shared/components/ui/switch';
-import { toast } from '@/shared/components/ui/use-toast';
-import api from '@/services/api';
-import { useUpload } from '@/shared/hooks/useUpload';
-import type { ServiceOrderData } from '../../types/pdfConfig/pdfConfig.types';
-import { defaultData } from '../../constants/pdfConfig/pdfConfig.constants';
+import { useSettings } from '../../hooks/useSettings';
 
 export default function PDFConfigPage() {
-  const [data, setData] = useState<ServiceOrderData>(defaultData);
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [downloading, setDownloading] = useState(false);
-  const { upload, uploading } = useUpload({ folder: 'business/logo' });
+  const { data, isGenerating, loading, previewRef, handleChange, resetData, loadData, handleSave, generatePDF } = usePDFConfig();
+  const { sectionLoading, businessInfo } = useSettings();
 
   useEffect(() => {
-    api.get('/business-info')
-      .then((res) => {
-        const info = res.data?.data || res.data;
-        const pdfCfg = info?.pdf_config || {};
-        setData(prev => ({
-          ...prev,
-          companyName: info?.nombre_negocio || prev.companyName,
-          companyAddress: pdfCfg.companyAddress || info?.direccion || prev.companyAddress,
-          companyPhone: pdfCfg.companyPhone || info?.telefono || prev.companyPhone,
-          companyEmail: pdfCfg.companyEmail || info?.email || prev.companyEmail,
-          companyCuit: pdfCfg.companyCuit || info?.cuit || prev.companyCuit,
-          companyLogo: pdfCfg.companyLogo || info?.logo_url || prev.companyLogo,
-          warrantyMonths: pdfCfg.warrantyMonths || prev.warrantyMonths,
-          warrantyTerms: pdfCfg.warrantyTerms || prev.warrantyTerms,
-          showWatermark: pdfCfg.showWatermark ?? prev.showWatermark,
-          watermarkUrl: pdfCfg.watermarkUrl || prev.watermarkUrl,
-          clientId: pdfCfg.clientId || prev.clientId,
-          technicianName: pdfCfg.technicianName || prev.technicianName,
-        }));
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  const handleChange = useCallback(<K extends keyof ServiceOrderData>(key: K, value: ServiceOrderData[K]) => {
-    setData(prev => ({ ...prev, [key]: value }));
-  }, []);
-
-  const handleLogoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const result = await upload(file);
-    if (result) {
-      handleChange('companyLogo', result.url);
+    if (businessInfo) {
+      loadData(businessInfo);
     }
-  }, [upload, handleChange]);
+  }, [businessInfo, loadData]);
 
-  const handleSave = useCallback(async () => {
-    setSaving(true);
-    try {
-      await api.put('/business-info', {
-        nombre_negocio: data.companyName,
-        direccion: data.companyAddress,
-        telefono: data.companyPhone,
-        email: data.companyEmail,
-        pdf_config: {
-          companyAddress: data.companyAddress,
-          companyPhone: data.companyPhone,
-          companyEmail: data.companyEmail,
-          companyCuit: data.companyCuit,
-          companyLogo: data.companyLogo,
-          warrantyMonths: data.warrantyMonths,
-          warrantyTerms: data.warrantyTerms,
-          showWatermark: data.showWatermark,
-          primaryColor: '#003fb1',
-          clientId: data.clientId,
-          technicianName: data.technicianName,
-        },
-      });
-      toast({ title: 'Guardado', description: 'Configuración PDF actualizada.' });
-    } catch {
-      toast({ title: 'Error', description: 'No se pudo guardar.', variant: 'destructive' });
-    } finally {
-      setSaving(false);
-    }
-  }, [data]);
-
-  const handleDownloadPDF = useCallback(async () => {
-    setDownloading(true);
-    try {
-      const response = await api.post('/repairs/generate-config-pdf', {
-        companyName: data.companyName,
-        companyAddress: data.companyAddress,
-        companyPhone: data.companyPhone,
-        companyEmail: data.companyEmail,
-        companyCuit: data.companyCuit,
-        companyLogo: data.companyLogo,
-        orderNumber: data.orderNumber,
-        orderDate: data.orderDate,
-        clientName: data.clientName,
-        clientPhone: data.clientPhone,
-        clientId: data.clientId,
-        deviceModel: data.deviceModel,
-        deviceImei: data.deviceImei,
-        deviceSerial: data.deviceSerial,
-        repairDescription: data.repairDescription,
-        totalPrice: data.totalPrice,
-        warrantyMonths: data.warrantyMonths,
-        warrantyTerms: data.warrantyTerms,
-        technicianName: data.technicianName,
-        showWatermark: data.showWatermark,
-      }, { responseType: 'blob' });
-
-      const blob = new Blob([response.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'configuracion-orden-servicio.pdf';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      toast({ title: 'PDF descargado', description: 'configuracion-orden-servicio.pdf' });
-    } catch {
-      toast({ title: 'Error', description: 'No se pudo generar el PDF.', variant: 'destructive' });
-    } finally {
-      setDownloading(false);
-    }
-  }, [data]);
-
-  if (loading) {
-    return <div className="flex items-center justify-center h-64 text-muted-foreground">Cargando configuración...</div>;
+  if (sectionLoading || loading) {
+    return (
+      <div className="min-h-[400px] flex flex-col items-center justify-center gap-4">
+        <Loader2 className="w-16 h-16 text-primary animate-spin" />
+        <p className="text-lg font-medium text-foreground">Cargando configuración PDF</p>
+        <p className="text-sm text-muted-foreground">Estamos cargando tus datos de configuración...</p>
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-6 pb-24 max-w-2xl">
-      <div>
-        <h1 className="text-2xl font-bold">Configuración PDF</h1>
-        <p className="text-sm text-muted-foreground">Editá los datos de la plantilla y descargá el PDF de ejemplo.</p>
-      </div>
+    <div className="min-h-[500px]">
+      <header className="border-b border-border pb-6 mb-6">
+        <h1 className="text-3xl font-extrabold tracking-tight">Configuración PDF</h1>
+        <p className="mt-2 text-base text-muted-foreground">
+          Personalizá la orden de servicio que se genera para cada reparación
+        </p>
+      </header>
 
-      {/* Logo */}
-      <Section icon={<Building2 size={16} />} title="Logo del negocio">
-        <div className="flex items-start gap-4">
-          {data.companyLogo ? (
-            <div className="relative shrink-0">
-              <img src={data.companyLogo} alt="Logo" className="w-20 h-20 object-contain border border-border rounded-lg" />
-              <button type="button" onClick={() => handleChange('companyLogo', '')}
-                className="absolute -top-2 -right-2 bg-destructive text-white rounded-full p-0.5 hover:bg-destructive/80 transition-colors">
-                <X className="w-3 h-3" />
-              </button>
-            </div>
-          ) : (
-            <div className="w-20 h-20 bg-primary/10 rounded-lg flex items-center justify-center border border-primary/20 shrink-0">
-              {uploading ? (
-                <Loader2 className="w-5 h-5 text-primary animate-spin" />
-              ) : (
-                <Upload className="w-5 h-5 text-primary" />
-              )}
-            </div>
-          )}
-          <div className="flex-1 space-y-2">
-            <Label className="text-xs text-muted-foreground">Subir logo</Label>
-            <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleLogoUpload} disabled={uploading} className="w-full" />
-            <p className="text-xs text-muted-foreground">PNG o JPG, mínimo 200x200px.</p>
+      <div className="space-y-6 pb-8">
+        {/* Company info section */}
+        <Section icon={<Building2 size={16} />} title="Información de la empresa">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Field label="Nombre del negocio" value={data.companyName} onChange={v => handleChange('companyName', v)} placeholder="Ej. Taller Técnico SRL" />
+            <Field label="Dirección" value={data.companyAddress} onChange={v => handleChange('companyAddress', v)} placeholder="Ej. Av. Siempreviva 123" />
+            <Field label="Teléfono" value={data.companyPhone} onChange={v => handleChange('companyPhone', v)} placeholder="Ej. +54 9 11 1234-5678" />
+            <Field label="Email" value={data.companyEmail} onChange={v => handleChange('companyEmail', v)} placeholder="Ej. contacto@taller.com" />
+            <Field label="CUIT/CUIL" value={data.companyCuit} onChange={v => handleChange('companyCuit', v)} placeholder="Ej. 30-12345678-9" />
           </div>
+        </Section>
+
+        {/* Warranty section */}
+        <Section icon={<Shield size={16} />} title="Términos de garantía">
+          <TextareaField
+            label="Términos y condiciones de garantía"
+            value={data.warrantyTerms}
+            onChange={v => handleChange('warrantyTerms', v)}
+            rows={4}
+            placeholder="Ej. La garantía cubre defectos de fabricación y mano de obra por 12 meses..."
+          />
+        </Section>
+
+        {/* Technician section */}
+        <Section icon={<User size={16} />} title="Técnico asignado">
+          <Field label="Nombre del técnico" value={data.technicianName} onChange={v => handleChange('technicianName', v)} placeholder="Ej. María González" />
+        </Section>
+
+        {/* Watermark section */}
+        <Section icon={<Palette size={16} />} title="Marca de agua">
+          <div className="flex items-center justify-between">
+            <Label className="text-sm text-foreground">Mostrar marca de agua (usa el logo del negocio)</Label>
+            <Switch checked={data.showWatermark} onCheckedChange={v => handleChange('showWatermark', v)} aria-label="Activar marca de agua" />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            La marca de agua se superpondrá sobre la orden de servicio usando el logo cargado.
+          </p>
+        </Section>
+
+        {/* Actions */}
+        <div className="flex gap-3 pt-2">
+          <Button onClick={handleSave} disabled={isGenerating} className="flex-1 flex items-center justify-center">
+            <Save size={16} className="mr-2" />
+            {isGenerating ? 'Guardando...' : 'Guardar configuración'}
+          </Button>
+          <Button onClick={generatePDF} disabled={isGenerating} variant="outline" className="flex-1 flex items-center justify-center">
+            <Download size={16} className="mr-2" />
+            {isGenerating ? 'Generando...' : 'Ver PDF de ejemplo'}
+          </Button>
+          <Button onClick={() => resetData()} variant="outline" size="icon" aria-label="Restablecer configuración">
+            <RotateCcw size={16} />
+          </Button>
         </div>
-      </Section>
-
-      {/* Cliente */}
-      <Section icon={<User size={16} />} title="Cliente (muestra)">
-        <Field label="Nombre" value={data.clientName} onChange={v => handleChange('clientName', v)} />
-        <Field label="DNI" value={data.clientId} onChange={v => handleChange('clientId', v)} />
-        <Field label="Teléfono" value={data.clientPhone} onChange={v => handleChange('clientPhone', v)} />
-      </Section>
-
-      {/* Dispositivo */}
-      <Section icon={<Smartphone size={16} />} title="Dispositivo (muestra)">
-        <Field label="Modelo" value={data.deviceModel} onChange={v => handleChange('deviceModel', v)} />
-        <Field label="IMEI / N/S" value={data.deviceImei} onChange={v => handleChange('deviceImei', v)} />
-        <Field label="Serie" value={data.deviceSerial} onChange={v => handleChange('deviceSerial', v)} />
-      </Section>
-
-      {/* Problema */}
-      <Section icon={<FileText size={16} />} title="Problema (muestra)">
-        <TextareaField label="Descripción" value={data.repairDescription} onChange={v => handleChange('repairDescription', v)} rows={3} />
-      </Section>
-
-      {/* Total */}
-      <Section icon={<FileText size={16} />} title="Precio (muestra)">
-        <Field label="Total estimado" value={data.totalPrice} onChange={v => handleChange('totalPrice', v)} prefix="$" />
-      </Section>
-
-      {/* Garantía */}
-      <Section icon={<Shield size={16} />} title="Garantía">
-        <TextareaField label="Términos" value={data.warrantyTerms} onChange={v => handleChange('warrantyTerms', v)} rows={3} />
-      </Section>
-
-      {/* Técnico */}
-      <Section icon={<User size={16} />} title="Técnico (muestra)">
-        <Field label="Nombre del técnico" value={data.technicianName} onChange={v => handleChange('technicianName', v)} />
-      </Section>
-
-      {/* Marca de agua */}
-      <Section icon={<Palette size={16} />} title="Marca de agua">
-        <div className="flex items-center justify-between">
-          <Label className="text-xs">Mostrar marca de agua (usa el logo del negocio)</Label>
-          <Switch checked={data.showWatermark} onCheckedChange={v => handleChange('showWatermark', v)} />
-        </div>
-      </Section>
-
-      {/* Acciones */}
-      <div className="flex gap-3 pt-2">
-        <Button onClick={handleSave} disabled={saving} className="flex-1">
-          <Save size={16} className="mr-2" />
-          {saving ? 'Guardando...' : 'Guardar configuración'}
-        </Button>
-        <Button onClick={handleDownloadPDF} disabled={downloading} variant="outline" className="flex-1">
-          <Download size={16} className="mr-2" />
-          {downloading ? 'Generando...' : 'Ver PDF de ejemplo'}
-        </Button>
-        <Button onClick={() => setData(defaultData)} variant="outline" size="icon">
-          <RotateCcw size={16} />
-        </Button>
       </div>
     </div>
   );
@@ -240,19 +107,11 @@ function Section({ icon, title, children }: { icon: React.ReactNode; title: stri
   );
 }
 
-function Field({ label, value, onChange, prefix, placeholder }: { label: string; value: string; onChange: (v: string) => void; prefix?: string; placeholder?: string }) {
+function Field({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <div className="space-y-1">
       <Label className="text-xs text-muted-foreground">{label}</Label>
-      <div className="flex">
-        {prefix && <span className="flex items-center px-2 bg-muted border border-r-0 border-input rounded-l-md text-sm text-muted-foreground">{prefix}</span>}
-        <Input
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          className={prefix ? 'rounded-l-none' : ''}
-          placeholder={placeholder}
-        />
-      </div>
+      <Input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
     </div>
   );
 }

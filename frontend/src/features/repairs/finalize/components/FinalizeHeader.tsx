@@ -1,14 +1,19 @@
 import { Printer, CheckCircle2 } from 'lucide-react';
 
-export function FinalizeHeader() {
+interface FinalizeHeaderProps {
+  orderNumber?: string;
+  repairId?: string;
+}
+
+export function FinalizeHeader({ orderNumber, repairId }: FinalizeHeaderProps) {
   return (
     <div className="mb-8">
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 text-muted-foreground text-sm font-medium">
-            <a className="hover:text-primary" href="#">Reparaciones</a>
+            <a className="hover:text-primary" href="/reparaciones">Reparaciones</a>
             <span>/</span>
-            <span className="text-foreground">Ticket #REP-001</span>
+            <span className="text-foreground">Ticket {orderNumber || 'Nueva orden'}</span>
           </div>
           <h1 className="text-3xl md:text-4xl font-bold text-foreground">
             Entrega de Equipo & Pago Final

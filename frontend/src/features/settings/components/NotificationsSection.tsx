@@ -5,8 +5,9 @@ import { settingsApi } from '../services/settingsApi';
 import { toast } from '@/shared/components/ui/use-toast';
 import { Switch } from '@/shared/components/ui/switch';
 import { getSectionMeta } from '../constants/settings.constants';
-import { SectionHeader } from '../components/ui/SectionHeader';
-import { SettingsCard } from '../components/ui/SettingsCard';
+import { SectionHeader } from './ui/SectionHeader';
+import { SettingsCard } from './ui/SettingsCard';
+import { EmptyState } from '@/shared/components/async/EmptyState';
 
 interface NotificationsSectionProps {
   notificationPrefs: NotificationPreference[];
@@ -27,7 +28,7 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({ noti
       const updated = await settingsApi.updateNotificationPreference(pref.id, !pref.activo);
       setNotificationPrefs(prev => prev.map(p => (p.id === pref.id ? updated : p)));
     } catch {
-      toast({ title: 'Error', description: 'Error al actualizar la preferencia', variant: 'destructive' });
+      toast({ title: 'Error', description: 'No actualizamos tu preferencia. Verificá tu conexión e intentá de nuevo.', variant: 'destructive' });
     }
   };
 
@@ -40,7 +41,12 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({ noti
         icon={<Bell size={18} />}
       >
         {notificationPrefs.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">No hay notificaciones configuradas</p>
+          <EmptyState
+            icon={Bell}
+            title="Aún no tenés notificaciones activadas"
+            description="Elegí qué eventos querés recibir para mantenerte actualizado sobre tu negocio."
+            className="pt-8"
+          />
         ) : (
           <div className="space-y-2.5">
             {notificationPrefs.map((pref, idx) => {

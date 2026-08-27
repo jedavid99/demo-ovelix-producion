@@ -31,7 +31,17 @@ interface RepairListTableProps {
   onPageChange: (page: number) => void;
 }
 
-function MobileCard({ repair, onPreview, onEdit, onPDF }: { repair: Repair; onPreview: (id: string) => void; onEdit: (id: string) => void; onPDF: (id: string) => void }) {
+function MobileCard({ repair, onPreview, onEdit, onEditStatus, onPDF, onThermalPrint, onMarkDelivered, onDelete, onEvidencias }: {
+  repair: Repair;
+  onPreview: (id: string) => void;
+  onEdit: (id: string) => void;
+  onEditStatus: (id: string) => void;
+  onPDF: (id: string) => void;
+  onThermalPrint: (id: string) => void;
+  onMarkDelivered: (id: string) => void;
+  onDelete: (id: string) => void;
+  onEvidencias: (id: string) => void;
+}) {
   const cfg = getEstadoConfig(repair.estado);
   const pri = getPriorityBadge(repair.prioridad);
   return (
@@ -44,8 +54,16 @@ function MobileCard({ repair, onPreview, onEdit, onPDF }: { repair: Repair; onPr
         </div>
         <p className="text-sm font-medium leading-none truncate">{repair.cliente_nombre || '—'}</p>
         <p className="text-xs text-muted-foreground truncate">{[repair.marca, repair.modelo].filter(Boolean).join(' ') || repair.dispositivo || '—'} · {repair.problema_reportado?.slice(0, 48) || 'Sin descripción'}</p>
+        <div className="flex flex-wrap gap-1.5 mt-2">
+          <Button variant="outline" size="sm" className="h-7 text-[10px]" onClick={() => onPreview(repair.id)}>Ver</Button>
+          <Button variant="outline" size="sm" className="h-7 text-[10px]" onClick={() => onEdit(repair.id)}>Editar</Button>
+          <Button variant="outline" size="sm" className="h-7 text-[10px]" onClick={() => onEditStatus(repair.id)}>Estado</Button>
+          <Button variant="outline" size="sm" className="h-7 text-[10px]" onClick={() => onPDF(repair.id)}>PDF</Button>
+          {repair.estado === 'LISTO' && (
+            <Button variant="outline" size="sm" className="h-7 text-[10px] text-emerald-600" onClick={() => onMarkDelivered(repair.id)}>Entregar</Button>
+          )}
+        </div>
       </div>
-      <Button variant="outline" size="sm" className="h-8 shrink-0" onClick={() => onPreview(repair.id)}>Ver</Button>
     </div>
   );
 }
@@ -74,7 +92,7 @@ export function RepairListTable(props: RepairListTableProps) {
         {/* Móvil: cards */}
         <div className="grid gap-2 p-3 md:hidden">
           {paginatedRepairs.map((r) => (
-            <MobileCard key={r.id} repair={r} onPreview={onPreview} onEdit={onEdit} onPDF={onPDF} />
+            <MobileCard key={r.id} repair={r} onPreview={onPreview} onEdit={onEdit} onEditStatus={onEditStatus} onPDF={onPDF} onThermalPrint={onThermalPrint} onMarkDelivered={onMarkDelivered} onDelete={onDelete} onEvidencias={onEvidencias} />
           ))}
         </div>
         {/* Desktop: tabla */}
