@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, ForbiddenException, ConflictException } from '@nestjs/common';
-import { EstadoReparacion } from '@prisma/client';
+import { EstadoReparacion } from '../repairs/enums/estado-reparacion.enum';
 import { PrismaService } from '../../database/prisma.service';
 import { WhatsappService } from '../whatsapp/whatsapp.service';
 

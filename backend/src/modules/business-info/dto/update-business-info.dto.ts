@@ -11,6 +11,7 @@ export const updateBusinessInfoSchema = z.object({
   codigo_postal: z.string().optional(),
   sitio_web: z.string().url().optional().or(z.literal('')),
   logo_url: z.string().optional(),
+  cuit: z.string().optional(),
   descripcion: z.string().optional(),
   horarios: z.any().optional(),
   moneda: z.string().optional(),

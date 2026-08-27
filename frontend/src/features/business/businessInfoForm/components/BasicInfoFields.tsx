@@ -5,12 +5,13 @@ import { Textarea } from '@/shared/components/ui/textarea';
 interface BasicInfoFieldsProps {
   nombre_negocio: string;
   propietario_nombre: string;
+  cuit: string;
   descripcion: string;
   errors: Record<string, string>;
   onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
 }
 
-export function BasicInfoFields({ nombre_negocio, propietario_nombre, descripcion, errors, onChange }: BasicInfoFieldsProps) {
+export function BasicInfoFields({ nombre_negocio, propietario_nombre, cuit, descripcion, errors, onChange }: BasicInfoFieldsProps) {
   const fieldClass = (field: string) => errors[field] ? 'border-red-500' : '';
 
   return (
@@ -28,6 +29,10 @@ export function BasicInfoFields({ nombre_negocio, propietario_nombre, descripcio
           <label htmlFor="basic-propietario" className="text-sm font-medium">Nombre del Propietario <span className="text-destructive">*</span></label>
           <Input id="basic-propietario" type="text" name="propietario_nombre" value={propietario_nombre} onChange={onChange} className={fieldClass('propietario_nombre')} />
           {errors.propietario_nombre && <p className="text-xs text-destructive">{errors.propietario_nombre}</p>}
+        </div>
+        <div className="space-y-2">
+          <label htmlFor="basic-cuit" className="text-sm font-medium">CUIT/CUIL</label>
+          <Input id="basic-cuit" type="text" name="cuit" value={cuit} onChange={onChange} placeholder="Ej. 30-12345678-9" />
         </div>
       </div>
       <div className="space-y-2">

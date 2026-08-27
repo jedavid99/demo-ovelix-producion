@@ -13,6 +13,7 @@ export interface BusinessInfo {
   codigo_postal: string;
   sitio_web: string;
   logo_url?: string;
+  cuit?: string;
   descripcion: string;
   horarios: {
     lunes: string;

@@ -121,11 +121,15 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
 }) => {
   const visibleTaxRates = useMemo(() => {
     if (!newBudget.tipo) return [];
-    const expected = newBudget.tipo === 'venta' ? 'ventas' : 'reparaciones';
+    const isVenta = newBudget.tipo === 'venta';
     return taxRates.filter(
       (rate) =>
         rate.activo &&
-        (!rate.seccion || rate.seccion === 'ambos' || rate.seccion === expected)
+        (!rate.seccion ||
+          rate.seccion === 'ambos' ||
+          (isVenta
+            ? rate.seccion === 'ventas' || rate.seccion === 'venta'
+            : rate.seccion === 'reparaciones' || rate.seccion === 'reparacion'))
     );
   }, [taxRates, newBudget.tipo]);
 
@@ -210,7 +214,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                       onChange={(e) => onBudgetChange('clientDni', e.target.value)}
                       placeholder="00.000.000"
                       inputMode="numeric"
-                      leftIcon={<IdCard className="h-4 w-4" />}
+                      leftIcon={<Contact className="h-4 w-4" />}
                       error={errors.clientDni}
                     />
                   </div>
@@ -332,22 +336,6 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
           <motion.div variants={sectionVariants}>
             <Section eyebrow="Modalidad">
               <div className="space-y-3">
-                <label
-                  className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-background/40 p-3.5 transition-colors hover:bg-muted/40"
-                >
-                  <Checkbox
-                    id="bc-sumaTotal"
-                    className="mt-0.5"
-                    checked={!newBudget.sumaTotal}
-                    onCheckedChange={(checked) => onBudgetChange('sumaTotal', !checked)}
-                  />
-                  <span>
-                    <span className="block text-sm font-medium">Cotización con varias opciones</span>
-                    <span className="mt-0.5 block text-xs text-muted-foreground">
-                      No suma el total: cada servicio muestra su precio y el cliente elige cuál realizar.
-                    </span>
-                  </span>
-                </label>
                 <label
                   className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-background/40 p-3.5 transition-colors hover:bg-muted/40"
                 >
@@ -616,11 +604,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                     OVELIX
                   </div>
                   <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                    {newBudget.sumaTotal
-                      ? newBudget.esAseguradora
-                        ? 'Presupuesto para aseguradora'
-                        : 'Presupuesto de servicio'
-                      : 'Cotización con opciones'}
+                    {newBudget.esAseguradora ? 'Presupuesto para aseguradora' : 'Presupuesto de servicio'}
                   </p>
                 </div>
                 <div className="text-right">
@@ -695,25 +679,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
               )}
 
               <AnimatePresence>
-                {!newBudget.sumaTotal && filledReceiptItems.length > 0 && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="mt-4 rounded-lg border border-dashed border-border/70 bg-background/40 px-4 py-3 text-center">
-                      <p className="font-mono text-[11px] leading-snug text-muted-foreground">
-                        Cotización con opciones —<br />
-                        el cliente elige un servicio.
-                      </p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <AnimatePresence>
-                {newBudget.sumaTotal && hasAmount && (
+                {hasAmount && (
                   <motion.div
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
@@ -721,19 +687,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                     className="overflow-hidden"
                   >
                     <div className="mt-5">
-                      <div className="flex items-end justify-between font-mono text-sm">
-                        <span className="text-muted-foreground">Subtotal</span>
-                        <span className="tabular-nums text-foreground">{formatCurrency(newBudget.baseTotal)}</span>
-                      </div>
-                      {hasTaxedItem && pct > 0 && (
-                        <div className="mt-1 flex items-end justify-between font-mono text-sm">
-                          <span className="text-muted-foreground">Recargo ({pct}%)</span>
-                          <span className="tabular-nums text-muted-foreground">
-                            {formatCurrency(newBudget.total - newBudget.baseTotal)}
-                          </span>
-                        </div>
-                      )}
-                      <div className="mt-4 border-t-2 border-dashed pt-3">
+                      <div className="border-t-2 border-dashed pt-3">
                         <div className="flex items-baseline justify-between gap-3 text-primary">
                           <span className="shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.18em]">A pagar</span>
                           <span className="font-mono text-3xl font-bold leading-none tabular-nums">
@@ -761,11 +715,9 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
                 </span>
               </div>
               <p className="mt-1.5 font-mono text-[10px] leading-snug text-muted-foreground/70">
-                {!newBudget.sumaTotal
-                  ? 'El cliente elige una de las opciones y se define el total.'
-                  : newBudget.esAseguradora && newBudget.aseguradoraNombre
-                    ? `Presupuesto para ${newBudget.aseguradoraNombre}.`
-                    : 'Al aprobar, el precio queda fijo y pasa a reparaciones.'}
+                {newBudget.esAseguradora && newBudget.aseguradoraNombre
+                  ? `Presupuesto para ${newBudget.aseguradoraNombre}.`
+                  : 'Al aprobar, el precio queda fijo y pasa a reparaciones.'}
               </p>
             </div>
           </div>

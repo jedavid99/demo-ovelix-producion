@@ -132,7 +132,7 @@ export default function SettingsPage() {
   const isDeveloper = userRol === 'DESARROLLADOR';
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-8 lg:flex-row lg:items-start">
+    <div className="mx-auto flex max-w-7xl flex-col gap-6 lg:flex-row lg:items-start">
       <LeftNav current={section} onChange={setSection} plan={plan} />
       <main className="min-w-0 flex-1">
         <MobileSectionNav current={section} onChange={setSection} />
@@ -155,8 +155,6 @@ export default function SettingsPage() {
             loading={loading} error={error} businessInfo={businessInfo}
             isEditingBusiness={isEditingBusiness} setIsEditingBusiness={setIsEditingBusiness}
             mutationLoading={mutationLoading} handleBusinessEdit={handleBusinessEdit}
-            repairStates={repairStates} stateRequests={stateRequests} setStateRequests={setStateRequests}
-            paymentMethods={paymentMethods} setPaymentMethods={setPaymentMethods}
           />
         )}
         {section === 'tenantPage' && (
@@ -169,12 +167,12 @@ export default function SettingsPage() {
             onCompanyChange={setTenantPageCompany}
           />
         )}
-        {section === 'Categoria' && <CategoriaSection categories={categories} setCategories={setCategories} />}
-        {section === 'taxes' && <TaxesSection taxRates={taxRates} setTaxRates={setTaxRates} bankAccounts={bankAccounts} setBankAccounts={setBankAccounts} />}
+        {section === 'Categoria' && <CategoriaSection categories={categories} setCategories={setCategories} repairStates={repairStates} stateRequests={stateRequests} setStateRequests={setStateRequests} />}
+        {section === 'taxes' && <TaxesSection taxRates={taxRates} setTaxRates={setTaxRates} bankAccounts={bankAccounts} setBankAccounts={setBankAccounts} paymentMethods={paymentMethods} setPaymentMethods={setPaymentMethods} />}
         {section === 'notificationes' && <NotificationsSection notificationPrefs={notificationPrefs} setNotificationPrefs={setNotificationPrefs} />}
         {section === 'api' && <ApiSection integrations={integrations} setIntegrations={setIntegrations} />}
         {section === 'plan' && <PlanSection plan={plan} setPlan={setPlan} isDeveloper={isDeveloper} />}
-        {section === 'pdf' && <PDFSection />}
+        {section === 'pdf' && <PDFSection businessInfo={businessInfo} />}
       </main>
     </div>
   );

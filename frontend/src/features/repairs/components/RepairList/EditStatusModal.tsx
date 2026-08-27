@@ -73,10 +73,9 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md p-0 gap-0 overflow-hidden">
-        <div className="h-1 w-full bg-gradient-to-r from-amber-500 to-primary shrink-0" />
-        <DialogHeader className="px-6 pt-4 pr-10">
-          <DialogTitle className="text-[15px] font-bold tracking-tight">Cambiar estado</DialogTitle>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="text-base font-bold tracking-tight">Cambiar estado</DialogTitle>
           <p className="text-xs text-muted-foreground font-normal mt-1">
             {noPermitted
               ? 'Este estado no permite cambios.'
@@ -84,18 +83,19 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
           </p>
         </DialogHeader>
 
-        <div className="px-6 py-4 space-y-4">
+        <div className="space-y-4">
+          {/* Preview: actual → nuevo */}
           <div className="rounded-xl border bg-muted/30 p-3 flex items-center gap-2">
-            <div className="flex-1 rounded-lg bg-background border px-3 py-2 flex items-center gap-2">
+            <div className="flex-1 min-w-0 rounded-lg bg-background border px-3 py-2 flex items-center gap-2">
               <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: currentOption?.color || '#95A5A6' }} />
               <span className="text-sm font-medium truncate">{currentOption?.label || actualCurrentStatus}</span>
-              <span className="ml-auto text-[11px] text-muted-foreground">Actual</span>
+              <span className="ml-auto text-[11px] text-muted-foreground shrink-0">Actual</span>
             </div>
             <ArrowRight className={`h-4 w-4 shrink-0 ${hasChange ? 'text-primary' : 'text-muted-foreground/40'}`} />
-            <div className={`flex-1 rounded-lg border px-3 py-2 flex items-center gap-2 ${hasChange ? 'bg-primary/5 border-primary/20' : 'bg-background'}`}>
+            <div className={`flex-1 min-w-0 rounded-lg border px-3 py-2 flex items-center gap-2 ${hasChange ? 'bg-primary/5 border-primary/20' : 'bg-background'}`}>
               <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: selectedOption?.color || '#95A5A6' }} />
               <span className="text-sm font-medium truncate">{selectedOption?.label || '—'}</span>
-              {hasChange && <span className="ml-auto text-[11px] font-semibold text-primary">Nuevo</span>}
+              {hasChange && <span className="ml-auto text-[11px] font-semibold text-primary shrink-0">Nuevo</span>}
             </div>
           </div>
 
@@ -110,22 +110,32 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Nuevo estado</label>
               <div ref={dropdownRef} className="relative">
-                <button type="button" onClick={() => setIsDropdownOpen(!isDropdownOpen)} className="w-full h-10 px-3 rounded-lg border bg-background text-sm flex items-center justify-between hover:border-primary/30 transition-colors">
-                  <span className="flex items-center gap-2">
-                    {selectedOption && <span className="h-2 w-2 rounded-full" style={{ backgroundColor: selectedOption.color }} />}
-                    {selectedOption?.label || 'Seleccionar estado...'}
+                <button
+                  type="button"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className="w-full h-10 px-3 rounded-lg border bg-background text-sm flex items-center justify-between hover:border-primary/30 transition-colors"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    {selectedOption && <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: selectedOption.color }} />}
+                    <span className="truncate">{selectedOption?.label || 'Seleccionar estado...'}</span>
                   </span>
-                  <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
                 {isDropdownOpen && (
-                  <div className="absolute z-50 w-full mt-1 bg-background border rounded-xl shadow-lg max-h-60 overflow-auto">
+                  <div className="absolute z-50 w-full mt-1 bg-background border rounded-xl shadow-lg max-h-52 overflow-y-auto">
                     {permitted.map((k) => {
                       const c = ESTADOS_CONFIG[k];
                       const active = k === selectedStatus;
                       return (
-                        <button key={k} type="button" onClick={() => { setSelectedStatus(k); setIsDropdownOpen(false); }} className={`w-full px-3 py-2 text-sm flex items-center gap-2 hover:bg-accent text-left ${active ? 'bg-accent font-medium' : ''}`}>
-                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c?.color }} />{c?.label}
-                          {active && <span className="ml-auto text-primary">✓</span>}
+                        <button
+                          key={k}
+                          type="button"
+                          onClick={() => { setSelectedStatus(k); setIsDropdownOpen(false); }}
+                          className={`w-full px-3 py-2.5 text-sm flex items-center gap-2 hover:bg-accent text-left ${active ? 'bg-accent font-medium' : ''}`}
+                        >
+                          <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c?.color }} />
+                          <span className="truncate">{c?.label}</span>
+                          {active && <span className="ml-auto text-primary shrink-0">✓</span>}
                         </button>
                       );
                     })}
@@ -137,16 +147,26 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
 
           {!noPermitted && (
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Nota <span className="font-normal normal-case text-muted-foreground/70">— opcional</span></label>
-              <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Motivo del cambio, detalle para el cliente..." rows={3} className="resize-none" />
+              <label className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+                Nota <span className="font-normal normal-case text-muted-foreground/70">— opcional</span>
+              </label>
+              <Textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Motivo del cambio, detalle para el cliente..."
+                rows={3}
+                className="resize-none"
+              />
             </div>
           )}
         </div>
 
-        <div className="flex justify-end gap-2 px-6 py-3 border-t bg-muted/20">
-          <Button variant="outline" size="sm" onClick={onClose} disabled={isSaving} className="h-8">Cancelar</Button>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="outline" size="sm" onClick={onClose} disabled={isSaving}>
+            Cancelar
+          </Button>
           {!noPermitted && (
-            <Button size="sm" onClick={handleSave} disabled={isSaving || !hasChange} className="h-8 min-w-[90px]">
+            <Button size="sm" onClick={handleSave} disabled={isSaving || !hasChange} className="min-w-[100px]">
               {isSaving ? 'Guardando...' : 'Guardar cambio'}
             </Button>
           )}

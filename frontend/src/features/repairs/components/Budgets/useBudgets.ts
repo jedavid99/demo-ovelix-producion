@@ -163,9 +163,8 @@ export const useBudgets = () => {
   }, [fetchBudgets]);
 
   // Helper puro para recalcular totales
-  const recalcFromItems = (items: NewBudget['items'], taxRatePorct: number, sumaTotal: boolean) => {
+  const recalcFromItems = (items: NewBudget['items'], taxRatePorct: number, _sumaTotal: boolean) => {
     const baseTotal = items.reduce((sum, it) => sum + (Number(it.price) || 0), 0);
-    if (!sumaTotal) return { baseTotal, total: 0 };
     const pct = Number(taxRatePorct) || 0;
     const total = items.reduce((sum, it) => {
       const price = Number(it.price) || 0;

@@ -55,12 +55,6 @@ export function LogoSection({ logoUrl, businessName, onFieldChange, onInputChang
             className="w-full"
           />
           <p className="text-xs text-muted-foreground">Sube una imagen cuadrada de al menos 200x200px.</p>
-          <div className="relative mt-2">
-            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border" /></div>
-            <div className="relative flex justify-center text-xs uppercase"><span className="bg-muted px-2 text-muted-foreground">o</span></div>
-          </div>
-          <label htmlFor="logo-url" className="text-sm font-medium">URL del Logo</label>
-          <Input id="logo-url" type="url" name="logo_url" value={logoUrl} onChange={onInputChange} placeholder="https://example.com/logo.png" className="w-full" />
         </div>
       </div>
     </div>

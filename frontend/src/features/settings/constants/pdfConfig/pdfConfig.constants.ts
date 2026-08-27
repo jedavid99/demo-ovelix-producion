@@ -1,11 +1,11 @@
 import type { ServiceOrderData } from '../../types/pdfConfig/pdfConfig.types';
 
 export const defaultData: ServiceOrderData = {
-  companyName: 'TechFix Reparaciones',
-  companyAddress: 'Av. Corrientes 1234, CABA, Argentina',
-  companyPhone: '+54 11 4321-1234',
-  companyEmail: 'info@techfix.com',
-  companyCuit: '20-30123456-7',
+  companyName: '',
+  companyAddress: '',
+  companyPhone: '',
+  companyEmail: '',
+  companyCuit: '',
   companyLogo: '',
   orderNumber: `OS-${String(Math.floor(Math.random() * 9000) + 1000)}`,
   orderDate: new Date().toLocaleDateString('es-AR', { year: 'numeric', month: '2-digit', day: '2-digit' }),

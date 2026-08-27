@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CreateBudgetRequestDto } from './dto/create-budget-request.dto';
+import { generateSequentialNumber } from '../../common/utils/number-generator';
 import { UpdateBudgetRequestDto } from './dto/update-budget-request.dto';
 import { PayBudgetRequestDto } from './dto/pay-budget-request.dto';
 import { BudgetRequestEstado } from './enums/budget-request-estado.enum';
@@ -42,7 +43,7 @@ export class BudgetRequestsService {
   async createPublic(data: CreateBudgetRequestDto) {
     const company = await this.resolveCompany(data.slug);
 
-    const numero = await this.generateRequestNumber(company.id);
+    const numero = await generateSequentialNumber(this.prisma, company.id, 'REQ');
 
     const request = await this.prisma.budgetRequest.create({
       data: {
@@ -547,28 +548,5 @@ export class BudgetRequestsService {
       if (text === brand || text.startsWith(`${brand} `)) return brand[0].toUpperCase() + brand.slice(1);
     }
     return null;
-  }
-
-  private async generateRequestNumber(empresaId: string): Promise<string> {
-    const today = new Date();
-    const prefix = `REQ-${today.getFullYear()}${(today.getMonth() + 1).toString().padStart(2, '0')}${today.getDate()
-      .toString()
-      .padStart(2, '0')}`;
-
-    const lastRequest = await this.prisma.budgetRequest.findFirst({
-      where: {
-        numero: { startsWith: prefix },
-        empresa_id: empresaId,
-      },
-      orderBy: { numero: 'desc' },
-    });
-
-    let sequence = 1;
-    if (lastRequest) {
-      const lastSequence = parseInt(lastRequest.numero.split('-')[2] || '0');
-      sequence = lastSequence + 1;
-    }
-
-    return `${prefix}-${sequence.toString().padStart(4, '0')}`;
   }
 }

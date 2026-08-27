@@ -14,6 +14,7 @@ export function useBusinessInfoForm(businessInfo: BusinessInfo, onSubmit: (data:
     provincia: businessInfo.provincia,
     codigo_postal: businessInfo.codigo_postal,
     sitio_web: businessInfo.sitio_web || '',
+    cuit: businessInfo.cuit || '',
     descripcion: businessInfo.descripcion || '',
     logo_url: businessInfo.logo_url || '',
     horarios: { ...businessInfo.horarios },

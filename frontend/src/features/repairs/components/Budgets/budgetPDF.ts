@@ -1,9 +1,40 @@
 import jsPDF from 'jspdf';
+import api from '@/services/api';
 import { loadBusinessInfo } from '../../hooks/useRepairPDF/pdfConfig';
 import { defaultColors, setStyle, label, value, wrappedText, measureLines, card } from '../../hooks/useRepairPDF/pdfHelpers';
 import type { PdfColors } from '../../hooks/useRepairPDF/pdfHelpers';
 import type { Budget } from './Budgets.types';
 import { formatCurrency } from './Budgets.types';
+
+function detectFormat(dataUrl: string): 'PNG' | 'JPEG' {
+  if (dataUrl.includes('image/png')) return 'PNG';
+  return 'JPEG';
+}
+
+const dataUrlCache = new Map<string, string>();
+
+async function imageToDataUrl(url: string, hint?: string): Promise<string | null> {
+  if (hint && hint.startsWith('data:image')) return hint;
+  if (!url) return null;
+  if (url.startsWith('data:image')) return url;
+  if (dataUrlCache.has(url)) return dataUrlCache.get(url)!;
+  try {
+    const res = await api.get('/business-info/logo-proxy', { params: { url } });
+    const data = (res.data as any)?.dataUrl || (res.data as any)?.data?.dataUrl || null;
+    if (data) { dataUrlCache.set(url, data); return data; }
+  } catch {}
+  try {
+    const r = await fetch(url, { mode: 'cors' });
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => { const d = reader.result as string; if (d) dataUrlCache.set(url, d); resolve(d); };
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch { return null; }
+}
 
 const STATUS_LABELS: Record<Budget['status'], string> = {
   Pendiente: 'PENDIENTE',
@@ -13,7 +44,7 @@ const STATUS_LABELS: Record<Budget['status'], string> = {
   Vencido: 'VENCIDO',
 };
 
-export function generateBudgetPDF(budget: Budget): jsPDF {
+export async function generateBudgetPDF(budget: Budget): Promise<jsPDF> {
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageWidth = pdf.internal.pageSize.getWidth();
   const pageHeight = pdf.internal.pageSize.getHeight();
@@ -21,12 +52,12 @@ export function generateBudgetPDF(budget: Budget): jsPDF {
   const contentWidth = pageWidth - margin * 2;
   const colors: PdfColors = defaultColors;
 
-  const businessInfo = loadBusinessInfo();
+  const businessInfo = await loadBusinessInfo();
   const numero = budget.numero || budget.id;
   const items = budget.items ?? [];
-  const total = budget.total ?? 0;
-  const baseTotal = budget.baseTotal ?? total;
-  const pct = budget.taxRatePorct ?? 0;
+  const total = Number(budget.total) || 0;
+  const baseTotal = Number(budget.baseTotal) || total;
+  const pct = Number(budget.taxRatePorct) || 0;
   const vigencia = budget.vigenciaDias ?? 7;
   const sumaTotal = budget.sumaTotal ?? true;
   const esAseguradora = budget.esAseguradora ?? false;
@@ -49,12 +80,26 @@ export function generateBudgetPDF(budget: Budget): jsPDF {
 
   let y = margin;
 
-  // HEADER
-  const headerH = 24;
-  pdf.setFillColor(...colors.primary);
-  pdf.roundedRect(margin, y, 21, 21, 3, 3, 'F');
-  setStyle(pdf, 16, 'bold', [255, 255, 255]);
-  pdf.text('O', margin + 10.5, y + 15, { align: 'center' });
+  // LOGO
+  let logoLoaded = false;
+  if (businessInfo.logoUrl || businessInfo.logoDataUrl) {
+    try {
+      const logoData = await imageToDataUrl(businessInfo.logoUrl, businessInfo.logoDataUrl);
+      if (logoData) {
+        const fmt = detectFormat(logoData);
+        pdf.addImage(logoData, fmt, margin, y, 18, 18);
+        logoLoaded = true;
+      }
+    } catch (e) {
+      console.warn('[budgetPDF] logo error:', e);
+    }
+  }
+  if (!logoLoaded) {
+    pdf.setFillColor(...colors.primary);
+    pdf.roundedRect(margin, y, 21, 21, 3, 3, 'F');
+    setStyle(pdf, 16, 'bold', [255, 255, 255]);
+    pdf.text('O', margin + 10.5, y + 15, { align: 'center' });
+  }
 
   value(pdf, businessInfo.name || 'OVELIX', margin + 28, y + 6.5, { size: 16, bold: true }, colors);
   value(pdf, businessInfo.address, margin + 28, y + 12, { size: 8, color: colors.gray }, colors);
@@ -66,6 +111,7 @@ export function generateBudgetPDF(budget: Budget): jsPDF {
   label(pdf, 'PRESUPUESTO', pageWidth - margin, y + 4, 'right', colors);
   value(pdf, `#${numero}`, pageWidth - margin, y + 13, { size: 18, bold: true, color: colors.primary, align: 'right' }, colors);
   label(pdf, `Fecha: ${budget.date.toLocaleDateString('es-AR')}`, pageWidth - margin, y + 18.5, 'right', colors);
+  const headerH = 24;
   y += headerH + 4;
   pdf.setDrawColor(...colors.border);
   pdf.line(margin, y, pageWidth - margin, y);
@@ -117,7 +163,7 @@ export function generateBudgetPDF(budget: Budget): jsPDF {
   pdf.setFillColor(241, 245, 249);
   pdf.rect(margin, y, contentWidth, tableHeaderH, 'F');
   label(pdf, 'DESCRIPCIÓN', margin + 3, y + 4.8, 'left', colors);
-  label(pdf, 'IMPORTE', pageWidth - margin - 3, y + 4.8, 'right', colors);
+  label(pdf, 'CANTIDAD', pageWidth - margin - 3, y + 4.8, 'right', colors);
   pdf.setDrawColor(...colors.border);
   pdf.line(margin, y + tableHeaderH, pageWidth - margin, y + tableHeaderH);
   y += tableHeaderH;
@@ -125,46 +171,27 @@ export function generateBudgetPDF(budget: Budget): jsPDF {
   const rowH = 7;
   const visibleItems: Array<{ device?: string; deviceType?: string; price?: number; aplica_porcentaje?: boolean }> =
     items.length > 0 ? items : [{ device: budget.device, price: total }];
-  for (const it of visibleItems) {
+  visibleItems.forEach((it, idx) => {
     const labelText = it.device || it.deviceType || 'Servicio';
     const lines = pdf.splitTextToSize(labelText, contentWidth - 60);
     const linesCount = Math.max(lines.length, 1);
     const itemH = Math.max(rowH, linesCount * 3.6 + 2.4);
     const rowY = y + itemH - 2.5;
     value(pdf, labelText, margin + 3, rowY, { size: 8.5 }, colors);
-    const shownPrice = sumaTotal ? (Number(it.price) || 0) : itemEffPrice(it);
-    value(pdf, formatCurrency(shownPrice), pageWidth - margin - 3, rowY, { size: 8.5, bold: true, align: 'right' }, colors);
+    value(pdf, String(idx + 1), pageWidth - margin - 3, rowY, { size: 8.5, bold: true, align: 'right' }, colors);
     pdf.setDrawColor(...colors.border);
     pdf.line(margin, y + itemH, pageWidth - margin, y + itemH);
     y += itemH;
-  }
+  });
   y += 2;
 
-  // TOTALES
-  if (!sumaTotal) {
-    const noteBoxH = 12;
-    card(pdf, margin, y, contentWidth, noteBoxH);
-    label(pdf, 'COTIZACIÓN CON OPCIONES', margin + 4, y + 6, 'left', colors);
-    value(pdf, 'El cliente elige cuál de los servicios listados realizar.', margin + 4, y + 10.5, { size: 8.5, bold: true }, colors);
-    y += noteBoxH + 5;
-  } else {
-    if (!esAseguradora) {
-      value(pdf, 'Subtotal', margin + 3, y, { size: 9, color: colors.gray }, colors);
-      value(pdf, formatCurrency(baseTotal), pageWidth - margin - 3, y, { size: 9, align: 'right' }, colors);
-      y += 6;
-      if (anyTaxed) {
-        value(pdf, `Recargo (${pct}%)`, margin + 3, y, { size: 9, color: colors.gray }, colors);
-        value(pdf, formatCurrency(total - baseTotal), pageWidth - margin - 3, y, { size: 9, align: 'right' }, colors);
-        y += 6;
-      }
-      y += 2;
-    }
-    pdf.setFillColor(219, 234, 254);
-    pdf.roundedRect(margin, y, contentWidth, 14, 2, 2, 'F');
-    label(pdf, 'TOTAL A PAGAR', margin + 6, y + 9.5, 'left', colors);
-    value(pdf, formatCurrency(total), pageWidth - margin - 6, y + 9.5, { size: 16, bold: true, color: colors.primary, align: 'right' }, colors);
-    y += 20;
-  }
+  // TOTAL A PAGAR
+  const calculatedTotal = baseTotal * (1 + pct / 100);
+  pdf.setFillColor(219, 234, 254);
+  pdf.roundedRect(margin, y, contentWidth, 14, 2, 2, 'F');
+  label(pdf, 'TOTAL A PAGAR', margin + 6, y + 9.5, 'left', colors);
+  value(pdf, formatCurrency(calculatedTotal), pageWidth - margin - 6, y + 9.5, { size: 16, bold: true, color: colors.primary, align: 'right' }, colors);
+  y += 20;
 
   // VIGENCIA
   const vigenciaBoxH = 22;
@@ -241,8 +268,8 @@ export function generateBudgetPDF(budget: Budget): jsPDF {
   return pdf;
 }
 
-export function downloadBudgetPDF(budget: Budget): void {
-  const pdf = generateBudgetPDF(budget);
+export async function downloadBudgetPDF(budget: Budget): Promise<void> {
+  const pdf = await generateBudgetPDF(budget);
   const filename = `presupuesto-${(budget.numero || budget.id).replace(/[^a-zA-Z0-9-]/g, '')}.pdf`;
   pdf.save(filename);
 }

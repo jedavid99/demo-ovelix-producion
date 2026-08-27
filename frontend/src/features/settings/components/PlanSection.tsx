@@ -55,7 +55,7 @@ export const PlanSection: React.FC<PlanSectionProps> = ({ plan, setPlan, isDevel
   const daysLeft = plan ? Math.max(0, Math.ceil((new Date(plan.fecha_vencimiento).getTime() - Date.now()) / (1000 * 60 * 60 * 24))) : 0;
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-8">
       <SectionHeader icon={meta.icon} eyebrow={meta.eyebrow} title={meta.label} description={meta.description} />
 
       <SettingsCard
@@ -65,32 +65,32 @@ export const PlanSection: React.FC<PlanSectionProps> = ({ plan, setPlan, isDevel
       >
         {plan ? (
           <>
-            <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-gradient-to-r from-muted/60 to-transparent p-6 md:flex-row md:items-center">
+            <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-gradient-to-r from-muted/60 to-transparent p-5 md:flex-row md:items-center">
               <div>
-                <div className="flex items-center gap-2.5">
-                  <span className={`rounded-lg px-3 py-1.5 text-lg font-bold ${PLAN_BADGE[plan.plan] || PLAN_BADGE.DEMO}`}>
+                <div className="flex items-center gap-2">
+                  <span className={`rounded-lg px-2.5 py-1 text-base font-bold ${PLAN_BADGE[plan.plan] || PLAN_BADGE.DEMO}`}>
                     {PLAN_LABELS[plan.plan] || plan.plan}
                   </span>
                   <Badge variant={plan.activo ? 'success' : 'destructive'}>
                     {plan.activo ? 'Activo' : 'Inactivo'}
                   </Badge>
                 </div>
-                <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-                  <CalendarDays size={16} className="text-primary" />
+                <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                  <CalendarDays size={14} className="text-primary" />
                   Vence el {formatDate(plan.fecha_vencimiento)}
                 </p>
-                <p className="mt-1 text-xs text-muted-foreground">Meses contratados: {plan.meses}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Meses contratados: {plan.meses}</p>
               </div>
               <div className="text-center md:text-right">
-                <p className="text-4xl font-black text-foreground">{daysLeft}</p>
-                <p className="text-xs text-muted-foreground">días restantes</p>
+                <p className="text-2xl font-bold text-foreground">{daysLeft}</p>
+                <p className="text-[11px] text-muted-foreground">días restantes</p>
               </div>
             </div>
 
             {isDeveloper && (
-              <div className="mt-6 rounded-xl border border-border bg-muted/40 dark:bg-muted/20 p-5">
-                <h3 className="mb-4 font-semibold text-foreground">Administrar plan (desarrollador)</h3>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="mt-4 rounded-xl border border-border bg-muted/40 dark:bg-muted/20 p-4">
+                <h3 className="mb-3 text-sm font-semibold text-foreground">Administrar plan (desarrollador)</h3>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <Field label="Plan" htmlFor="plan-select">
                     <select
                       id="plan-select"

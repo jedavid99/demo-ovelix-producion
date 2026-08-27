@@ -86,7 +86,7 @@ export class BusinessInfoService {
 
   async update(data: UpdateBusinessInfoDto, currentUser: any) {
     const validatedData = data;
-    const { pdf_config, ...restData } = validatedData as any;
+    const { pdf_config, cuit: cuitFromBody, ...restData } = validatedData as any;
 
     const businessInfo = await (this.prisma as any).businessInfo.findUnique({
       where: { empresa_id: currentUser.empresa_id },
@@ -104,6 +104,20 @@ export class BusinessInfoService {
           fecha_actualizacion: new Date(),
         },
       });
+    }
+
+    // Handle cuit as top-level field (from Business Profile form)
+    if (cuitFromBody !== undefined) {
+      try {
+        await this.prisma.$executeRawUnsafe(
+          'ALTER TABLE "BusinessInfo" ADD COLUMN IF NOT EXISTS "cuit" TEXT',
+        );
+        await this.prisma.$executeRawUnsafe(
+          'UPDATE "BusinessInfo" SET "cuit" = $1 WHERE "empresa_id" = $2',
+          cuitFromBody,
+          currentUser.empresa_id,
+        );
+      } catch {}
     }
 
     // Handle pdf_config via raw SQL (Prisma client may not know the field yet)

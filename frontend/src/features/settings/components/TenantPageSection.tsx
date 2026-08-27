@@ -36,13 +36,13 @@ import { LoadingState } from '@/shared/components/async/LoadingState';
 function Card({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="bg-card rounded-xl border border-border overflow-hidden shadow-sm">
-      <div className="p-6 border-b border-border flex items-center gap-3">
-        <div className="size-10 bg-primary/10 rounded-xl flex items-center justify-center">
+      <div className="px-4 py-3 border-b border-border flex items-center gap-2.5">
+        <div className="size-8 bg-primary/10 rounded-lg flex items-center justify-center">
           <span className="text-primary">{icon}</span>
         </div>
-        <h3 className="text-lg font-bold text-foreground">{title}</h3>
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       </div>
-      <div className="p-6">{children}</div>
+      <div className="p-4">{children}</div>
     </div>
   );
 }
@@ -348,7 +348,7 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
   };
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-8">
       <SectionHeader icon={meta.icon} eyebrow={meta.eyebrow} title={meta.label} description={meta.description} />
 
       {loadingConfig && <LoadingState label="Cargando configuración de la página..." />}

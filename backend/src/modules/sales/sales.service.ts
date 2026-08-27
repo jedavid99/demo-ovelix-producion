@@ -3,6 +3,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { CreateSaleDto } from './dto/create-sale.dto';
 import { UpdateSaleDto } from './dto/update-sale.dto';
 import { Prisma } from '@prisma/client';
+import { generateSequentialNumber } from '../../common/utils/number-generator';
 
 @Injectable()
 export class SalesService {
@@ -175,7 +176,7 @@ export class SalesService {
       }
 
       // Generar número de comprobante si no se proporciona
-      const numeroComprobante = validatedData.numero_comprobante || await this.generateSaleNumber(currentUser.empresa_id, tx);
+      const numeroComprobante = validatedData.numero_comprobante || await generateSequentialNumber(this.prisma, currentUser.empresa_id, 'VTA');
 
       // Crear venta (sin items primero)
       const sale = await tx.sale.create({
@@ -341,26 +342,5 @@ export class SalesService {
     });
 
     return sales;
-  }
-
-  private async generateSaleNumber(empresaId: string, prismaClient: Prisma.TransactionClient = this.prisma as any): Promise<string> {
-    const today = new Date();
-    const prefix = `VTA-${today.getFullYear()}${(today.getMonth() + 1).toString().padStart(2, '0')}${today.getDate().toString().padStart(2, '0')}`;
-    
-    const lastSale = await prismaClient.sale.findFirst({
-      where: {
-        numero_comprobante: { startsWith: prefix },
-        empresa_id: empresaId,
-      },
-      orderBy: { numero_comprobante: 'desc' },
-    });
-
-    let sequence = 1;
-    if (lastSale) {
-      const lastSequence = parseInt(lastSale.numero_comprobante.split('-')[2] || '0');
-      sequence = lastSequence + 1;
-    }
-
-    return `${prefix}-${sequence.toString().padStart(4, '0')}`;
   }
 }

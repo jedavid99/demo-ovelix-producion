@@ -8,7 +8,6 @@ import { BudgetsHeader } from './BudgetsHeader';
 import { BudgetsKPIs } from './BudgetsKPIs';
 import { BudgetsFilters } from './BudgetsFilters';
 import { BudgetsTable } from './BudgetsTable';
-import { BudgetsChart } from './BudgetsChart';
 import { BudgetCreate } from './BudgetCreate';
 import { BudgetDetail } from './BudgetDetail';
 import { LoadingState } from '@/shared/components/async/LoadingState';
@@ -43,7 +42,6 @@ export default function Budgets() {
     totalPending,
     totalApproved,
     totalValue,
-    statusData,
     isModalOpen,
     setIsModalOpen,
     editingBudgetId,
@@ -158,9 +156,9 @@ export default function Budgets() {
     }
   };
 
-  const handlePrint = (budget: (typeof budgets)[number]) => {
+  const handlePrint = async (budget: (typeof budgets)[number]) => {
     try {
-      downloadBudgetPDF(budget);
+      await downloadBudgetPDF(budget);
       toast({ title: 'PDF generado', description: 'El presupuesto se descargó correctamente.' });
     } catch {
       toast({
@@ -200,7 +198,7 @@ export default function Budgets() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="space-y-6"
+      className="space-y-4"
     >
       {/* Header */}
       <BudgetsHeader
@@ -227,36 +225,28 @@ export default function Budgets() {
         hasActiveFilters={searchQuery !== '' || statusFilter !== 'all'}
       />
 
-      {/* Gráfico de estado y tabla */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Tabla de presupuestos (ocupa 2 columnas) */}
-        <div className="lg:col-span-2">
-          {loading ? (
-            <LoadingState label="Cargando presupuestos..." />
-          ) : error ? (
-            <ErrorState message={error} onRetry={handleRetry} />
-          ) : (
-            <BudgetsTable
-              budgets={paginatedBudgets}
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-              itemsPerPage={ITEMS_PER_PAGE}
-              totalFiltered={totalBudgets}
-              onView={setDetailBudgetId}
-              onEdit={handleEditBudget}
-              onDelete={handleDeleteBudget}
-              onApprove={handleApproveBudget}
-              onReject={handleRejectBudget}
-              onPrint={handlePrint}
-            />
-          )}
-        </div>
-
-        {/* Gráfico de distribución por estado */}
-        <div>
-          {!loading && !error && <BudgetsChart statusData={statusData} />}
-        </div>
+      {/* Tabla */}
+      <div>
+        {loading ? (
+          <LoadingState label="Cargando presupuestos..." />
+        ) : error ? (
+          <ErrorState message={error} onRetry={handleRetry} />
+        ) : (
+          <BudgetsTable
+            budgets={paginatedBudgets}
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+            itemsPerPage={ITEMS_PER_PAGE}
+            totalFiltered={totalBudgets}
+            onView={setDetailBudgetId}
+            onEdit={handleEditBudget}
+            onDelete={handleDeleteBudget}
+            onApprove={handleApproveBudget}
+            onReject={handleRejectBudget}
+            onPrint={handlePrint}
+          />
+        )}
       </div>
 
       <BudgetDetail

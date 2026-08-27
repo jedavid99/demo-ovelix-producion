@@ -10,7 +10,7 @@ interface SettingsRowProps {
 export const SettingsRow: React.FC<SettingsRowProps> = ({ left, right, children, className }) => {
   if (children) {
     return (
-      <div className={`flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 dark:bg-muted/20 p-3.5 ${className ?? ''}`}>
+      <div className={`flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 dark:bg-muted/20 p-3 ${className ?? ''}`}>
         {children}
       </div>
     );

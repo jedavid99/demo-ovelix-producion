@@ -1,32 +1,18 @@
 import { useEffect } from 'react';
-import { Download, Save, RotateCcw, Building2, User, Shield, Palette, Loader2 } from 'lucide-react';
+import { Download, Save, RotateCcw, Shield, Palette, Building2, Mail, Phone, MapPin, CreditCard } from 'lucide-react';
 import { usePDFConfig } from '@/features/settings/hooks/pdfConfig/usePDFConfig';
 import { Button } from '@/shared/components/ui/button';
-import { Input } from '@/shared/components/ui/input';
 import { Label } from '@/shared/components/ui/label';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { Switch } from '@/shared/components/ui/switch';
-import { useSettings } from '../../hooks/useSettings';
+import type { BusinessInfo } from '@/types/businessInfo.types';
 
-export default function PDFConfigPage() {
-  const { data, isGenerating, loading, previewRef, handleChange, resetData, loadData, handleSave, generatePDF } = usePDFConfig();
-  const { sectionLoading, businessInfo } = useSettings();
+export default function PDFConfigPage({ businessInfo }: { businessInfo?: BusinessInfo | null }) {
+  const { data, isGenerating, previewRef, handleChange, resetData, loadData, handleSave, generatePDF } = usePDFConfig();
 
   useEffect(() => {
-    if (businessInfo) {
-      loadData(businessInfo);
-    }
+    if (businessInfo) loadData(businessInfo);
   }, [businessInfo, loadData]);
-
-  if (sectionLoading || loading) {
-    return (
-      <div className="min-h-[400px] flex flex-col items-center justify-center gap-4">
-        <Loader2 className="w-16 h-16 text-primary animate-spin" />
-        <p className="text-lg font-medium text-foreground">Cargando configuración PDF</p>
-        <p className="text-sm text-muted-foreground">Estamos cargando tus datos de configuración...</p>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-[500px]">
@@ -38,18 +24,19 @@ export default function PDFConfigPage() {
       </header>
 
       <div className="space-y-6 pb-8">
-        {/* Company info section */}
-        <Section icon={<Building2 size={16} />} title="Información de la empresa">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <Field label="Nombre del negocio" value={data.companyName} onChange={v => handleChange('companyName', v)} placeholder="Ej. Taller Técnico SRL" />
-            <Field label="Dirección" value={data.companyAddress} onChange={v => handleChange('companyAddress', v)} placeholder="Ej. Av. Siempreviva 123" />
-            <Field label="Teléfono" value={data.companyPhone} onChange={v => handleChange('companyPhone', v)} placeholder="Ej. +54 9 11 1234-5678" />
-            <Field label="Email" value={data.companyEmail} onChange={v => handleChange('companyEmail', v)} placeholder="Ej. contacto@taller.com" />
-            <Field label="CUIT/CUIL" value={data.companyCuit} onChange={v => handleChange('companyCuit', v)} placeholder="Ej. 30-12345678-9" />
+        <Section icon={<Building2 size={16} />} title="Datos que aparecen en el PDF">
+          <p className="text-xs text-muted-foreground mb-3">
+            Estos datos se toman de <strong>Perfil del negocio</strong>. Editalos desde ahí.
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ReadOnlyItem icon={Building2} label="Negocio" value={data.companyName} />
+            <ReadOnlyItem icon={Mail} label="Email" value={data.companyEmail} />
+            <ReadOnlyItem icon={Phone} label="Teléfono" value={data.companyPhone} />
+            <ReadOnlyItem icon={CreditCard} label="CUIT/CUIL" value={data.companyCuit} />
+            <ReadOnlyItem icon={MapPin} label="Dirección" value={data.companyAddress} />
           </div>
         </Section>
 
-        {/* Warranty section */}
         <Section icon={<Shield size={16} />} title="Términos de garantía">
           <TextareaField
             label="Términos y condiciones de garantía"
@@ -60,12 +47,6 @@ export default function PDFConfigPage() {
           />
         </Section>
 
-        {/* Technician section */}
-        <Section icon={<User size={16} />} title="Técnico asignado">
-          <Field label="Nombre del técnico" value={data.technicianName} onChange={v => handleChange('technicianName', v)} placeholder="Ej. María González" />
-        </Section>
-
-        {/* Watermark section */}
         <Section icon={<Palette size={16} />} title="Marca de agua">
           <div className="flex items-center justify-between">
             <Label className="text-sm text-foreground">Mostrar marca de agua (usa el logo del negocio)</Label>
@@ -76,7 +57,6 @@ export default function PDFConfigPage() {
           </p>
         </Section>
 
-        {/* Actions */}
         <div className="flex gap-3 pt-2">
           <Button onClick={handleSave} disabled={isGenerating} className="flex-1 flex items-center justify-center">
             <Save size={16} className="mr-2" />
@@ -107,11 +87,14 @@ function Section({ icon, title, children }: { icon: React.ReactNode; title: stri
   );
 }
 
-function Field({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
+function ReadOnlyItem({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value?: string }) {
   return (
-    <div className="space-y-1">
-      <Label className="text-xs text-muted-foreground">{label}</Label>
-      <Input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
+    <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
+      <Icon size={14} className="text-muted-foreground shrink-0 mt-0.5" />
+      <div className="min-w-0">
+        <p className="text-[11px] text-muted-foreground">{label}</p>
+        <p className="text-sm font-medium text-foreground truncate">{value || '-'}</p>
+      </div>
     </div>
   );
 }

@@ -139,24 +139,14 @@ export const BudgetDetail: React.FC<BudgetDetailProps> = ({
           {/* Totales */}
           <div className="rounded-xl border border-border bg-card p-4">
             <SectionLabel icon={FileText} label="Totales" />
-            {budget.sumaTotal === false ? (
-              <p className="text-sm text-muted-foreground">Sin total definido — cotización con opciones.</p>
-            ) : (
               <dl>
-                <Row label="Subtotal">{formatCurrency(budget.baseTotal ?? budget.total)}</Row>
-                {(budget.taxRatePorct ?? 0) > 0 && (
-                  <Row label={`Recargo (${budget.taxRatePorct}%)`}>
-                    {formatCurrency(budget.total - (budget.baseTotal ?? budget.total))}
-                  </Row>
-                )}
-                <div className="flex items-baseline justify-between gap-4 pt-2 mt-2 border-t border-border">
+                <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-xs font-semibold uppercase tracking-wide text-primary">Total</dt>
                   <dd className="font-mono text-xl font-bold tabular-nums text-primary">
-                    {formatCurrency(budget.total)}
+                    {formatCurrency((budget.baseTotal ?? 0) * (1 + (budget.taxRatePorct ?? 0) / 100))}
                   </dd>
                 </div>
               </dl>
-            )}
           </div>
 
           {/* Vigencia */}

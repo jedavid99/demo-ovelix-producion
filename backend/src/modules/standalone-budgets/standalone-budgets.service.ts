@@ -3,6 +3,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreateStandaloneBudgetDto } from './dto/create-standalone-budget.dto';
 import { UpdateStandaloneBudgetDto } from './dto/update-standalone-budget.dto';
+import { generateSequentialNumber } from '../../common/utils/number-generator';
 
 const DEFAULT_VIGENCIA_DIAS = 7;
 
@@ -28,13 +29,10 @@ export class StandaloneBudgetsService {
   private computeTotals(
     items: Array<{ price?: number; aplica_porcentaje?: boolean }> | undefined,
     taxRatePorct: number,
-    sumaTotal: boolean,
+    _sumaTotal: boolean,
   ): { base_total: number; total: number } {
     const list = items ?? [];
     const baseTotal = list.reduce((sum, it) => sum + (Number(it.price) || 0), 0);
-    if (!sumaTotal) {
-      return { base_total: baseTotal, total: 0 };
-    }
     const pct = Number(taxRatePorct) || 0;
     const total = list.reduce(
       (sum, it) => {
@@ -137,30 +135,37 @@ export class StandaloneBudgetsService {
       );
     }
 
-    const numero = await this.generateBudgetNumber(currentUser.empresa_id);
     const vigenciaDias = data.vigencia_dias ?? DEFAULT_VIGENCIA_DIAS;
     const fechaVencimiento = this.calculateExpiration(vigenciaDias);
     const itemsList = data.items ?? [];
     const sumaTotal = data.suma_total !== false;
     const totals = this.computeTotals(itemsList, data.tax_rate_porct ?? 0, sumaTotal);
 
-    const budget = await this.prisma.standaloneBudget.create({
-      data: {
-        ...data,
-        base_total: totals.base_total,
-        total: totals.total,
-        suma_total: sumaTotal,
-        numero,
-        empresa_id: currentUser.empresa_id,
-        estado: 'PENDING',
-        vigencia_dias: vigenciaDias,
-        fecha_vencimiento: fechaVencimiento,
-        tecnico: data.tecnico ?? '',
-        items: itemsList,
-      } as any,
-    });
-
-    return budget;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const numero = await generateSequentialNumber(this.prisma, currentUser.empresa_id, 'PRES');
+      try {
+        const budget = await this.prisma.standaloneBudget.create({
+          data: {
+            ...data,
+            base_total: totals.base_total,
+            total: totals.total,
+            suma_total: sumaTotal,
+            numero,
+            empresa_id: currentUser.empresa_id,
+            estado: 'PENDING',
+            vigencia_dias: vigenciaDias,
+            fecha_vencimiento: fechaVencimiento,
+            tecnico: data.tecnico ?? '',
+            items: itemsList,
+          } as any,
+        });
+        return budget;
+      } catch (e: any) {
+        if (e?.code === 'P2002' && attempt < 4) continue;
+        throw e;
+      }
+    }
+    throw new BadRequestException('No se pudo generar un número de presupuesto único. Intentá de nuevo.');
   }
 
   async update(id: string, data: UpdateStandaloneBudgetDto, currentUser: any) {
@@ -222,7 +227,7 @@ export class StandaloneBudgetsService {
         });
       }
 
-      const numeroReparacion = await this.generateRepairNumber(tx, budget.empresa_id);
+      const numeroReparacion = await generateSequentialNumber(this.prisma, budget.empresa_id, 'REP');
 
       const itemsList = (Array.isArray(budget.items) ? budget.items : []) as {
         device?: string;
@@ -290,50 +295,5 @@ export class StandaloneBudgetsService {
     const date = new Date();
     date.setDate(date.getDate() + vigenciaDias);
     return date;
-  }
-
-  private async generateBudgetNumber(empresaId: string): Promise<string> {
-    const today = new Date();
-    const prefix = `PRES-${today.getFullYear()}${(today.getMonth() + 1).toString().padStart(2, '0')}${today.getDate().toString().padStart(2, '0')}`;
-
-    const lastBudget = await this.prisma.standaloneBudget.findFirst({
-      where: {
-        numero: { startsWith: prefix },
-        empresa_id: empresaId,
-      },
-      orderBy: { numero: 'desc' },
-    });
-
-    let sequence = 1;
-    if (lastBudget) {
-      const lastSequence = parseInt(lastBudget.numero.split('-')[2] || '0');
-      sequence = lastSequence + 1;
-    }
-
-    return `${prefix}-${sequence.toString().padStart(4, '0')}`;
-  }
-
-  private async generateRepairNumber(
-    tx: Prisma.TransactionClient,
-    empresaId: string,
-  ): Promise<string> {
-    const today = new Date();
-    const prefix = `REP-${today.getFullYear()}${(today.getMonth() + 1).toString().padStart(2, '0')}${today.getDate().toString().padStart(2, '0')}`;
-
-    const lastRepair = await tx.repair.findFirst({
-      where: {
-        numero_reparacion: { startsWith: prefix },
-        empresa_id: empresaId,
-      },
-      orderBy: { numero_reparacion: 'desc' },
-    });
-
-    let sequence = 1;
-    if (lastRepair) {
-      const lastSequence = parseInt(lastRepair.numero_reparacion.split('-')[2] || '0');
-      sequence = lastSequence + 1;
-    }
-
-    return `${prefix}-${sequence.toString().padStart(4, '0')}`;
   }
 }

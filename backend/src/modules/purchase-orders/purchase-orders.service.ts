@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, BadRequestException, ConflictException }
 import { PrismaService } from '../../database/prisma.service';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { UpdatePurchaseOrderDto } from './dto/update-purchase-order.dto';
+import { generateSequentialNumber } from '../../common/utils/number-generator';
 
 @Injectable()
 export class PurchaseOrdersService {
@@ -109,8 +110,7 @@ export class PurchaseOrdersService {
     }
 
     // Generate order number
-    const count = await this.prisma.purchaseOrder.count({ where: { empresa_id: empresaId } });
-    const numero = `#OC-${String(count + 1).padStart(3, '0')}`;
+    const numero = await generateSequentialNumber(this.prisma, empresaId, 'OC');
 
     // Calculate totals
     const items = dto.items.map(item => ({

@@ -14,18 +14,35 @@ export const BudgetsHeader: React.FC<BudgetsHeaderProps> = ({
   hasBudgets,
 }) => {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">Presupuestos</h1>
-        <p className="text-sm text-muted-foreground">Cotizaciones, presupuestos y presupuestos para aseguradoras</p>
+        <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-primary mb-1">
+          Operacion · Taller
+        </p>
+        <h1 className="text-[22px] font-bold tracking-tight text-foreground leading-none">
+          Presupuestos
+        </h1>
+        <p className="text-[13px] text-muted-foreground mt-1">
+          Cotizaciones, presupuestos y presupuestos para aseguradoras
+        </p>
       </div>
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={onExport} variant="outline" size="sm" className="gap-2" disabled={!hasBudgets}>
-          <Download className="h-4 w-4" />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          onClick={onExport}
+          variant="outline"
+          size="sm"
+          className="h-8 text-xs"
+          disabled={!hasBudgets}
+        >
+          <Download className="h-3.5 w-3.5 mr-1.5" />
           Exportar CSV
         </Button>
-        <Button onClick={onNewBudget} size="sm" className="gap-2">
-          <Plus className="h-4 w-4" />
+        <Button
+          onClick={onNewBudget}
+          size="sm"
+          className="h-8 text-xs shadow-sm"
+        >
+          <Plus className="h-3.5 w-3.5 mr-1.5" />
           Nuevo presupuesto
         </Button>
       </div>

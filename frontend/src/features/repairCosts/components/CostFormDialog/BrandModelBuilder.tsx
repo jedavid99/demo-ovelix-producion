@@ -24,7 +24,7 @@ function Choice({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
         active
           ? 'border-primary bg-primary text-primary-foreground'
           : 'border-border text-muted-foreground hover:border-primary hover:text-primary'
@@ -142,18 +142,18 @@ export function BrandModelBuilder({ brands, selectedMarcas, selectedModelos, onC
       </div>
 
       {allBrandsMode ? (
-        <div className="rounded-lg border border-dashed border-border p-3 flex items-start gap-2.5">
-          <MonitorSmartphone size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
-          <div className="space-y-1 flex-1">
-            <p className="text-xs font-semibold text-foreground">Esta solución aplica a todas las marcas y modelos</p>
-            <p className="text-xs text-muted-foreground">
-              Cambiá a "Marcas específicas" si querés limitarla a ciertos equipos.
+        <div className="rounded-lg border border-dashed border-border p-3 flex items-start gap-2.5 bg-muted/20">
+          <MonitorSmartphone size={15} className="mt-0.5 shrink-0 text-muted-foreground" />
+          <div className="space-y-0.5 flex-1">
+            <p className="text-xs font-medium text-foreground">Esta solución aplica a todas las marcas y modelos</p>
+            <p className="text-[11px] text-muted-foreground">
+              Cambiá a "Marcas específicas" para limitarla a ciertos equipos.
             </p>
           </div>
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {allBrands.map((nombre) => {
               const active = selectedMarcas.includes(nombre);
               return (
@@ -161,22 +161,22 @@ export function BrandModelBuilder({ brands, selectedMarcas, selectedModelos, onC
                   key={nombre}
                   type="button"
                   onClick={() => toggleBrand(nombre)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                     active
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border text-muted-foreground hover:border-primary hover:text-primary'
                   }`}
                 >
                   {nombre}
-                  {active && <X size={12} />}
+                  {active && <X size={11} />}
                 </button>
               );
             })}
           </div>
 
           {allBrands.length === 0 && (
-            <p className="text-xs text-muted-foreground">
-              Todavía no hay marcas cargadas. Agregá la primera abajo y se guardará para reutilizarla.
+            <p className="text-[11px] text-muted-foreground">
+              Todavía no hay marcas cargadas. Agregá la primera abajo.
             </p>
           )}
 
@@ -190,33 +190,33 @@ export function BrandModelBuilder({ brands, selectedMarcas, selectedModelos, onC
                   addBrand();
                 }
               }}
-              placeholder={allBrands.length === 0 ? 'ej: Samsung, Sony, Motorola…' : 'Agregar otra marca… ej: Xiaomi'}
-              className="h-9 text-sm"
+              placeholder={allBrands.length === 0 ? 'ej: Samsung, Sony, Motorola...' : 'Agregar otra marca...'}
+              className="h-8 text-xs flex-1"
             />
             <button
               type="button"
               onClick={addBrand}
-              className="inline-flex items-center gap-1 rounded-lg border border-input px-3 text-xs font-semibold text-foreground hover:border-primary hover:text-primary transition-colors"
+              className="inline-flex items-center gap-1 rounded-lg border border-input px-2.5 text-[11px] font-semibold text-foreground hover:border-primary hover:text-primary transition-colors shrink-0"
             >
-              <Plus size={14} /> Agregar
+              <Plus size={12} /> Agregar
             </button>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2">
             {selectedMarcas.map((marca) => {
               const modelos = modelsFor(marca);
               const sel = selectedModelsFor(marca);
               const allModelsMode = sel.length === 0;
               return (
-                <div key={marca} className="rounded-lg border border-border p-3 space-y-2">
+                <div key={marca} className="rounded-lg border border-border p-3 space-y-2 bg-muted/10">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Label className="uppercase tracking-wider text-xs">{marca}</Label>
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <Label className="text-xs font-semibold uppercase tracking-wider">{marca}</Label>
+                    <div className="flex items-center gap-1.5">
                       <Choice active={allModelsMode} onClick={() => selectAllForBrand(marca)}>
-                        Todos los modelos
+                        Todos
                       </Choice>
                       <Choice active={!allModelsMode} onClick={() => undefined}>
-                        Solo estos modelos
+                        Solo estos
                       </Choice>
                     </div>
                   </div>
@@ -224,7 +224,7 @@ export function BrandModelBuilder({ brands, selectedMarcas, selectedModelos, onC
                   {!allModelsMode && (
                     <>
                       {modelos.length > 0 && (
-                        <div className="flex flex-wrap gap-2">
+                        <div className="flex flex-wrap gap-1.5">
                           {modelos.map((nombre) => {
                             const active = sel.includes(nombre);
                             return (
@@ -232,14 +232,14 @@ export function BrandModelBuilder({ brands, selectedMarcas, selectedModelos, onC
                                 key={nombre}
                                 type="button"
                                 onClick={() => toggleModel(marca, nombre)}
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
+                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors ${
                                   active
                                     ? 'border-secondary bg-secondary text-secondary-foreground'
                                     : 'border-border text-muted-foreground hover:border-secondary hover:text-secondary'
                                 }`}
                               >
                                 {nombre}
-                                {active && <X size={11} />}
+                                {active && <X size={10} />}
                               </button>
                             );
                           })}
@@ -255,15 +255,15 @@ export function BrandModelBuilder({ brands, selectedMarcas, selectedModelos, onC
                               addModel(marca);
                             }
                           }}
-                          placeholder={`Modelo de ${marca}… ej: S22`}
-                          className="h-8 text-sm"
+                          placeholder={`Modelo de ${marca}...`}
+                          className="h-7 text-[11px] flex-1"
                         />
                         <button
                           type="button"
                           onClick={() => addModel(marca)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-input px-3 text-xs font-semibold text-foreground hover:border-secondary hover:text-secondary transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-input px-2 text-[10px] font-semibold text-foreground hover:border-secondary hover:text-secondary transition-colors shrink-0"
                         >
-                          <Plus size={13} /> Agregar
+                          <Plus size={11} /> Agregar
                         </button>
                       </div>
                     </>

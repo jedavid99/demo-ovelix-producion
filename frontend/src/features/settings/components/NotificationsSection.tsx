@@ -33,7 +33,7 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({ noti
   };
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-8">
       <SectionHeader icon={meta.icon} eyebrow={meta.eyebrow} title={meta.label} description={meta.description} />
       <SettingsCard
         title="Notificaciones de eventos"

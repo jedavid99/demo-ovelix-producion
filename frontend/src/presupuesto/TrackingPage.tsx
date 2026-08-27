@@ -58,7 +58,6 @@ const ESTADO_TRACKING: Record<string, EstadoTracking> = {
   REPARADO_PENDIENTE_PAGO: { label: 'Reparado, pendiente de pago', description: 'Tu equipo está reparado. Podés pasar a retirarlo y abonar.', progress: 92, done: 3, active: 3, terminal: false, tone: 'success' },
   LISTO_PARA_RETIRAR: { label: 'Listo para retirar', description: 'Tu equipo está listo. Podés pasar a retirarlo cuando quieras.', progress: 95, done: 3, active: 3, terminal: false, tone: 'success' },
   ENTREGADO_AL_CLIENTE: { label: 'Entregado', description: 'Ya retiraste tu equipo. ¡Gracias por confiar en nosotros!', progress: 100, done: 4, active: -1, terminal: false, tone: 'success' },
-  CERRADO_FACTURADO: { label: 'Cerrado y facturado', description: 'Operación completada. ¡Gracias por confiar en nosotros!', progress: 100, done: 4, active: -1, terminal: false, tone: 'success' },
   IRREPARABLE_PARA_RETIRAR: { label: 'Irreparable', description: 'Lamentablemente tu equipo no puede ser reparado. Podés retirarlo.', progress: 100, done: 1, active: -1, terminal: true, tone: 'danger' },
   IRREPARABLE_ENTREGADO: { label: 'Irreparable, entregado', description: 'Te devolvimos el equipo porque no fue posible repararlo.', progress: 100, done: 1, active: -1, terminal: true, tone: 'danger' },
   EN_GARANTIA_REINGRESO: { label: 'Reingreso en garantía', description: 'Tu equipo volvió al taller por un tema cubierto por la garantía.', progress: 40, done: 1, active: 1, terminal: false, tone: 'primary' },

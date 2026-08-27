@@ -63,7 +63,7 @@ export const ApiSection: React.FC<ApiSectionProps> = ({ integrations, setIntegra
   };
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-8">
       <SectionHeader
         icon={meta.icon}
         eyebrow={meta.eyebrow}
@@ -85,24 +85,24 @@ export const ApiSection: React.FC<ApiSectionProps> = ({ integrations, setIntegra
             className="py-8"
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {integrations.map((integration) => (
-              <div key={integration.id} className="flex flex-col rounded-xl border border-border bg-muted/40 dark:bg-muted/20 p-5 transition-colors hover:border-primary/30">
-                <div className="mb-4 flex items-center justify-between">
-                  <div className="flex size-12 items-center justify-center rounded-xl border border-border bg-card shadow-sm">
+              <div key={integration.id} className="flex flex-col rounded-xl border border-border bg-muted/40 dark:bg-muted/20 p-4 transition-colors hover:border-primary/30">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex size-9 items-center justify-center rounded-lg border border-border bg-card shadow-sm">
                     {renderIcon(integration.nombre)}
                   </div>
                   <Badge variant={integration.conectado ? 'success' : 'secondary'}>
                     {integration.conectado ? 'Conectado' : 'No conectado'}
                   </Badge>
                 </div>
-                <h3 className="font-semibold text-foreground">{renderName(integration.nombre)}</h3>
+                <h3 className="text-sm font-semibold text-foreground">{renderName(integration.nombre)}</h3>
                 {integration.estado_real && (
                   <p className="mt-1 text-[10px] uppercase tracking-wide text-muted-foreground">
                     Estado de sesión: {integration.estado_real}
                   </p>
                 )}
-                <p className="mb-6 mt-1 text-xs leading-relaxed text-muted-foreground">{integration.descripcion}</p>
+                <p className="mb-3 mt-1 text-xs leading-relaxed text-muted-foreground">{integration.descripcion}</p>
                 {integration.nombre === 'whatsapp' ? (
                   <Button asChild className="mt-auto w-full" size="sm">
                     <a href="/whatsapp">

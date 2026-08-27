@@ -9,7 +9,6 @@ import type { ServiceOrderData } from '../../types/pdfConfig/pdfConfig.types';
 export function usePDFConfig() {
   const [data, setData] = useState<ServiceOrderData>(defaultData);
   const [isGenerating, setIsGenerating] = useState(false);
-  const [loading, setLoading] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const handleChange = useCallback(<K extends keyof ServiceOrderData>(key: K, value: ServiceOrderData[K]) => {
@@ -129,5 +128,5 @@ export function usePDFConfig() {
     }
   }, []);
 
-  return { data, isGenerating, loading, previewRef, handleChange, resetData, loadData, handleSave, generatePDF, handlePrint };
+  return { data, isGenerating, previewRef, handleChange, resetData, loadData, handleSave, generatePDF, handlePrint };
 }

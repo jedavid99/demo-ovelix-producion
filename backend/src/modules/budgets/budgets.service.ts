@@ -3,6 +3,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { CreateBudgetDto } from './dto/create-budget.dto';
 import { UpdateBudgetDto } from './dto/update-budget.dto';
 import { EstadoReparacion } from '../repairs/enums/estado-reparacion.enum';
+import { generateSequentialNumber } from '../../common/utils/number-generator';
 
 @Injectable()
 export class BudgetsService {
@@ -120,7 +121,7 @@ export class BudgetsService {
     }
 
     // Generar número de presupuesto
-    const numero = await this.generateBudgetNumber(currentUser.empresa_id);
+    const numero = await generateSequentialNumber(this.prisma, currentUser.empresa_id, 'PRES');
 
     const budget = await this.prisma.budget.create({
       data: {
@@ -229,28 +230,5 @@ export class BudgetsService {
 
   async getByRepair(reparacionId: string, currentUser: any) {
     return this.findAll(currentUser, 1, 100, { reparacion_id: reparacionId });
-  }
-
-  private async generateBudgetNumber(empresaId: string): Promise<string> {
-    const today = new Date();
-    const prefix = `PRES-${today.getFullYear()}${(today.getMonth() + 1).toString().padStart(2, '0')}${today.getDate().toString().padStart(2, '0')}`;
-    
-    const lastBudget = await this.prisma.budget.findFirst({
-      where: {
-        numero: { startsWith: prefix },
-        reparacion: {
-          empresa_id: empresaId,
-        },
-      },
-      orderBy: { numero: 'desc' },
-    });
-
-    let sequence = 1;
-    if (lastBudget) {
-      const lastSequence = parseInt(lastBudget.numero.split('-')[2] || '0');
-      sequence = lastSequence + 1;
-    }
-
-    return `${prefix}-${sequence.toString().padStart(4, '0')}`;
   }
 }

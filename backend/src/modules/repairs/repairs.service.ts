@@ -3,6 +3,7 @@ import { PrismaService } from '../../database/prisma.service';
 import { CreateRepairDto } from './dto/create-repair.dto';
 import { UpdateRepairDto } from './dto/update-repair.dto';
 import { AddPartDto } from './dto/add-part.dto';
+import { generateSequentialNumber } from '../../common/utils/number-generator';
 import { UpdateStatusDto } from './dto/update-status.dto';
 import { GenerateConfigPdfDto } from './dto/generate-config-pdf.dto';
 import { Prisma } from '@prisma/client';
@@ -173,7 +174,7 @@ export class RepairsService {
     }
 
     // Generar número de reparación
-    const numeroReparacion = await this.generateRepairNumber(empresaId);
+    const numeroReparacion = await generateSequentialNumber(this.prisma, empresaId, 'REP');
 
     // Convertir fecha_estimada_entrega a DateTime si es solo fecha
     let fechaEstimadaEntrega = validatedData.fecha_estimada_entrega;
@@ -622,38 +623,6 @@ export class RepairsService {
 
   async getByTechnician(tecnicoId: string, currentUser: any) {
     return this.findAll(currentUser, 1, 100, { tecnico_id: tecnicoId });
-  }
-
-  private async generateRepairNumber(empresaId: string): Promise<string> {
-    // Obtener código de empresa
-    const company = await this.prisma.company.findUnique({
-      where: { id: empresaId },
-      select: { codigo_empresa: true, razon_social: true },
-    });
-
-    let companyCode = 'OV';
-    if (company?.razon_social) {
-      // Generar código desde el nombre: primeras 4 letras, sin acentos, sin espacios
-      companyCode = company.razon_social
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-zA-Z]/g, '')
-        .substring(0, 4)
-        .toUpperCase();
-    }
-
-    const seqName = `repair_seq_${empresaId}`.replace(/-/g, '_');
-
-    // Crear secuencia si no existe
-    await this.prisma.$executeRawUnsafe(
-      `CREATE SEQUENCE IF NOT EXISTS "${seqName}" START WITH 1`
-    );
-
-    const result = await this.prisma.$queryRawUnsafe<{ nextval: bigint }[]>(
-      `SELECT nextval('${seqName}') AS nextval`
-    );
-
-    const sequence = Number(result[0].nextval);
-    return `REP-${companyCode}-${sequence.toString().padStart(2, '0')}`;
   }
 
   async generatePdf(id: string, currentUser: any): Promise<Buffer> {
