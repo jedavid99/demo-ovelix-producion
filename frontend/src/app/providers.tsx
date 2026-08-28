@@ -6,7 +6,7 @@ import { GlobalLoader } from "@/shared/components/GlobalLoader"
 import { Toaster } from "@/shared/components/ui/toaster"
 import { InactivityWarningModal } from "@/shared/components/ui/InactivityWarningModal"
 import { TutorialProvider } from "@/features/tutorial"
-import { GuidedTour, HelpTourButton } from "@/features/tutorial"
+import { GuidedTour } from "@/features/tutorial"
 import { TourProvider } from "@/features/tutorial"
 import { RepairsPrefetch } from "@/features/repairs/RepairsPrefetch"
 import { DataPrefetch } from "@/app/DataPrefetch"
@@ -27,7 +27,6 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
                 <Toaster />
                 <InactivityWarningModal />
                 <GuidedTour />
-                <HelpTourButton />
                 <LayoutContent>{children}</LayoutContent>
               </TourProvider>
             </TutorialProvider>

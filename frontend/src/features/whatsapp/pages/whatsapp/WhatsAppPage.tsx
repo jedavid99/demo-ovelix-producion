@@ -5,6 +5,7 @@ import { NewChatModal } from '../../components/modals/NewChatModal';
 import { SendCatalogModal } from '../../components/modals/SendCatalogModal';
 import { SendOrderModal } from '../../components/modals/SendOrderModal';
 import { WhatsappEvidenceModal } from '../../components/modals/WhatsappEvidenceModal';
+import { EditClientPhoneModal } from '../../components/modals/EditClientPhoneModal';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import DisconnectedView from '../../components/whatsapp/DisconnectedView';
 import ConnectedIndicator from '../../components/whatsapp/ConnectedIndicator';
@@ -15,6 +16,7 @@ import { mockProducts } from '../../constants/whatsapp/whatsapp.constants';
 export default function WhatsAppPage() {
   const qr = useWhatsApp();
   const [evidenceOpen, setEvidenceOpen] = useState(false);
+  const [editPhoneOpen, setEditPhoneOpen] = useState(false);
 
   if (qr.loading) {
     return (
@@ -88,6 +90,7 @@ export default function WhatsAppPage() {
               }}
               onSendServiceOrder={() => qr.setOrderOpen(true)}
               onViewEvidences={() => setEvidenceOpen(true)}
+              onEditPhone={() => setEditPhoneOpen(true)}
               onLoadMoreMessages={qr.handleLoadMoreMessages}
               hasMoreMessages={qr.selectedContact ? (qr.messagePagination[qr.selectedContact.id]?.page || 0) < (qr.messagePagination[qr.selectedContact.id]?.totalPages || 1) : false}
               isLoadingMore={qr.selectedContact ? qr.messagePagination[qr.selectedContact.id]?.loading || false : false}
@@ -142,6 +145,19 @@ export default function WhatsAppPage() {
         onClose={() => setEvidenceOpen(false)}
         contact={qr.selectedContact}
         whatsappMessages={qr.selectedContact ? (qr.messages[qr.selectedContact.id] || []) : []}
+      />
+
+      <EditClientPhoneModal
+        open={editPhoneOpen}
+        onClose={() => setEditPhoneOpen(false)}
+        contact={qr.selectedContact}
+        onUpdated={(_c, newPhone) => {
+          if (!qr.selectedContact) return;
+          const upd = (list: any[]) => list.map((c) => c.id === qr.selectedContact!.id ? { ...c, phone: newPhone } : c);
+          qr.setContacts(upd);
+          qr.setActiveChats(upd);
+          qr.setSelectedContact({ ...qr.selectedContact, phone: newPhone } as any);
+        }}
       />
     </div>
   );

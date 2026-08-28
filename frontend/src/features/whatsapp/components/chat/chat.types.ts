@@ -18,6 +18,7 @@ export interface ChatAreaProps {
   onSendServiceOrder?: () => void;
   onSendOrder?: () => void;
   onViewEvidences?: () => void;
+  onEditPhone?: () => void;
   onLoadMoreMessages?: () => void;
   hasMoreMessages?: boolean;
   isLoadingMore?: boolean;

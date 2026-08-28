@@ -6,8 +6,8 @@ import { loadDashboardData } from './dashboardDataLoader';
 export function useDashboard() {
   const state = useDashboardState();
   const { data, loading, error, refresh } = useListCache(
-    `dashboard:by-date:${state.selectedDate}`,
-    () => loadDashboardData(state.selectedDate),
+    `dashboard:by-date:${state.selectedDate}:period:${state.period}`,
+    () => loadDashboardData(state.selectedDate, state.period),
   );
 
   // Sincronizar datos del caché al estado local cuando cambian
@@ -24,6 +24,7 @@ export function useDashboard() {
     state.setStockAlerts(data.stockAlerts);
     state.setRecentClients(data.recentClients);
     state.setDailyActivities(data.dailyActivities);
+    (state as any).setDegraded?.(Boolean((data as any).degraded));
     state.setLastUpdated(new Date());
   }, [data]);
 
@@ -37,6 +38,9 @@ export function useDashboard() {
     lastUpdated: state.lastUpdated,
     selectedDate: state.selectedDate,
     setSelectedDate: state.setSelectedDate,
+    period: state.period,
+    setPeriod: state.setPeriod,
+    degraded: (state as any).degraded,
     repairs: state.repairs,
     dailyActivities: state.dailyActivities,
     salesData: state.salesData,

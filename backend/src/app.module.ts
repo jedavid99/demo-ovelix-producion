@@ -38,6 +38,7 @@ import { BookingsModule } from './modules/bookings/bookings.module';
 import { BudgetRequestsModule } from './modules/budget-requests/budget-requests.module';
 import { StorageModule } from './modules/storage/storage.module';
 import { PurchaseOrdersModule } from './modules/purchase-orders/purchase-orders.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -96,6 +97,7 @@ const envSchema = z.object({
     BudgetRequestsModule,
     StorageModule,
     PurchaseOrdersModule,
+    DashboardModule,
   ],
   providers: [
     {

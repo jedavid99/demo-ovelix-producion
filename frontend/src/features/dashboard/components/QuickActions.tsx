@@ -37,6 +37,20 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
 
   return (
     <>
+      <div className="rounded-lg border bg-card p-4">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-semibold">Acciones rápidas</h3>
+          <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setIsModalOpen(true)}>Ver todas</Button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button variant="outline" size="sm" className="h-auto py-3 flex-col gap-1" onClick={() => navigate('/sales/add')}><MdAttachMoney size={20} className="text-emerald-600" /><span className="text-xs">Venta</span></Button>
+          <Button variant="outline" size="sm" className="h-auto py-3 flex-col gap-1" onClick={() => navigate('/clients/add')}><MdPersonAdd size={20} className="text-primary" /><span className="text-xs">Cliente</span></Button>
+          <Button variant="outline" size="sm" className="h-auto py-3 flex-col gap-1" onClick={() => navigate('/stock/add')}><MdInventory2 size={20} className="text-amber-600" /><span className="text-xs">Producto</span></Button>
+          <Button variant="outline" size="sm" className="h-auto py-3 flex-col gap-1" onClick={() => navigate('/reparaciones/add')}><MdBuild size={20} className="text-violet-600" /><span className="text-xs">Reparación</span></Button>
+        </div>
+        <Button variant="ghost" size="sm" className="w-full mt-2 h-7 text-xs gap-1" onClick={() => setIsStatesModalOpen(true)}>Ver estados · {repairStatesData.length} <Badge variant="secondary" className="ml-1">{repairStatesData.reduce((a, b) => a + b.value, 0)}</Badge></Button>
+      </div>
+
       {/* Modal de Registro de Movimiento */}
       <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
         <DialogContent className="sm:max-w-md bg-card">

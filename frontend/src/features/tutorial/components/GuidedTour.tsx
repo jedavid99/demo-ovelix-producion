@@ -16,7 +16,7 @@ class TourBoundary extends Component<{ onReset: () => void; children: ReactNode 
 }
 
 export const GuidedTour: React.FC = () => {
-  const { isOpen, section, steps, closeTour, openTour, pendingSection, markSeen, isDisabled } = useTutorial()
+  const { isOpen, section, steps, closeTour, openTour, pendingSection, markSeen, isDisabled, setDisabled } = useTutorial()
   const location = useLocation()
   const { isAuthenticated } = useAuth()
   const [dontShowAgain, setDontShowAgain] = useState(false)
@@ -36,8 +36,17 @@ export const GuidedTour: React.FC = () => {
   }, [location.pathname, pendingSection, isOpen, section, isDisabled, openTour, closeTour])
 
   useEffect(() => {
+    setDontShowAgain(false)
+  }, [section?.id])
+
+  useEffect(() => {
     if (!isOpen && isAuthenticated && section) markSeen(section.id)
   }, [isOpen, isAuthenticated, section, markSeen])
+
+  const handleCloseTour = () => {
+    if (dontShowAgain) setDisabled(true)
+    closeTour()
+  }
 
   if (!isAuthenticated || isPublicPage(location.pathname) || !section || steps.length === 0 || isDisabled) return null
 
@@ -48,10 +57,7 @@ export const GuidedTour: React.FC = () => {
       <Tour
         key={section.id}
         isOpen={isOpen}
-        onRequestClose={() => {
-          if (dontShowAgain) markSeen(section.id)
-          closeTour()
-        }}
+        onRequestClose={handleCloseTour}
         steps={steps}
         rounded={12}
         accentColor="#4338CA"
@@ -85,7 +91,7 @@ export const GuidedTour: React.FC = () => {
                     <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5"><Clock className="h-3 w-3" /> {estimatedMin} min · paso {current + 1} de {totalSteps}</p>
                   </div>
                 </div>
-                <button onClick={close} className="h-7 w-7 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground" aria-label="Cerrar tour">
+                <button onClick={handleCloseTour} className="h-7 w-7 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground" aria-label="Cerrar tour">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -127,9 +133,9 @@ export const GuidedTour: React.FC = () => {
                       <ArrowLeft className="h-3.5 w-3.5 mr-1" /> Atrás
                     </Button>
                   ) : (
-                    <Button variant="ghost" size="sm" className="flex-1 h-9" onClick={close}>Saltar</Button>
+                    <Button variant="ghost" size="sm" className="flex-1 h-9" onClick={handleCloseTour}>Saltar</Button>
                   )}
-                  <Button size="sm" className="flex-1 h-9 shadow-sm" onClick={() => (current < totalSteps - 1 ? gotoStep(current + 1) : close())}>
+                  <Button size="sm" className="flex-1 h-9 shadow-sm" onClick={() => (current < totalSteps - 1 ? gotoStep(current + 1) : handleCloseTour())}>
                     {current < totalSteps - 1 ? <>Siguiente <ArrowRight className="h-3.5 w-3.5 ml-1" /></> : 'Finalizar'}
                   </Button>
                 </div>

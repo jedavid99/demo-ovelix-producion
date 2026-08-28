@@ -1,4 +1,4 @@
-import { X, Filter, ArrowLeft } from 'lucide-react';
+import { X, Filter, ArrowLeft, Pencil, Phone } from 'lucide-react';
 import { Button } from '@/shared/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/shared/components/ui/avatar';
 import { cn } from '@/shared/lib/utils';
@@ -15,6 +15,7 @@ interface ChatHeaderProps {
   showFilterPanel: boolean;
   onToggleFilter: () => void;
   onClearFilters?: () => void;
+  onEditPhone?: () => void;
 }
 
 export const ChatHeader = ({
@@ -27,6 +28,7 @@ export const ChatHeader = ({
   showFilterPanel,
   onToggleFilter,
   onClearFilters,
+  onEditPhone,
 }: ChatHeaderProps) => (
   <div className="px-3 py-2.5 border-b bg-card/80 backdrop-blur-sm flex items-center gap-3">
     {onBack && (
@@ -54,6 +56,15 @@ export const ChatHeader = ({
         <span className={cn("inline-block h-1.5 w-1.5 rounded-full", getStatusColor(contactStatus))} />
         <p className="text-[11px] text-muted-foreground truncate">{getStatusText(contactStatus, lastSeen)}</p>
       </div>
+      <div className="flex items-center gap-1 mt-0.5">
+        <Phone className="h-3 w-3 text-muted-foreground" />
+        <span className="text-[11px] font-mono text-muted-foreground truncate">{selectedContact.phone}</span>
+        {onEditPhone && (
+          <button onClick={onEditPhone} className="h-5 w-5 rounded-md hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground" title="Editar teléfono">
+            <Pencil className="h-3 w-3" />
+          </button>
+        )}
+      </div>
     </div>
     <div className="flex items-center gap-1">
       {(filterDate || filterKeyword) && onClearFilters && (
@@ -79,6 +90,11 @@ export const ChatHeader = ({
       >
         <Filter className="h-3.5 w-3.5" />
       </Button>
+      {onEditPhone && (
+        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Editar teléfono" onClick={onEditPhone}>
+          <Pencil className="h-3.5 w-3.5" />
+        </Button>
+      )}
     </div>
   </div>
 );

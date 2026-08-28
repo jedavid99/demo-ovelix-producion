@@ -18,16 +18,27 @@ function isSameDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString();
 }
 
-export function calculateStats(repairs: any[]): DashboardStats {
-  const activeOrders = repairs.filter((r: any) => r.estado !== 'delivered' && r.estado !== 'cancelled').length;
-  const readyToDeliver = repairs.filter((r: any) => r.estado === 'ready').length;
-  const totalRepaired = repairs.filter((r: any) => r.estado === 'delivered').length;
+const ACTIVE_EXCLUDE = ['ENTREGADO_AL_CLIENTE', 'IRREPARABLE_ENTREGADO', 'GARANTIA_ENTREGADO', 'ABANDONADO_POR_CLIENTE', 'CANCELADO_POR_CLIENTE'];
+const TO_DELIVER = ['REPARADO_PENDIENTE_PAGO', 'LISTO_PARA_RETIRAR', 'IRREPARABLE_PARA_RETIRAR'];
+const DELIVERED = ['ENTREGADO_AL_CLIENTE'];
 
-  const today = new Date();
+function getLocalDateStr(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function calculateStats(repairs: any[]): DashboardStats {
+  const activeOrders = repairs.filter((r: any) => !ACTIVE_EXCLUDE.includes(r.estado)).length;
+  const readyToDeliver = repairs.filter((r: any) => TO_DELIVER.includes(r.estado)).length;
+  const totalRepaired = repairs.filter((r: any) => DELIVERED.includes(r.estado)).length;
+
+  const todayStr = getLocalDateStr(new Date());
   const revenueToday = repairs
     .filter((r: any) => {
       const d = toDate(r.fecha_ingreso);
-      return d && isSameDay(d, today) && r.total_reparacion;
+      return d && getLocalDateStr(d) === todayStr && r.total_reparacion;
     })
     .reduce((sum: number, r: any) => {
       const total = typeof r.total_reparacion === 'number' ? r.total_reparacion : parseFloat(r.total_reparacion) || 0;
@@ -37,18 +48,20 @@ export function calculateStats(repairs: any[]): DashboardStats {
   const thirtyDaysAgo = daysAgo(30);
   const totalProfit30d = repairs
     .filter((r: any) => {
-      const d = toDate(r.fecha_ingreso);
-      return d && d >= thirtyDaysAgo && r.estado === 'delivered' && r.total_reparacion;
+      const d = toDate(r.fecha_entrega || r.fecha_ingreso);
+      return d && d >= thirtyDaysAgo && DELIVERED.includes(r.estado) && r.total_reparacion;
     })
     .reduce((sum: number, r: any) => {
       const total = typeof r.total_reparacion === 'number' ? r.total_reparacion : parseFloat(r.total_reparacion) || 0;
-      return sum + total;
+      const costPiezas = typeof r.costo_piezas === 'number' ? r.costo_piezas : parseFloat(r.costo_piezas) || 0;
+      const costMano = typeof r.costo_mano_obra === 'number' ? r.costo_mano_obra : parseFloat(r.costo_mano_obra) || 0;
+      return sum + (total - costPiezas - costMano);
     }, 0);
 
-  return { totalActiveOrders: activeOrders, totalToDeliver: readyToDeliver, totalRevenueToday: revenueToday, totalRepaired, totalProfit30d };
+  return { totalActiveOrders: activeOrders, totalToDeliver: readyToDeliver, totalRevenueToday: revenueToday, totalRepaired, totalProfit30d: Math.round(totalProfit30d * 100) / 100 };
 }
 
-export function calculateKpiTrends(repairs: any[]): KpiTrends {
+export function calculateKpiTrends(repairs: any[]): KpiTrends & { toDeliverTrend: number; profitTrend: number } {
   const now = new Date();
   const weekAgo = daysAgo(7);
   const twoWeeksAgo = daysAgo(14);
@@ -63,18 +76,20 @@ export function calculateKpiTrends(repairs: any[]): KpiTrends {
     return d && d >= twoWeeksAgo && d < weekAgo;
   });
 
-  const curActive = current.filter((r: any) => r.estado !== 'delivered' && r.estado !== 'cancelled').length;
-  const prevActive = previous.filter((r: any) => r.estado !== 'delivered' && r.estado !== 'cancelled').length;
+  const curActive = current.filter((r: any) => !ACTIVE_EXCLUDE.includes(r.estado)).length;
+  const prevActive = previous.filter((r: any) => !ACTIVE_EXCLUDE.includes(r.estado)).length;
 
   const curRevenue = current
-    .filter((r: any) => r.total_reparacion)
+    .filter((r: any) => DELIVERED.includes(r.estado) && r.total_reparacion)
     .reduce((s: number, r: any) => s + (typeof r.total_reparacion === 'number' ? r.total_reparacion : parseFloat(r.total_reparacion) || 0), 0);
   const prevRevenue = previous
-    .filter((r: any) => r.total_reparacion)
+    .filter((r: any) => DELIVERED.includes(r.estado) && r.total_reparacion)
     .reduce((s: number, r: any) => s + (typeof r.total_reparacion === 'number' ? r.total_reparacion : parseFloat(r.total_reparacion) || 0), 0);
 
-  const curDelivered = current.filter((r: any) => r.estado === 'delivered').length;
-  const prevDelivered = previous.filter((r: any) => r.estado === 'delivered').length;
+  const curDelivered = current.filter((r: any) => DELIVERED.includes(r.estado)).length;
+  const prevDelivered = previous.filter((r: any) => DELIVERED.includes(r.estado)).length;
+  const curToDeliver = current.filter((r: any) => TO_DELIVER.includes(r.estado)).length;
+  const prevToDeliver = previous.filter((r: any) => TO_DELIVER.includes(r.estado)).length;
 
   const pct = (cur: number, prev: number) => prev > 0 ? Math.round(((cur - prev) / prev) * 100) : cur > 0 ? 100 : 0;
 
@@ -82,7 +97,9 @@ export function calculateKpiTrends(repairs: any[]): KpiTrends {
     ordersTrend: pct(curActive, prevActive),
     revenueTrend: pct(curRevenue, prevRevenue),
     repairedTrend: pct(curDelivered, prevDelivered),
-  };
+    toDeliverTrend: pct(curToDeliver, prevToDeliver),
+    profitTrend: pct(curRevenue, prevRevenue),
+  } as any;
 }
 
 export function calculateRepairStates(repairs: any[]): RepairStateData[] {
@@ -167,7 +184,7 @@ export function calculateSalesData(repairs: any[], stockMovements: any[]): { nam
 
 export function getPendingDeliveries(repairs: any[]): PendingDelivery[] {
   return repairs
-    .filter((r: any) => r.estado === 'ready' || r.estado === 'completed')
+    .filter((r: any) => TO_DELIVER.includes(r.estado))
     .slice(0, 5)
     .map((r: any) => {
       const deliveryDate = r.fecha_estimada_entrega ? new Date(r.fecha_estimada_entrega) : null;

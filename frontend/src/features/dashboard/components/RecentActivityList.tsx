@@ -27,9 +27,42 @@ const RecentDeliveries: React.FC<RecentDeliveriesProps> = ({
   const navigate = useNavigate();
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-1 gap-5 w-full">
-      
-      
+    <div className="space-y-5 w-full">
+        <Card>
+          <CardHeader className="p-4 pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-sm">
+                <ChevronRight className="h-4 w-4 text-primary" />
+                Entregas pendientes
+              </CardTitle>
+              <Button variant="ghost" size="sm" onClick={() => navigate('/reparaciones/list')}>
+                Ver Todo
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 pt-0">
+            {pendingDeliveries.length > 0 ? (
+              <div className="space-y-2 max-h-44 overflow-y-auto">
+                {pendingDeliveries.map((d) => (
+                  <div key={d.id} className="flex items-center justify-between p-2.5 rounded-lg border hover:bg-muted/50 transition-colors">
+                    <div className="min-w-0">
+                      <p className="text-xs font-mono text-muted-foreground">{d.id.slice(0,8)}</p>
+                      <p className="text-sm font-medium truncate">{d.device} · {d.client}</p>
+                      <p className="text-xs text-muted-foreground">{d.date}</p>
+                    </div>
+                    <Badge variant={getDeliveryBadge(d.status) as any} size="sm">{d.status}</Badge>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-6">
+                <MdCheckCircle size={32} className="mx-auto text-success mb-2" />
+                <p className="text-sm font-medium text-success">Sin entregas pendientes</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader className="p-4 pb-2">
             <div className="flex items-center justify-between">

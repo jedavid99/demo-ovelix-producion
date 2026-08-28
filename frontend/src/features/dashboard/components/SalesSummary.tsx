@@ -8,17 +8,19 @@ import { formatCurrency } from '../constants/dashboard.constants';
 interface DailySale {
   name: string;
   stock: number;
+  repair: number;
   stockCount: number;
 }
 
 interface SalesSummaryProps {
   dailyBreakdown: DailySale[];
   stockSalesTotal: number;
+  repairSalesTotal: number;
   stockSalesCount: number;
   loading: boolean;
 }
 
-export function SalesSummary({ dailyBreakdown, stockSalesTotal, stockSalesCount, loading }: SalesSummaryProps) {
+export function SalesSummary({ dailyBreakdown, stockSalesTotal, repairSalesTotal, stockSalesCount, loading }: SalesSummaryProps) {
   if (loading) {
     return (
       <Card>
@@ -35,7 +37,9 @@ export function SalesSummary({ dailyBreakdown, stockSalesTotal, stockSalesCount,
   const timelineData = dailyBreakdown.map(d => ({
     date: d.name,
     transactions: d.stockCount,
-    revenue: d.stock,
+    revenue: d.stock + (d.repair || 0),
+    stockRevenue: d.stock,
+    repairRevenue: d.repair || 0,
   }));
 
   const allZero = timelineData.every(d => d.transactions === 0 && d.revenue === 0);
@@ -49,15 +53,16 @@ export function SalesSummary({ dailyBreakdown, stockSalesTotal, stockSalesCount,
         </CardTitle>
       </CardHeader>
       <CardContent className="p-4 pt-0">
-        {stockSalesTotal > 0 && (
-          <div className="flex items-center gap-4 mb-4 text-sm">
+        {(stockSalesTotal > 0 || repairSalesTotal > 0) && (
+          <div className="flex flex-wrap items-center gap-4 mb-4 text-sm">
             <span className="text-muted-foreground">
-              Total:{' '}
-              <span className="font-semibold text-foreground">{formatCurrency(stockSalesTotal)}</span>
+              Stock: <span className="font-semibold text-foreground">{formatCurrency(stockSalesTotal)}</span>
             </span>
             <span className="text-muted-foreground">
-              Transacciones:{' '}
-              <span className="font-semibold text-foreground">{stockSalesCount}</span>
+              Reparaciones: <span className="font-semibold text-foreground">{formatCurrency(repairSalesTotal)}</span>
+            </span>
+            <span className="text-muted-foreground">
+              Transacciones: <span className="font-semibold text-foreground">{stockSalesCount}</span>
             </span>
           </div>
         )}

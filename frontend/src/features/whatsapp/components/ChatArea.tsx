@@ -34,6 +34,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   onSendServiceOrder,
   onSendOrder: _onSendOrder,
   onViewEvidences,
+  onEditPhone,
   onLoadMoreMessages,
   hasMoreMessages = false,
   isLoadingMore = false,
@@ -146,6 +147,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         showFilterPanel={showFilterPanel}
         onToggleFilter={() => setShowFilterPanel(!showFilterPanel)}
         onClearFilters={onClearFilters}
+        onEditPhone={onEditPhone}
       />
 
       {showFilterPanel && (

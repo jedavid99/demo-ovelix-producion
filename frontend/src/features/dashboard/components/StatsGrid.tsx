@@ -66,14 +66,14 @@ export const StatsGrid: React.FC<StatsGridProps> = ({ stats, kpiTrends, loading 
       <Card
         variant="interactive"
         className="hover:shadow-md hover:-translate-y-1 transition-all duration-200"
-        onClick={() => navigate('/reparaciones/list?estado=ready')}
+        onClick={() => navigate('/reparaciones/list?estado=LISTO_PARA_RETIRAR')}
       >
         <CardContent className="p-4">
           <div className="flex items-start justify-between mb-3">
             <div className="h-10 w-10 rounded-lg bg-warning/10 flex items-center justify-center">
               <TrendingUp className="h-5 w-5 text-warning" />
             </div>
-            <TrendBadge value={0} />
+            <TrendBadge value={(kpiTrends as any).toDeliverTrend ?? 0} />
           </div>
           <p className="text-sm text-muted-foreground">Listos para Entrega</p>
           <p className="text-3xl font-bold text-foreground">{stats.totalToDeliver}</p>
@@ -120,7 +120,7 @@ export const StatsGrid: React.FC<StatsGridProps> = ({ stats, kpiTrends, loading 
             <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
               <Wallet className="h-5 w-5 text-primary" />
             </div>
-            <TrendBadge value={0} />
+            <TrendBadge value={(kpiTrends as any).profitTrend ?? 0} />
           </div>
           <p className="text-sm text-muted-foreground">Ganancias 30 días</p>
           <p className="text-3xl font-bold text-foreground">{formatCurrency(stats.totalProfit30d)}</p>

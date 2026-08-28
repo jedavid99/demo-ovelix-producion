@@ -9,9 +9,10 @@ interface ProfitChartProps {
   totalProfit30d: number;
   salesData: ChartDataPoint[];
   loading: boolean;
+  period?: '7d' | '30d';
 }
 
-export function ProfitChart({ totalProfit30d, salesData, loading }: ProfitChartProps) {
+export function ProfitChart({ totalProfit30d, salesData, loading, period = '7d' }: ProfitChartProps) {
   if (loading) {
     return (
       <Card>
@@ -27,7 +28,7 @@ export function ProfitChart({ totalProfit30d, salesData, loading }: ProfitChartP
   }
 
   const total7d = salesData.reduce((sum, d) => sum + d.ingresos, 0);
-  const avgDaily = total7d > 0 ? total7d / salesData.filter(d => d.ingresos > 0).length : 0;
+  const avgDaily = salesData.length ? total7d / salesData.length : 0;
   const maxDay = Math.max(...salesData.map(d => d.ingresos), 1);
 
   const lastDay = salesData[salesData.length - 1]?.ingresos || 0;
@@ -49,7 +50,7 @@ export function ProfitChart({ totalProfit30d, salesData, loading }: ProfitChartP
           </div>
           <div className="flex items-center gap-1 text-sm text-muted-foreground">
             <CalendarDays size={16} />
-            <span>Últimos 30 días</span>
+            <span>Últimos {period === '30d' ? '30 días' : '7 días'}</span>
           </div>
         </div>
 
@@ -83,7 +84,7 @@ export function ProfitChart({ totalProfit30d, salesData, loading }: ProfitChartP
         </div>
 
         <div className="mt-6">
-          <p className="text-xs text-muted-foreground mb-3">Ingresos diarios (7 días)</p>
+          <p className="text-xs text-muted-foreground mb-3">Ingresos diarios ({period === '30d' ? '30 días' : '7 días'})</p>
           <div className="flex items-end gap-2 h-24">
             {salesData.map((day, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">

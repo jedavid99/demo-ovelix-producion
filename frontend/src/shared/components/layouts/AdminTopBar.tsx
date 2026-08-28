@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Menu, Bell, User, ChevronDown, ArrowRightToLine, LogOut, Camera, MessageSquare, Package, Wrench, ShoppingCart, Calendar, ClipboardList } from 'lucide-react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Menu, Bell, User, ChevronDown, ArrowRightToLine, LogOut, Camera, MessageSquare, Package, Wrench, ShoppingCart, Calendar, ClipboardList, GraduationCap } from 'lucide-react'
+import { useTutorial } from '@/features/tutorial/hooks/useTutorial'
+import { getTutorialByRoute } from '@/features/tutorial/constants'
 import { MdSearch, MdSettings, MdBarChart, MdInventory2, MdAttachMoney, MdReceipt, MdLocalShipping } from 'react-icons/md'
 import { Button } from '../../components/ui/button'
 import { Badge } from '../../components/ui/badge'
@@ -38,6 +40,9 @@ export const AdminTopBar = ({
   const hasLoadedFirstBatch = useRef(false)
   const navigate = useNavigate()
   const { logout, user } = useAuth()
+  const location = useLocation()
+  const { openTourForRoute } = useTutorial()
+  const currentTour = getTutorialByRoute(location.pathname)
   
   const handleLogout = () => {
     logout()
@@ -244,6 +249,19 @@ export const AdminTopBar = ({
         >
           <MdSearch size={20} className="text-muted-foreground" />
         </button>
+
+        {/* Tour guiado */}
+        {currentTour && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => openTourForRoute(location.pathname)}
+            aria-label={`Ver tour: ${currentTour.title}`}
+            title={currentTour.title}
+          >
+            <GraduationCap size={18} className="text-muted-foreground" />
+          </Button>
+        )}
 
         {/* 🪟 Notificaciones – vacías por defecto */}
         <div className="relative" ref={notificationsRef}>

@@ -26,6 +26,7 @@ export function useDashboardState() {
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [selectedDate, setSelectedDate] = useState(getLocalDate());
+  const [period, setPeriod] = useState<'7d' | '30d'>('7d');
 
   const [repairs, setRepairs] = useState<RepairSummary[]>([]);
   const [dailyActivities, setDailyActivities] = useState<DailyActivity[]>([]);
@@ -35,7 +36,8 @@ export function useDashboardState() {
   const [repairStatesData, setRepairStatesData] = useState<RepairStateData[]>([]);
   const [recentClients, setRecentClients] = useState<RecentClient[]>([]);
   const [topDevices, setTopDevices] = useState<DeviceStat[]>([]);
-  const [kpiTrends, setKpiTrends] = useState<KpiTrends>({ ordersTrend: 0, revenueTrend: 0, repairedTrend: 0 });
+  const [kpiTrends, setKpiTrends] = useState<KpiTrends>({ ordersTrend: 0, revenueTrend: 0, repairedTrend: 0, toDeliverTrend: 0, profitTrend: 0 });
+  const [degraded, setDegraded] = useState(false);
 
   const [stats, setStats] = useState<DashboardStats>({
     totalActiveOrders: 0,
@@ -59,6 +61,7 @@ export function useDashboardState() {
     error, setError,
     lastUpdated, setLastUpdated,
     selectedDate, setSelectedDate,
+    period, setPeriod,
     repairs, setRepairs,
     dailyActivities, setDailyActivities,
     salesData, setSalesData,
@@ -70,5 +73,6 @@ export function useDashboardState() {
     topDevices, setTopDevices,
     kpiTrends, setKpiTrends,
     stats, setStats,
+    degraded, setDegraded,
   };
 }

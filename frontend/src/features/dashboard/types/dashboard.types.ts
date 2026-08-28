@@ -63,4 +63,6 @@ export interface KpiTrends {
   ordersTrend: number;
   revenueTrend: number;
   repairedTrend: number;
+  toDeliverTrend: number;
+  profitTrend: number;
 }

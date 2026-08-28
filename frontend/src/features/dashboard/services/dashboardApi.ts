@@ -1,3 +1,4 @@
+import api from '@/services/api';
 import { repairService } from '@/services/repairService';
 import { clientService } from '@/services/clientService';
 import { stockService } from '@/services/stockService';
@@ -17,6 +18,13 @@ function extractArray(data: any, ...paths: string[]): any[] {
 }
 
 export const dashboardApi = {
+  getDashboard: async (period: '7d' | '30d' = '7d', date?: string, signal?: AbortSignal) => {
+    const params: Record<string, string> = { period };
+    if (date) params.date = date;
+    const res = await api.get('/dashboard', { params, signal } as any) as any;
+    return res.data?.data || res.data;
+  },
+
   getRepairs: async () => {
     const response = await repairService.list({ limit: 100 }) as any;
     return extractArray(response, 'data.data.data', 'data.data.reparaciones', 'data.data');
