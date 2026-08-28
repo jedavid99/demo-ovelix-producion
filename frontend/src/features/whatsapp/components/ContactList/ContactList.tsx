@@ -20,7 +20,7 @@ export function ContactList({
   );
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-b from-green-50/50 via-white to-green-50/30 dark:from-green-950/20 dark:via-gray-950/30 dark:to-green-950/10 border-r border-green-200/40 dark:border-green-900/20">
+    <div className="flex flex-col h-full bg-card border-r">
       <ContactListHeader
         showArchived={showArchived} archivedCount={archivedChats.length} filteredCount={filteredContacts.length}
         searchTerm={searchTerm} isFocused={isFocused}
@@ -28,7 +28,7 @@ export function ContactList({
         onClearSearch={clearSearch} onNewChat={onNewChat} onToggleArchived={onToggleArchived}
       />
 
-      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-1 scrollbar-thin scrollbar-thumb-green-200 dark:scrollbar-thumb-green-800 scrollbar-track-transparent hover:scrollbar-thumb-green-300 dark:hover:scrollbar-thumb-green-700">
+      <div className="flex-1 overflow-y-auto px-2 py-2 space-y-1">
         {loading ? (
           <ContactListSkeleton />
         ) : showArchived ? (

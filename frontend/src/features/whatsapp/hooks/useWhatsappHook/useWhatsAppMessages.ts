@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import * as api from '../../api/whatsapp/whatsappApi';
+import { toast } from '@/shared/components/ui/use-toast';
 import type { Contact, Message, AttachmentFile } from '../../whatsapp.types';
 
 interface MessagesDeps {
@@ -33,7 +34,8 @@ export function useWhatsAppMessages(deps: MessagesDeps) {
     const pollMessages = async () => {
       try {
         const response = await api.getClientMessages(selectedContact.id);
-        const messagesData = response.data?.data?.data || [];
+        const envelope = response.data?.data;
+        const messagesData = Array.isArray(envelope?.data) ? envelope.data : Array.isArray(envelope) ? envelope : [];
 
         if (!Array.isArray(messagesData)) {
           console.error('messagesData is not an array:', messagesData);
@@ -49,14 +51,13 @@ export function useWhatsAppMessages(deps: MessagesDeps) {
         }));
 
         setMessages((prev) => {
-          const currentMessages = prev[selectedContact.id] || [];
-          if (formattedMessages.length > currentMessages.length) {
-            setLoadingMessages(false);
-            return { ...prev, [selectedContact.id]: formattedMessages };
-          }
-          setLoadingMessages(false);
+          const current = prev[selectedContact.id] || [];
+          const curIds = current.map((m) => m.id).join(',');
+          const nextIds = formattedMessages.map((m) => m.id).join(',');
+          if (curIds !== nextIds) return { ...prev, [selectedContact.id]: formattedMessages };
           return prev;
         });
+        setLoadingMessages(false);
       } catch (error) {
         console.error('Error polling messages:', error);
       }
@@ -79,7 +80,8 @@ export function useWhatsAppMessages(deps: MessagesDeps) {
     if (isConnected) {
       try {
         const response = await api.getClientMessages(contact.id);
-        const dbMessages = response.data?.data?.data || [];
+        const envelope2 = response.data?.data;
+        const dbMessages = Array.isArray(envelope2?.data) ? envelope2.data : Array.isArray(envelope2) ? envelope2 : [];
 
         if (!Array.isArray(dbMessages)) {
           console.error('dbMessages is not an array:', dbMessages);
@@ -113,12 +115,17 @@ export function useWhatsAppMessages(deps: MessagesDeps) {
 
   const handleSendMessage = async (text: string) => {
     if (!selectedContact) return;
+    if (!isConnected) {
+      toast({ title: 'WhatsApp desconectado', description: 'Conecta WhatsApp para enviar mensajes', variant: 'destructive' });
+      return;
+    }
 
     const newMessage: Message = {
-      id: Date.now().toString(),
+      id: `tmp_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,
       from: 'me',
       text,
       timestamp: new Date(),
+      status: 'sent' as const,
     };
 
     setMessages((prev) => ({
@@ -139,8 +146,11 @@ export function useWhatsAppMessages(deps: MessagesDeps) {
 
     try {
       await api.sendToClient(selectedContact.id, text);
-    } catch (error) {
+      toast({ title: 'Mensaje enviado' });
+    } catch (error: any) {
       console.error('Error sending WhatsApp message:', error);
+      const msg = error?.response?.data?.message || error?.message || 'No se pudo enviar el mensaje';
+      toast({ title: 'Error al enviar', description: String(msg), variant: 'destructive' });
       setMessages((prev) => ({
         ...prev,
         [selectedContact.id]: (prev[selectedContact.id] || []).filter(
@@ -152,16 +162,22 @@ export function useWhatsAppMessages(deps: MessagesDeps) {
 
   const handleSendAttachment = (attachment: AttachmentFile) => {
     if (!selectedContact) return;
+    if (!isConnected) {
+      toast({ title: 'WhatsApp desconectado', description: 'Conecta WhatsApp para enviar adjuntos', variant: 'destructive' });
+      return;
+    }
 
     const newMessage: Message = {
-      id: Date.now().toString(),
+      id: `tmp_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,
       from: 'me',
+      text: '',
       attachment: {
         type: attachment.type,
         url: attachment.preview || '',
         name: attachment.file.name,
       },
       timestamp: new Date(),
+      status: 'sent' as const,
     };
 
     setMessages((prev) => ({
@@ -169,7 +185,9 @@ export function useWhatsAppMessages(deps: MessagesDeps) {
       [selectedContact.id]: [...(prev[selectedContact.id] || []), newMessage],
     }));
 
-    setAttachments((prev) => prev.filter((_, i) => i !== attachments.indexOf(attachment)));
+    // Nota: adjuntos aún no se envían por WhatsApp - solo preview local. Backend sendImage/sendDocument requiere URL pública.
+    setAttachments((prev) => prev.filter((a) => a !== attachment));
+    toast({ title: 'Adjunto agregado', description: 'Vista previa local - envío real pendiente de backend' });
   };
 
   const handleRemoveAttachment = (index: number) => {
@@ -204,7 +222,7 @@ export function useWhatsAppMessages(deps: MessagesDeps) {
         `${statusEmoji} *Estado:* ${order.status}\n` +
         `\uD83D\uDCB0 *Total:* $${order.total.toLocaleString()}\n\n` +
         `\u26A0\uFE0F *Nota importante:* Al momento de retirar tu equipo, por favor muestra la orden de servicio o el n\u00FAmero de la orden. \u00A1Te sugerimos guardar este n\u00FAmero!\n\n` +
-        `\uD83D\uDD0D Si quieres saber el estado de tu equipo, ingresa el n\u00FAmero de la orden en el siguiente link:\n\uD83D\uDC49 https://tusitio.com/seguimiento`;
+        `\uD83D\uDCE6 *Gracias por confiar en nosotros!*`;
 
       await api.sendOrderPdf(selectedContact.id, order.id, caption);
 

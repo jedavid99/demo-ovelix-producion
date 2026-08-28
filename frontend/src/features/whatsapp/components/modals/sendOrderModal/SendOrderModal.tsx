@@ -14,10 +14,11 @@ export function SendOrderModal({ open, onClose, onSend, availableOrders, loading
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] p-0 gap-0 bg-background border-border  shadow-xl rounded-xl overflow-hidden">
+      <DialogContent className="max-w-2xl max-h-[90vh] p-0 gap-0 overflow-hidden">
+        <div className="h-1 w-full bg-gradient-to-r from-primary to-violet-500" />
         <ModalHeader />
 
-        <div className="p-6 space-y-4">
+        <div className="px-6 pb-6 space-y-3">
           <SearchBar value={searchTerm} onChange={setSearchTerm} onClear={clearSearch} />
 
           <div className="flex items-center justify-between text-xs text-muted-foreground">

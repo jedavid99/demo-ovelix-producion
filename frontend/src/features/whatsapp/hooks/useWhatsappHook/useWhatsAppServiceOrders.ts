@@ -12,8 +12,8 @@ interface ServiceOrdersDeps {
   setLoadingServiceOrders: (v: boolean) => void;
   serviceOrdersError: string | null;
   setServiceOrdersError: (err: string | null) => void;
-  serviceOrdersCache: { data: any[]; timestamp: number } | null;
-  setServiceOrdersCache: (cache: { data: any[]; timestamp: number } | null) => void;
+  serviceOrdersCache: { data: any[]; timestamp: number; contactId: string } | null;
+  setServiceOrdersCache: (cache: { data: any[]; timestamp: number; contactId: string } | null) => void;
 }
 
 export function useWhatsAppServiceOrders(deps: ServiceOrdersDeps) {
@@ -23,21 +23,24 @@ export function useWhatsAppServiceOrders(deps: ServiceOrdersDeps) {
   } = deps;
 
   useEffect(() => {
-    if (orderOpen && selectedContact) {
-      const now = Date.now();
-      if (serviceOrdersCache && (now - serviceOrdersCache.timestamp) < CACHE_DURATION) {
-        setServiceOrders(serviceOrdersCache.data);
-        setServiceOrdersError(null);
-        return;
-      }
+    if (!orderOpen || !selectedContact) return;
+    const now = Date.now();
+    if (serviceOrdersCache && serviceOrdersCache.contactId === selectedContact.id && (now - serviceOrdersCache.timestamp) < CACHE_DURATION) {
+      setServiceOrders(serviceOrdersCache.data);
+      setServiceOrdersError(null);
+      setLoadingServiceOrders(false);
+      return;
+    }
 
       setLoadingServiceOrders(true);
       setServiceOrdersError(null);
+      setServiceOrders([]);
 
       (async () => {
         try {
           const response = await api.getRepairsByClient(selectedContact.id);
-          const orders = response.data?.data?.data?.data || [];
+          const raw = response.data?.data;
+          const orders = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
 
           const formattedOrders = Array.isArray(orders) ? orders.map((repair: any) => ({
             id: repair.id,
@@ -50,7 +53,7 @@ export function useWhatsAppServiceOrders(deps: ServiceOrdersDeps) {
           })) : [];
 
           setServiceOrders(formattedOrders);
-          setServiceOrdersCache({ data: formattedOrders, timestamp: now });
+          setServiceOrdersCache({ data: formattedOrders, timestamp: now, contactId: selectedContact.id });
           setLoadingServiceOrders(false);
           setServiceOrdersError(null);
         } catch (error) {
@@ -60,8 +63,7 @@ export function useWhatsAppServiceOrders(deps: ServiceOrdersDeps) {
           setServiceOrdersError('Error al cargar las \u00F3rdenes de servicio. Por favor, intenta nuevamente.');
         }
       })();
-    }
-  }, [orderOpen, selectedContact]);
+  }, [orderOpen, selectedContact, serviceOrdersCache, setLoadingServiceOrders, setServiceOrders, setServiceOrdersCache, setServiceOrdersError]);
 
   return {};
 }

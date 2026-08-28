@@ -25,95 +25,74 @@ export function ContactListItem({
     <div className="relative group">
       <button onClick={onSelect}
         className={cn(
-          "w-full p-3 rounded-xl flex items-center gap-3 transition-all duration-200",
-          "hover:bg-success/10/70 dark:hover:bg-green-900/20 hover:shadow-md hover:scale-[1.02]",
-          "focus:outline-none focus-visible:ring-2 focus-visible:ring-green-400/40",
+          "w-full p-2.5 rounded-xl flex items-center gap-3 text-left transition-colors border",
           isSelected
-            ? "bg-green-50 dark:bg-green-900/30 shadow-lg ring-1 ring-green-300/50 dark:ring-green-700/50"
-            : "bg-transparent"
+            ? "bg-muted border-primary/20 shadow-sm"
+            : "bg-transparent border-transparent hover:bg-muted/40",
         )}
       >
         <div className="relative flex-shrink-0">
-          <Avatar className="h-11 w-11 ring-2 ring-white dark:ring-gray-800 shadow-sm">
+          <Avatar className="h-9 w-9">
             <AvatarImage src={contact.avatar} />
-            <AvatarFallback
-              className={cn(
-                "text-sm font-medium",
-                isSelected
-                  ? "bg-success/20 text-success dark:text-green-400"
-                  : "bg-gradient-to-br from-green-500/10 to-green-500/5 text-success dark:text-green-400"
-              )}
-            >
-              {contact.type === 'client' ? <User className="h-5 w-5" /> : <Building2 className="h-5 w-5" />}
+            <AvatarFallback className="bg-muted text-muted-foreground text-xs">
+              {contact.type === 'client' ? <User className="h-4 w-4" /> : <Building2 className="h-4 w-4" />}
             </AvatarFallback>
           </Avatar>
           {isArchived && (
-            <div className="absolute -bottom-1 -right-1 h-4 w-4 bg-success rounded-full border-2 border-white  flex items-center justify-center">
-              <ArchiveRestore className="h-2.5 w-2.5 text-white" />
+            <div className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 bg-primary rounded-full border-2 border-card flex items-center justify-center">
+              <ArchiveRestore className="h-2 w-2 text-primary-foreground" />
             </div>
           )}
           {unread > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-success text-[10px] font-bold text-white ring-2 ring-white dark:ring-gray-800 shadow-sm">
+            <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground ring-2 ring-card">
               {unread > 9 ? '9+' : unread}
             </span>
           )}
         </div>
 
-        <div className="flex-1 text-left min-w-0">
+        <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className={cn("font-medium text-sm truncate", isSelected ? "text-green-800 dark:text-green-200" : "text-foreground dark:text-muted-foreground")}>
+            <span className="font-medium text-xs truncate text-foreground">
               {contact.name}
             </span>
             {contact.lastInteraction && (
-              <span className={cn("text-[10px] flex items-center gap-1 flex-shrink-0", isSelected ? "text-success/70 dark:text-green-400/70" : "text-muted-foreground/70 dark:text-muted-foreground/70")}>
-                <Clock className="h-3 w-3" />
+              <span className="text-[10px] flex items-center gap-1 flex-shrink-0 text-muted-foreground">
+                <Clock className="h-2.5 w-2.5" />
                 {formatLastInteraction(contact.lastInteraction)}
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2 mt-0.5">
-            <span className={cn("text-xs truncate", isSelected ? "text-green-700/80 dark:text-green-300/80" : "text-muted-foreground/80 dark:text-muted-foreground/80")}>
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <span className="text-[11px] truncate text-muted-foreground">
               {contact.phone}
             </span>
-            <Badge variant={isSelected ? "secondary" : "outline"}
-              className={cn("text-[10px] px-2 py-0 h-5 font-medium flex-shrink-0 border-0",
-                isSelected
-                  ? "bg-green-200/60 text-green-700 dark:bg-green-800/40 dark:text-green-300"
-                  : "bg-green-100/40 text-success dark:bg-green-900/30 dark:text-green-400 border-green-200/30 dark:border-green-800/30"
-              )}
-            >
+            <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 font-medium shrink-0">
               {contact.type === 'client' ? 'Cliente' : 'Proveedor'}
             </Badge>
           </div>
         </div>
 
-        {isSelected && <div className="w-1.5 h-8 rounded-full bg-success flex-shrink-0" />}
+        {isSelected && <div className="w-1 h-6 rounded-full bg-primary flex-shrink-0" />}
       </button>
 
-      <div className="absolute right-2 top-1/2 transform -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
-        <div className="flex items-center gap-1">
+      <div className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-0.5 bg-card border rounded-md shadow-sm p-0.5">
           {onArchive && (
-            <Button size="icon" variant="ghost"
-              className="h-7 w-7 rounded-full hover:bg-green-100 dark:hover:bg-green-900/30 text-success dark:text-green-400"
-              onClick={(e) => { e.stopPropagation(); onArchive(); }} title="Archivar"
-            >
-              <Archive className="h-3.5 w-3.5" />
+            <Button size="sm" variant="ghost" className="h-6 w-6 p-0"
+              onClick={(e) => { e.stopPropagation(); onArchive(); }} title="Archivar">
+              <Archive className="h-3 w-3" />
             </Button>
           )}
           {onUnarchive && (
-            <Button size="icon" variant="ghost"
-              className="h-7 w-7 rounded-full hover:bg-green-100 dark:hover:bg-green-900/30 text-success dark:text-green-400"
-              onClick={(e) => { e.stopPropagation(); onUnarchive(); }} title="Desarchivar"
-            >
-              <ArchiveRestore className="h-3.5 w-3.5" />
+            <Button size="sm" variant="ghost" className="h-6 w-6 p-0"
+              onClick={(e) => { e.stopPropagation(); onUnarchive(); }} title="Desarchivar">
+              <ArchiveRestore className="h-3 w-3" />
             </Button>
           )}
           {onDelete && (
-            <Button size="icon" variant="ghost"
-              className="h-7 w-7 rounded-full hover:bg-red-100 dark:hover:bg-red-900/30 text-destructive dark:text-destructive"
-              onClick={(e) => { e.stopPropagation(); onDelete(); }} title="Eliminar"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
+            <Button size="sm" variant="ghost" className="h-6 w-6 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+              onClick={(e) => { e.stopPropagation(); onDelete(); }} title="Eliminar">
+              <Trash2 className="h-3 w-3" />
             </Button>
           )}
         </div>

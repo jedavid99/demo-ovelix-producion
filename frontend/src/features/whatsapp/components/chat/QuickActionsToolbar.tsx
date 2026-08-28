@@ -6,6 +6,7 @@ interface QuickActionsToolbarProps {
   onRequestQuote?: () => void;
   onSendServiceOrder?: () => void;
   onFileSelectClick: () => void;
+  onViewEvidences?: () => void;
 }
 
 export const QuickActionsToolbar = ({
@@ -13,6 +14,7 @@ export const QuickActionsToolbar = ({
   onRequestQuote,
   onSendServiceOrder,
   onFileSelectClick,
+  onViewEvidences,
 }: QuickActionsToolbarProps) => (
   <div className="px-3 py-2 border-t border-green-200/40 dark:border-green-800/30 bg-card/80 dark:bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-card/60 dark:supports-[backdrop-filter]:bg-background/60">
     <div className="flex items-center gap-2 overflow-x-auto">
@@ -37,7 +39,7 @@ export const QuickActionsToolbar = ({
           <span className="text-xs font-medium">Orden Servicio</span>
         </Button>
       )}
-      <Button size="sm" variant="ghost" onClick={onFileSelectClick}
+      <Button size="sm" variant="ghost" onClick={onViewEvidences || onFileSelectClick}
         className="flex-shrink-0 h-8 px-3 gap-2 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/30 text-purple-700 dark:text-purple-400 transition-colors">
         <ImageIcon className="h-3.5 w-3.5" />
         <span className="text-xs font-medium">Evidencia</span>

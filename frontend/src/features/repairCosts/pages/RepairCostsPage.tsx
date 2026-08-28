@@ -21,6 +21,13 @@ import { Card, CardContent } from '@/shared/components/ui/card';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import { useToast } from '@/shared/components/ui/use-toast';
 import { useListCache } from '@/shared/hooks/useListCache';
 import { repairCostsCacheKey, repairCostsData } from '@/shared/lib/dataCaches';
@@ -484,44 +491,34 @@ export default function RepairCostsPage() {
                           </Badge>
                         </td>
                         <td className="px-3 py-2.5">
-                          <div className="flex items-center justify-end gap-0.5">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 w-7 p-0 opacity-60 group-hover:opacity-100 transition"
-                              onClick={() => toggleActive(cost)}
-                              title={cost.activo ? 'Desactivar' : 'Activar'}
-                              disabled={togglingId === cost.id}
-                            >
-                              {togglingId === cost.id ? (
-                                <Loader2 size={14} className="animate-spin" />
-                              ) : (
-                                <Power size={14} className={cost.activo ? 'text-primary' : 'text-muted-foreground'} />
-                              )}
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 w-7 p-0 opacity-60 group-hover:opacity-100 transition"
-                              onClick={() => openEdit(cost)}
-                              title="Editar"
-                            >
-                              <Pencil size={14} />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-7 w-7 p-0 opacity-60 group-hover:opacity-100 transition text-destructive hover:text-destructive hover:bg-destructive/10"
-                              onClick={() => handleDelete(cost)}
-                              disabled={deletingId === cost.id}
-                              title="Eliminar"
-                            >
-                              {deletingId === cost.id ? (
-                                <Loader2 size={14} className="animate-spin" />
-                              ) : (
-                                <Trash2 size={14} />
-                              )}
-                            </Button>
+                          <div className="flex items-center justify-end">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 w-7 p-0 opacity-60 group-hover:opacity-100 transition"
+                                >
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-44">
+                                <DropdownMenuItem onClick={() => toggleActive(cost)}>
+                                  <Power size={14} className="mr-2" />
+                                  {cost.activo ? 'Desactivar' : 'Activar'}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => openEdit(cost)}>
+                                  <Pencil size={14} className="mr-2" /> Editar
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  onClick={() => handleDelete(cost)}
+                                  className="text-destructive focus:text-destructive"
+                                >
+                                  <Trash2 size={14} className="mr-2" /> Eliminar
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </div>
                         </td>
                       </tr>

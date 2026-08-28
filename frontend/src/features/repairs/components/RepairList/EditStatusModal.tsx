@@ -73,7 +73,7 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle className="text-base font-bold tracking-tight">Cambiar estado</DialogTitle>
           <p className="text-xs text-muted-foreground font-normal mt-1">
@@ -86,16 +86,16 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
         <div className="space-y-4">
           {/* Preview: actual → nuevo */}
           <div className="rounded-xl border bg-muted/30 p-3 flex items-center gap-2">
-            <div className="flex-1 min-w-0 rounded-lg bg-background border px-3 py-2 flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: currentOption?.color || '#95A5A6' }} />
-              <span className="text-sm font-medium truncate">{currentOption?.label || actualCurrentStatus}</span>
-              <span className="ml-auto text-[11px] text-muted-foreground shrink-0">Actual</span>
+            <div className="flex-1 min-w-0 rounded-lg bg-background border px-3 py-2 flex items-start gap-2">
+              <span className="h-2 w-2 rounded-full shrink-0 mt-1.5" style={{ backgroundColor: currentOption?.color || '#95A5A6' }} />
+              <span className="text-xs font-medium leading-tight flex-1 break-words" title={currentOption?.label || actualCurrentStatus}>{currentOption?.label || actualCurrentStatus}</span>
+              <span className="text-[11px] text-muted-foreground shrink-0 self-center">Actual</span>
             </div>
             <ArrowRight className={`h-4 w-4 shrink-0 ${hasChange ? 'text-primary' : 'text-muted-foreground/40'}`} />
-            <div className={`flex-1 min-w-0 rounded-lg border px-3 py-2 flex items-center gap-2 ${hasChange ? 'bg-primary/5 border-primary/20' : 'bg-background'}`}>
-              <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: selectedOption?.color || '#95A5A6' }} />
-              <span className="text-sm font-medium truncate">{selectedOption?.label || '—'}</span>
-              {hasChange && <span className="ml-auto text-[11px] font-semibold text-primary shrink-0">Nuevo</span>}
+            <div className={`flex-1 min-w-0 rounded-lg border px-3 py-2 flex items-start gap-2 ${hasChange ? 'bg-primary/5 border-primary/20' : 'bg-background'}`}>
+              <span className="h-2 w-2 rounded-full shrink-0 mt-1.5" style={{ backgroundColor: selectedOption?.color || '#95A5A6' }} />
+              <span className="text-xs font-medium leading-tight flex-1 break-words" title={selectedOption?.label || ''}>{selectedOption?.label || '—'}</span>
+              {hasChange && <span className="text-[11px] font-semibold text-primary shrink-0 self-center">Nuevo</span>}
             </div>
           </div>
 
@@ -113,11 +113,11 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
                 <button
                   type="button"
                   onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                  className="w-full h-10 px-3 rounded-lg border bg-background text-sm flex items-center justify-between hover:border-primary/30 transition-colors"
+                  className="w-full min-h-10 px-3 py-2 rounded-lg border bg-background text-sm flex items-center justify-between gap-2 hover:border-primary/30 transition-colors"
                 >
-                  <span className="flex items-center gap-2 min-w-0">
+                  <span className="flex items-center gap-2 min-w-0 flex-1 text-left">
                     {selectedOption && <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: selectedOption.color }} />}
-                    <span className="truncate">{selectedOption?.label || 'Seleccionar estado...'}</span>
+                    <span className="leading-tight break-words" title={selectedOption?.label || ''}>{selectedOption?.label || 'Seleccionar estado...'}</span>
                   </span>
                   <ChevronDown className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
                 </button>
@@ -134,8 +134,8 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
                           className={`w-full px-3 py-2.5 text-sm flex items-center gap-2 hover:bg-accent text-left ${active ? 'bg-accent font-medium' : ''}`}
                         >
                           <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: c?.color }} />
-                          <span className="truncate">{c?.label}</span>
-                          {active && <span className="ml-auto text-primary shrink-0">✓</span>}
+                          <span className="flex-1 leading-tight break-words text-left">{c?.label}</span>
+                          {active && <span className="text-primary shrink-0">✓</span>}
                         </button>
                       );
                     })}

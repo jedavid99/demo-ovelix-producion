@@ -508,7 +508,11 @@ export class WhatsappService implements OnModuleInit {
     const session = this.getSession(empresaId);
     if (!session?.isReady) return [];
     try {
-      return await session.sock.getChats();
+      // Baileys no expone getChats; usar store si existe
+      if (typeof session.sock.getChats === 'function') return await session.sock.getChats();
+      const storeChats = (session.sock as any)?.store?.chats;
+      if (storeChats) return Object.values(storeChats);
+      return [];
     } catch (error) {
       this.logger.error('Error getting chats:', error.stack ?? error);
       return [];
@@ -519,7 +523,8 @@ export class WhatsappService implements OnModuleInit {
     const session = this.getSession(empresaId);
     if (!session?.isReady) return [];
     try {
-      return await session.sock.loadMessages(jid, limit);
+      if (typeof session.sock.loadMessages === 'function') return await session.sock.loadMessages(jid, limit);
+      return [];
     } catch (error) {
       this.logger.error('Error getting messages:', error.stack ?? error);
       return [];
@@ -529,27 +534,32 @@ export class WhatsappService implements OnModuleInit {
   public async saveReceivedMessage(msg: any, empresaId: string) {
     try {
       const remoteJid = msg.key.remoteJidAlt || msg.key.remoteJid;
-      const from = remoteJid.replace('@s.whatsapp.net', '');
+      if (!remoteJid || remoteJid.endsWith('@g.us') || remoteJid.includes('@g.us')) return;
+      const from = remoteJid.replace('@s.whatsapp.net', '').replace('@lid','').split('@')[0];
       const normalizedPhone = this.normalizePhoneNumber(from);
-      const strippedPhone = normalizedPhone.replace(/^549/, '');
+      const digits = (s: string) => s.replace(/\D/g, '');
+      const normDigits = digits(normalizedPhone);
 
-      const cliente = await this.prisma.client.findFirst({
-        where: {
-          empresa_id: empresaId,
-          OR: [
-            { telefono: normalizedPhone },
-            { telefono: strippedPhone },
-            { telefono: { contains: normalizedPhone } },
-            { telefono: { contains: strippedPhone } },
-          ],
-        },
+      const allClients = await this.prisma.client.findMany({ where: { empresa_id: empresaId } });
+      const cliente = allClients.find((c) => {
+        const ct = digits(c.telefono || '');
+        const cnorm = digits(this.normalizePhoneNumber(ct));
+        // match by suffix (last 10 digits cover area+number) or full normalized
+        return cnorm === normDigits || ct === normDigits || cnorm.endsWith(normDigits.slice(-10)) || normDigits.endsWith(ct.slice(-10)) || ct.slice(-10) === normDigits.slice(-10);
       });
+
+      if (!cliente) {
+        this.logger.warn(`[whatsapp] Mensaje de ${from} (${normalizedPhone}) sin cliente asociado en empresa ${empresaId}`);
+      }
 
       if (cliente) {
         const messageText = msg.message?.conversation ||
                           msg.message?.extendedTextMessage?.text ||
+                          msg.message?.imageMessage?.caption ||
+                          msg.message?.videoMessage?.caption ||
+                          msg.message?.documentWithCaptionMessage?.message?.documentMessage?.caption ||
+                          msg.message?.documentMessage?.caption ||
                           '';
-
         await this.prisma.mensajeWhatsapp.create({
           data: {
             cliente_id: cliente.id,
@@ -588,10 +598,10 @@ export class WhatsappService implements OnModuleInit {
       }
 
       const skip = (page - 1) * limit;
-      const [messages, total] = await Promise.all([
+      const [messagesRaw, total] = await Promise.all([
         this.prisma.mensajeWhatsapp.findMany({
           where: { cliente_id: clienteId },
-          orderBy: { fecha_envio: 'asc' },
+          orderBy: { fecha_envio: 'desc' },
           skip,
           take: limit,
         }),
@@ -599,6 +609,7 @@ export class WhatsappService implements OnModuleInit {
           where: { cliente_id: clienteId },
         }),
       ]);
+      const messages = [...messagesRaw].reverse();
 
       return {
         data: messages,

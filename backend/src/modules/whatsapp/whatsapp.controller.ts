@@ -323,7 +323,7 @@ export class WhatsappController {
         throw new HttpException('Cliente no encontrado', HttpStatus.NOT_FOUND);
       }
 
-      const pdfBuffer = await this.repairsService.generatePdf(body.repairId, req.user);
+      const pdfBuffer = await this.repairsService.generatePdf(body.repairId, req.user, false);
 
       const filename = `orden-servicio-${body.repairId}.pdf`;
       const result = await this.ws.sendDocumentBuffer(

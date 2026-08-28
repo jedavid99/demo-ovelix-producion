@@ -625,7 +625,7 @@ export class RepairsService {
     return this.findAll(currentUser, 1, 100, { tecnico_id: tecnicoId });
   }
 
-  async generatePdf(id: string, currentUser: any): Promise<Buffer> {
+  async generatePdf(id: string, currentUser: any, includeTechnical = true): Promise<Buffer> {
     const repair = await this.findOne(id, currentUser);
 
     // Leer configuración de BusinessInfo
@@ -817,60 +817,64 @@ export class RepairsService {
       doc.fontSize(7).font('Helvetica').fillColor(grayColor).text('Excl. impuestos aplicables', 380, y + 38, { align: 'right', width: 165 });
       y += 55;
 
-      // ═══ LÍNEA DE CORTE ═══
-      checkPage(200);
-      doc.save();
-      doc.moveTo(50, y).lineTo(545, y).dash(3, { space: 3 }).strokeColor('#737686').lineWidth(0.5).stroke();
-      doc.restore();
-      doc.fontSize(7).font('Helvetica').fillColor('#737686').text('✂ Cortar aquí para copia técnica', 220, y - 8, { width: 150, align: 'center' });
-      y += 15;
+      if (includeTechnical) {
+        // ═══ LÍNEA DE CORTE ═══
+        if (y + 230 > pageBottom) { doc.addPage(); y = 50; }
+        doc.save();
+        doc.moveTo(50, y).lineTo(545, y).dash(3, { space: 3 }).strokeColor('#737686').lineWidth(0.5).stroke();
+        doc.restore();
+        doc.fontSize(7).font('Helvetica').fillColor('#737686').text('✂ Cortar aquí para copia técnica — conservar para el técnico', 150, y - 8, { width: 290, align: 'center' });
+        y += 12;
+        doc.save(); doc.rect(48, y, 499, 225).fill('#f8fafc'); doc.restore();
+        y += 6;
 
-      // ═══ COPIA DE RUTA TÉCNICA ═══
-      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('COPIA DE RUTA TÉCNICA', 50, y);
-      doc.fontSize(12).font('Helvetica-Bold').fillColor(textColor).text(repair.numero_reparacion || '#REP-001', 50, y + 12);
+        // ═══ COPIA DE RUTA TÉCNICA ═══
+        doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('COPIA DE RUTA TÉCNICA', 50, y);
+        doc.fontSize(12).font('Helvetica-Bold').fillColor(textColor).text(repair.numero_reparacion || '#REP-001', 50, y + 12);
 
-      doc.roundedRect(450, y + 8, 95, 20, 4).fill('#dbeafe');
-      doc.fontSize(7).font('Helvetica-Bold').fillColor('#1e40af').text('ESTÁNDAR', 455, y + 14, { width: 85, align: 'center' });
-      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('PRIORIDAD', 450, y - 2, { width: 95, align: 'center' });
-      y += 35;
+        doc.roundedRect(450, y + 8, 95, 20, 4).fill('#dbeafe');
+        doc.fontSize(7).font('Helvetica-Bold').fillColor('#1e40af').text('ESTÁNDAR', 455, y + 14, { width: 85, align: 'center' });
+        doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('PRIORIDAD', 450, y - 2, { width: 95, align: 'center' });
+        y += 35;
 
-      // ═══ DISPOSITIVO + PARTES ═══
-      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DISPOSITIVO', col1X, y);
-      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(repair.dispositivo || '—', col1X, y + 12, { width: 140 });
-      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(`Marca: ${repair.numero_serie || '—'}`, col1X, y + 24, { width: 140 });
+        // ═══ DISPOSITIVO + PARTES ═══
+        doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DISPOSITIVO', col1X, y);
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(repair.dispositivo || '—', col1X, y + 12, { width: 140 });
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(`Marca: ${repair.numero_serie || '—'}`, col1X, y + 24, { width: 140 });
 
-      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('N° DE PARTE / DESCRIPCIÓN', col2X, y);
-      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('CANT.', 400, y);
-      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('UBICACIÓN', 445, y);
+        doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('N° DE PARTE / DESCRIPCIÓN', col2X, y);
+        doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('CANT.', 400, y);
+        doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('UBICACIÓN', 445, y);
 
-      doc.moveTo(col2X, y + 10).lineTo(545, y + 10).strokeColor('#c3c5d7').lineWidth(0.5).stroke();
+        doc.moveTo(col2X, y + 10).lineTo(545, y + 10).strokeColor('#c3c5d7').lineWidth(0.5).stroke();
 
-      const parts = [
-        { desc: 'Repuesto de ejemplo 1', cant: '1', ubic: 'Estante A-4' },
-        { desc: 'Repuesto de ejemplo 2', cant: '1', ubic: 'Contenedor 12' },
-      ];
-      parts.forEach((p, i) => {
-        const py = y + 16 + (i * 16);
-        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.desc, col2X, py, { width: 195 });
-        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.cant, 400, py, { width: 40 });
-        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.ubic, 445, py, { width: 100 });
-      });
+        const parts = [
+          { desc: 'Repuesto de ejemplo 1', cant: '1', ubic: 'Estante A-4' },
+          { desc: 'Repuesto de ejemplo 2', cant: '1', ubic: 'Contenedor 12' },
+        ];
+        parts.forEach((p, i) => {
+          const py = y + 16 + (i * 16);
+          doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.desc, col2X, py, { width: 195 });
+          doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.cant, 400, py, { width: 40 });
+          doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(p.ubic, 445, py, { width: 100 });
+        });
 
-      y += 55;
+        y += 55;
 
-      // ═══ DESCRIPCIÓN DEL PROBLEMA (copia técnica) ═══
-      checkPage(55);
-      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DESCRIPCIÓN DEL PROBLEMA', col2X, y);
-      doc.rect(col2X, y + 12, 345, 30).stroke();
-      doc.fontSize(7).font('Helvetica').fillColor(grayColor).text(desc, col2X + 5, y + 18, { width: 335, lineGap: 1 });
-      y += 55;
+        // ═══ DESCRIPCIÓN DEL PROBLEMA (copia técnica) ═══
+        checkPage(55);
+        doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('DESCRIPCIÓN DEL PROBLEMA', col2X, y);
+        doc.rect(col2X, y + 12, 345, 30).stroke();
+        doc.fontSize(7).font('Helvetica').fillColor(grayColor).text(desc, col2X + 5, y + 18, { width: 335, lineGap: 1 });
+        y += 55;
 
-      // ═══ NOMBRE DEL TÉCNICO ASIGNADO ═══
-      const techName = repair.tecnico_asignado
-        ? `${repair.tecnico_asignado.apellido || ''} ${repair.tecnico_asignado.nombre || ''}`.trim()
-        : '';
-      doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('NOMBRE DEL TÉCNICO ASIGNADO', 50, y);
-      doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(techName || '_________________', 50, y + 12, { width: 145 });
+        // ═══ NOMBRE DEL TÉCNICO ASIGNADO ═══
+        const techName = repair.tecnico_asignado
+          ? `${repair.tecnico_asignado.apellido || ''} ${repair.tecnico_asignado.nombre || ''}`.trim()
+          : '';
+        doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('NOMBRE DEL TÉCNICO ASIGNADO', 50, y);
+        doc.fontSize(8).font('Helvetica').fillColor(grayColor).text(techName || '_________________', 50, y + 12, { width: 145 });
+      }
 
       // ═══ MARCA DE AGUA ═══
       if (watermarkBuffer) {
@@ -1052,12 +1056,14 @@ export class RepairsService {
       y += 55;
 
       // ═══ LÍNEA DE CORTE ═══
-      checkPage(200);
+      if (y + 230 > pageBottom) { doc.addPage(); y = 50; }
       doc.save();
       doc.moveTo(50, y).lineTo(545, y).dash(3, { space: 3 }).strokeColor('#737686').lineWidth(0.5).stroke();
       doc.restore();
-      doc.fontSize(7).font('Helvetica').fillColor('#737686').text('✂ Cortar aquí para copia técnica', 220, y - 8, { width: 150, align: 'center' });
-      y += 15;
+      doc.fontSize(7).font('Helvetica').fillColor('#737686').text('✂ Cortar aquí para copia técnica — conservar para el técnico', 150, y - 8, { width: 290, align: 'center' });
+      y += 12;
+      doc.save(); doc.rect(48, y, 499, 225).fill('#f8fafc'); doc.restore();
+      y += 6;
 
       // ═══ COPIA DE RUTA TÉCNICA ═══
       doc.fontSize(7).font('Helvetica-Bold').fillColor(mutedColor).text('COPIA DE RUTA TÉCNICA', 50, y);

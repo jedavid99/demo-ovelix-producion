@@ -21,7 +21,7 @@ export function useWhatsAppState() {
   const [showArchived, setShowArchived] = useState(false);
   const [loadingServiceOrders, setLoadingServiceOrders] = useState(false);
   const [serviceOrdersError, setServiceOrdersError] = useState<string | null>(null);
-  const [serviceOrdersCache, setServiceOrdersCache] = useState<{ data: any[]; timestamp: number } | null>(null);
+  const [serviceOrdersCache, setServiceOrdersCache] = useState<{ data: any[]; timestamp: number; contactId: string } | null>(null);
   const [filterDate, setFilterDate] = useState<Date | null>(null);
   const [filterKeyword, setFilterKeyword] = useState('');
   const [loadingContacts, setLoadingContacts] = useState(true);

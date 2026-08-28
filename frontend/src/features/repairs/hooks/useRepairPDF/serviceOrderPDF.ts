@@ -237,6 +237,7 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
   y += 18;
 
   // ═══ LÍNEA DE CORTE ═══
+  if (y + 65 > pdf.internal.pageSize.getHeight() - 12) { pdf.addPage(); y = 12; }
   pdf.setDrawColor(115, 118, 134);
   pdf.setLineDashPattern([3, 3], 0);
   pdf.line(margin, y, margin + contentWidth, y);
@@ -244,8 +245,12 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(6);
   pdf.setTextColor(115, 118, 134);
-  pdf.text('✂ Cortar aquí para copia técnica', pageWidth / 2, y - 1.5, { align: 'center' });
-  y += 7;
+  pdf.text('✂ Cortar aquí para copia técnica — conservar para el técnico', pageWidth / 2, y - 1.5, { align: 'center' });
+  y += 6;
+  // Fondo para distinguir copia técnica
+  pdf.setFillColor(248, 250, 252);
+  pdf.roundedRect(margin - 1, y, contentWidth + 2, 62, 2, 2, 'F');
+  y += 6;
 
   // ═══ COPIA DE RUTA TÉCNICA ═══
   // Título y número de orden

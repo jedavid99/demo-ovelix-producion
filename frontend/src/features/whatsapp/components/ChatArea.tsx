@@ -33,6 +33,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   onRequestQuote,
   onSendServiceOrder,
   onSendOrder: _onSendOrder,
+  onViewEvidences,
   onLoadMoreMessages,
   hasMoreMessages = false,
   isLoadingMore = false,
@@ -134,7 +135,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-br from-green-50/30 via-white to-green-50/30 dark:from-green-950/10 dark:via-gray-950/30 dark:to-green-950/10">
+    <div className="flex flex-col h-full bg-card">
       <ChatHeader
         selectedContact={selectedContact}
         contactStatus={contactStatus}
@@ -159,24 +160,22 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
       )}
 
       {(filterDate || filterKeyword) && (
-        <div className="px-4 py-2 border-b border-green-200/30 dark:border-green-800/20 bg-green-50/50 dark:bg-green-950/20">
-          <div className="flex items-center gap-2 text-xs">
-            {filterDate && (
-              <Badge variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 border-0">
-                <Calendar className="h-3 w-3 mr-1" />
-                {filterDate.toLocaleDateString('es-AR')}
-              </Badge>
-            )}
-            {filterKeyword && (
-              <Badge variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300 border-0">
-                <SearchIcon className="h-3 w-3 mr-1" />
-                {filterKeyword}
-              </Badge>
-            )}
-            <span className="text-success/70 dark:text-green-400/70 ml-2">
-              {messages.length} mensajes filtrados
-            </span>
-          </div>
+        <div className="px-3 py-2 border-b bg-muted/30 flex items-center gap-1.5 flex-wrap">
+          {filterDate && (
+            <Badge variant="secondary" className="text-xs gap-1 pr-1">
+              <Calendar className="h-3 w-3" />
+              {filterDate.toLocaleDateString('es-AR')}
+            </Badge>
+          )}
+          {filterKeyword && (
+            <Badge variant="secondary" className="text-xs gap-1 pr-1">
+              <SearchIcon className="h-3 w-3" />
+              {filterKeyword}
+            </Badge>
+          )}
+          <span className="text-[11px] text-muted-foreground ml-1">
+            {messages.length} filtrados
+          </span>
         </div>
       )}
 
@@ -193,14 +192,12 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
               </div>
             ))
           ) : messages.length === 0 ? (
-            <div className="flex items-center justify-center h-full text-muted-foreground py-12">
-              <div className="text-center">
-                <div className="h-12 w-12 rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center mx-auto mb-3">
-                  <MessageSquare className="h-6 w-6 text-green-400/50" />
-                </div>
-                <p className="text-sm font-medium text-green-700 dark:text-green-300 mb-1">Sin mensajes</p>
-                <p className="text-xs text-success/60 dark:text-green-400/60">Envía el primer mensaje para comenzar</p>
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <div className="h-10 w-10 rounded-xl bg-muted flex items-center justify-center mb-3">
+                <MessageSquare className="h-5 w-5 text-muted-foreground" />
               </div>
+              <p className="text-sm font-medium text-foreground">Sin mensajes</p>
+              <p className="text-xs text-muted-foreground mt-1">Envía el primer mensaje para comenzar</p>
             </div>
           ) : (
             messages.map((message, index) => (
@@ -235,6 +232,7 @@ export const ChatArea: React.FC<ChatAreaProps> = ({
         onRequestQuote={onRequestQuote}
         onSendServiceOrder={onSendServiceOrder}
         onFileSelectClick={() => fileInputRef.current?.click()}
+        onViewEvidences={onViewEvidences}
       />
 
       <ChatInput

@@ -10,14 +10,11 @@ interface ModalFooterProps {
 
 export function ModalFooter({ hasSelection, onCancel, onSend }: ModalFooterProps) {
   return (
-    <DialogFooter className="p-6 pt-3 border-t border-border/70  bg-muted/50 dark:bg-card/50">
-      <div className="flex items-center justify-between w-full gap-3">
-        <Button variant="ghost" onClick={onCancel} className="text-muted-foreground hover:text-foreground">
-          Cancelar
-        </Button>
-        <Button onClick={onSend} disabled={!hasSelection} className="gap-2 min-w-[140px]">
-          <FileText className="h-4 w-4" />
-          Enviar Orden
+    <DialogFooter className="px-6 py-3 border-t bg-muted/20">
+      <div className="flex items-center justify-between w-full gap-2">
+        <Button variant="ghost" size="sm" onClick={onCancel} className="h-8 text-xs">Cancelar</Button>
+        <Button size="sm" onClick={onSend} disabled={!hasSelection} className="h-8 text-xs gap-1.5 shadow-sm">
+          <FileText className="h-3.5 w-3.5" /> Enviar orden
         </Button>
       </div>
     </DialogFooter>

@@ -119,15 +119,15 @@ export const SendCatalogModal: React.FC<SendCatalogModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] p-0 gap-0 bg-background border-border  shadow-xl rounded-xl overflow-hidden">
-        {/* Header con gradiente */}
-        <DialogHeader className="p-6 pb-3 border-b border-border/70  bg-gradient-to-r from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/5">
+      <DialogContent className="max-w-2xl max-h-[90vh] p-0 gap-0 overflow-hidden">
+        <div className="h-1 w-full bg-gradient-to-r from-primary to-violet-500" />
+        <DialogHeader className="px-6 pt-4 pb-3">
           <DialogTitle className="flex items-center gap-3 text-lg">
-            <div className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Package className="h-5 w-5 text-primary" />
+            <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+              <Package className="h-4 w-4 text-primary" />
             </div>
-            <div>
-              <span className="font-semibold">Enviar Catálogo</span>
+            <div className="text-left">
+              <span className="text-sm font-semibold">Enviar catálogo</span>
               <p className="text-xs font-normal text-muted-foreground mt-0.5">
                 Selecciona los productos que deseas mostrar al cliente
               </p>
@@ -135,24 +135,20 @@ export const SendCatalogModal: React.FC<SendCatalogModalProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        {/* Contenido */}
-        <div className="p-6 space-y-4">
-          {/* Búsqueda mejorada */}
+        <div className="px-6 pb-6 space-y-3">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
-            <Input
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+            <input
+              type="text"
               placeholder="Buscar por nombre o categoría..."
               aria-label="Buscar por nombre o categoría"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10 pr-10 h-10 bg-muted dark:bg-card/50 border-border/70  focus-visible:ring-2 focus-visible:ring-primary/40 transition-all duration-200"
+              className="w-full h-8 pl-8 pr-8 rounded-lg border bg-background text-xs focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-muted-foreground/60"
             />
             {searchTerm && (
-              <button
-                onClick={clearSearch}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 p-0.5 rounded-full hover:bg-muted  transition-colors"
-              >
-                <X className="h-4 w-4 text-muted-foreground/60" />
+              <button onClick={clearSearch} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
@@ -259,23 +255,11 @@ export const SendCatalogModal: React.FC<SendCatalogModalProps> = ({
           </ScrollArea>
         </div>
 
-        {/* Footer con acciones */}
-        <DialogFooter className="p-6 pt-3 border-t border-border/70  bg-muted/50 dark:bg-card/50">
-          <div className="flex items-center justify-between w-full gap-3">
-            <Button
-              variant="ghost"
-              onClick={onClose}
-              className="text-muted-foreground hover:text-foreground"
-            >
-              Cancelar
-            </Button>
-            <Button
-              onClick={handleSend}
-              disabled={selectedProducts.size === 0}
-              className="gap-2 min-w-[140px]"
-            >
-              <Package className="h-4 w-4" />
-              Enviar ({selectedProducts.size})
+        <DialogFooter className="px-6 py-3 border-t bg-muted/20">
+          <div className="flex items-center justify-between w-full gap-2">
+            <Button variant="ghost" size="sm" onClick={onClose} className="h-8 text-xs">Cancelar</Button>
+            <Button size="sm" onClick={handleSend} disabled={selectedProducts.size === 0} className="h-8 text-xs gap-1.5 shadow-sm">
+              <Package className="h-3.5 w-3.5" /> Enviar ({selectedProducts.size})
             </Button>
           </div>
         </DialogFooter>

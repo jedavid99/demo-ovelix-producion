@@ -1,5 +1,4 @@
 import { Search, X } from 'lucide-react';
-import { Input } from '@/shared/components/ui/input';
 
 interface SearchBarProps {
   value: string;
@@ -10,16 +9,17 @@ interface SearchBarProps {
 export function SearchBar({ value, onChange, onClear }: SearchBarProps) {
   return (
     <div className="relative">
-      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
-      <Input placeholder="Buscar por numero, cliente o dispositivo..." aria-label="Buscar por numero, cliente o dispositivo"
+      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+      <input
+        type="text"
+        placeholder="Buscar por número, cliente o dispositivo..."
+        aria-label="Buscar por número, cliente o dispositivo"
         value={value} onChange={(e) => onChange(e.target.value)}
-        className="pl-10 pr-10 h-10 bg-muted dark:bg-card/50 border-border/70  focus-visible:ring-2 focus-visible:ring-primary/40 transition-all duration-200"
+        className="w-full h-8 pl-8 pr-8 rounded-lg border bg-background text-xs focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-muted-foreground/60"
       />
       {value && (
-        <button onClick={onClear}
-          className="absolute right-3 top-1/2 transform -translate-y-1/2 p-0.5 rounded-full hover:bg-muted  transition-colors"
-        >
-          <X className="h-4 w-4 text-muted-foreground/60" />
+        <button onClick={onClear} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+          <X className="h-3.5 w-3.5" />
         </button>
       )}
     </div>
