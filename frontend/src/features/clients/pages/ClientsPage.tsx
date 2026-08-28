@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/shared/components/ui/card';
 import { AsyncState } from '@/shared/components/async/AsyncState';
 import { useClientsPage } from '../hooks/useClientsPage';
 import { ClientsFilters } from '../components/ClientsFilters';
-import { ClientsTable } from '../components/ClientsTable';
+import ClientsTable from '../components/ClientsTable';
 import { ClientsPagination } from '../components/ClientsPagination';
 import ViewClientModal from '@/features/components/ViewClientModal';
 import EditClientModal from '@/features/components/EditClientModal';
