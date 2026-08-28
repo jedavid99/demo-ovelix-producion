@@ -92,3 +92,5 @@ export const ClientsTable = ({ data, onView, onEdit, onDeactivate, onDelete }: C
     </div>
   </div>
 );
+
+export default ClientsTable;
