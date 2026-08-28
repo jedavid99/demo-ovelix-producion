@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { RefreshCw, Building2 } from 'lucide-react';
 import { BusinessInfoCard } from '@/features/business/BusinessInfoCard';
 import { BusinessInfoForm } from '@/features/business/BusinessInfoForm';
@@ -16,10 +16,10 @@ interface BusinessSectionProps {
   handleBusinessEdit: (data: any) => void;
 }
 
-export const BusinessSection: React.FC<BusinessSectionProps> = ({
+export const BusinessSection: React.FC<BusinessSectionProps> = memo(function BusinessSection({
   loading, error, businessInfo, isEditingBusiness, setIsEditingBusiness,
   mutationLoading, handleBusinessEdit,
-}) => {
+}) {
   const renderBusinessInfo = () => {
     if (loading) {
       return <LoadingState label="Cargando información de la empresa..." />;
@@ -70,5 +70,5 @@ export const BusinessSection: React.FC<BusinessSectionProps> = ({
       {renderBusinessInfo()}
     </div>
   );
-};
+});
 export default BusinessSection;

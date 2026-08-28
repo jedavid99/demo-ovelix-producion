@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Eye, Edit, PowerOff, Power, Trash2, User, Hash, Phone } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import type { Client } from '../types/clients.types';
@@ -10,11 +11,11 @@ interface ClientsTableProps {
   onDelete: (client: Client) => void;
 }
 
-function initials(name: string) {
+const initials = memo(function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase()).join('') || '?';
-}
+});
 
-export const ClientsTable = ({ data, onView, onEdit, onDeactivate, onDelete }: ClientsTableProps) => (
+export const ClientsTable = memo(function ClientsTable({ data, onView, onEdit, onDeactivate, onDelete }: ClientsTableProps) {
   <div className="border rounded-xl bg-card overflow-hidden shadow-sm">
     {/* Desktop table */}
     <div className="hidden md:block overflow-x-auto">

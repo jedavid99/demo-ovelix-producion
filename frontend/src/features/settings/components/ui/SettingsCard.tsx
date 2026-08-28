@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 
 interface SettingsCardProps {
   title?: string;
@@ -9,7 +9,7 @@ interface SettingsCardProps {
   className?: string;
 }
 
-export const SettingsCard: React.FC<SettingsCardProps> = ({ title, description, icon, actions, children, className }) => {
+export const SettingsCard: React.FC<SettingsCardProps> = memo(function SettingsCard({ title, description, icon, actions, children, className }) {
   return (
     <section className={`rounded-xl border border-border bg-card shadow-sm dark:shadow-none overflow-hidden ${className ?? ''}`}>
       {(title || actions) && (
@@ -31,5 +31,5 @@ export const SettingsCard: React.FC<SettingsCardProps> = ({ title, description, 
       <div className="p-4">{children}</div>
     </section>
   );
-};
+});
 export default SettingsCard;

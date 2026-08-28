@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 
 interface SettingsRowProps {
   left?: React.ReactNode;
@@ -7,7 +7,7 @@ interface SettingsRowProps {
   className?: string;
 }
 
-export const SettingsRow: React.FC<SettingsRowProps> = ({ left, right, children, className }) => {
+export const SettingsRow: React.FC<SettingsRowProps> = memo(function SettingsRow({ left, right, children, className }) {
   if (children) {
     return (
       <div className={`flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 dark:bg-muted/20 p-3 ${className ?? ''}`}>
@@ -21,5 +21,5 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({ left, right, children,
       {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
     </div>
   );
-};
+});
 export default SettingsRow;

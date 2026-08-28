@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, memo } from 'react';
 import { Plus, Trash2, Pencil, Tags, Wrench, Send } from 'lucide-react';
 import { EmptyState } from '@/shared/components/async/EmptyState';
 import { Button } from '@/shared/components/ui/button';
@@ -21,10 +21,10 @@ interface CategoriaSectionProps {
   setStateRequests: React.Dispatch<React.SetStateAction<RepairStateRequest[]>>;
 }
 
-export const CategoriaSection: React.FC<CategoriaSectionProps> = ({
+export const CategoriaSection: React.FC<CategoriaSectionProps> = memo(function CategoriaSection({
   categories, setCategories,
   repairStates, stateRequests, setStateRequests,
-}) => {
+}) {
   const meta = getSectionMeta('Categoria');
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
@@ -259,5 +259,5 @@ export const CategoriaSection: React.FC<CategoriaSectionProps> = ({
       </SettingsCard>
     </div>
   );
-};
+});
 export default CategoriaSection;

@@ -9,7 +9,11 @@ export const businessInfoService = {
 
   // Actualizar información de la empresa
   update: (data: BusinessInfoUpdate): Promise<BusinessInfo> => {
-    return api.put('/business-info', data).then(res => res.data.data);
+    return api.put('/business-info', data).then(res => {
+      // Asegurarnos de devolver los datos actualizados directamente
+      const responseData = res.data.data || res.data;
+      return responseData;
+    });
   },
 
   // Actualizar logo

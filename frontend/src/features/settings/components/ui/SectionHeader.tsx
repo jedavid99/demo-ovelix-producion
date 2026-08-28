@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 
 interface SectionHeaderProps {
   icon: React.ReactNode;
@@ -8,7 +8,7 @@ interface SectionHeaderProps {
   actions?: React.ReactNode;
 }
 
-export const SectionHeader: React.FC<SectionHeaderProps> = ({ icon, eyebrow, title, description, actions }) => {
+export const SectionHeader: React.FC<SectionHeaderProps> = memo(function SectionHeader({ icon, eyebrow, title, description, actions }) {
   return (
     <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
       <div className="flex items-start gap-3">
@@ -26,5 +26,5 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({ icon, eyebrow, tit
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
   );
-};
+});
 export default SectionHeader;

@@ -3,6 +3,7 @@ import { businessInfoService } from '@/services/businessInfoService';
 import { BusinessInfo, BusinessInfoUpdate } from '@/types/businessInfo.types';
 import { toast } from '@/shared/components/ui/use-toast';
 import { useLoading } from '@/contexts/LoadingContext';
+import { clearBusinessInfoCache } from '@/features/repairs/hooks/useRepairPDF/pdfConfig';
 
 export const useBusinessInfo = () => {
   const [data, setData] = useState<BusinessInfo | null>(null);
@@ -27,11 +28,15 @@ export const useBusinessInfo = () => {
     }
   }, []);
 
+  const updateData = useCallback((newData: BusinessInfo) => {
+    setData(newData);
+  }, []);
+
   useEffect(() => {
     fetch();
   }, [fetch]);
 
-  return { data, loading, error, refetch: fetch };
+  return { data, loading, error, refetch: fetch, updateData };
 };
 
 export const useBusinessInfoMutations = () => {
@@ -46,6 +51,8 @@ export const useBusinessInfoMutations = () => {
     setError(null);
     try {
       const response = await businessInfoService.update(data);
+      // Limpiar caché del PDF para que los cambios se reflejen inmediatamente
+      clearBusinessInfoCache();
       toast({
         title: 'Éxito',
         description: 'Información de la empresa actualizada correctamente'
@@ -72,6 +79,8 @@ export const useBusinessInfoMutations = () => {
     setError(null);
     try {
       const response = await businessInfoService.updateLogo(logoUrl);
+      // Limpiar caché del PDF para que los cambios del logo se reflejen inmediatamente
+      clearBusinessInfoCache();
       toast({
         title: 'Éxito',
         description: 'Logo actualizado correctamente'

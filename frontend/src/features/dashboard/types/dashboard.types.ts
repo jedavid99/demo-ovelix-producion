@@ -2,6 +2,7 @@ export interface RepairSummary {
   id: string;
   dispositivo: string;
   estado: string;
+  numero_reparacion: string;
 }
 
 export interface DailyActivity {
@@ -41,9 +42,9 @@ export interface StockAlert {
 
 export interface RecentClient {
   id: string;
-  name: string;
-  phone: string;
-  lastVisit: string;
+  nombre_completo: string;
+  telefono: string;
+  dni: string;
 }
 
 export interface DashboardStats {

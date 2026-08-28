@@ -5,6 +5,7 @@ import api from '@/services/api';
 import { toast } from '@/shared/components/ui/use-toast';
 import { defaultData } from '../../constants/pdfConfig/pdfConfig.constants';
 import type { ServiceOrderData } from '../../types/pdfConfig/pdfConfig.types';
+import { clearBusinessInfoCache } from '@/features/repairs/hooks/useRepairPDF/pdfConfig';
 
 export function usePDFConfig() {
   const [data, setData] = useState<ServiceOrderData>(defaultData);
@@ -56,6 +57,8 @@ export function usePDFConfig() {
           watermarkUrl: data.watermarkUrl,
         },
       });
+      // Limpiar caché del PDF para que los cambios se reflejen inmediatamente
+      clearBusinessInfoCache();
       toast({ title: 'Éxito', description: 'Configuración PDF guardada.' });
     } catch {
       toast({ title: 'Error', description: 'No se pudo guardar la configuración.', variant: 'destructive' });

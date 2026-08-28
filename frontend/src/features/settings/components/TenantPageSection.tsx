@@ -31,7 +31,6 @@ import { tenantPagesApi } from '../services/tenantPagesApi';
 import { getSectionMeta } from '../constants/settings.constants';
 import { SectionHeader } from './ui/SectionHeader';
 import { Field } from './ui/Field';
-import { LoadingState } from '@/shared/components/async/LoadingState';
 
 function Card({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -350,8 +349,6 @@ export const TenantPageSection: React.FC<TenantPageSectionProps> = ({
   return (
     <div className="space-y-6 pb-8">
       <SectionHeader icon={meta.icon} eyebrow={meta.eyebrow} title={meta.label} description={meta.description} />
-
-      {loadingConfig && <LoadingState label="Cargando configuración de la página..." />}
 
       {isGlobalDev && (
         <div className="rounded-xl border border-border bg-card p-5 shadow-sm">

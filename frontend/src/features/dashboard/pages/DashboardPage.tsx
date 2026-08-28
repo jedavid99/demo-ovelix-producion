@@ -164,8 +164,8 @@ export default function DashboardPage() {
                 {recentClients.map((c: any) => (
                   <div key={c.id} className="flex items-center justify-between p-2 rounded-lg border hover:bg-muted/50">
                     <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">{c.name}</p>
-                      <p className="text-xs text-muted-foreground">{c.phone} · {c.lastVisit}</p>
+                      <p className="text-sm font-medium truncate">{c.nombre_completo  }</p>
+                      <p className="text-xs text-muted-foreground">{c.telefono} · {c.dni}</p>
                     </div>
                     <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => window.location.href = '/clients'}>Ver</Button>
                   </div>

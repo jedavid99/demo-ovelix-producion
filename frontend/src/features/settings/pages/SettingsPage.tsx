@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { CalendarDays, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '../hooks/useSettings';
@@ -21,15 +21,15 @@ const PLAN_BADGE: Record<string, string> = {
   PLATINO: 'bg-amber-500/10 text-amber-600 dark:text-amber-300',
 };
 
-function PlanBadge({ plan }: { plan: string }) {
+const PlanBadge = memo(function PlanBadge({ plan }: { plan: string }) {
   return (
     <Badge className={PLAN_BADGE[plan] || PLAN_BADGE.DEMO}>
       {PLAN_LABELS[plan] || plan || 'Demo'}
     </Badge>
   );
-}
+});
 
-function LeftNav({ current, onChange, plan }: { current: string; onChange: (id: string) => void; plan: any }) {
+const LeftNav = memo(function LeftNav({ current, onChange, plan }: { current: string; onChange: (id: string) => void; plan: any }) {
   return (
     <aside className="hidden w-64 shrink-0 lg:block" aria-label="Secciones de configuración">
       <div className="sticky top-6 space-y-6">
@@ -79,9 +79,9 @@ function LeftNav({ current, onChange, plan }: { current: string; onChange: (id: 
       </div>
     </aside>
   );
-}
+});
 
-function MobileSectionNav({ current, onChange }: { current: string; onChange: (id: string) => void }) {
+const MobileSectionNav = memo(function MobileSectionNav({ current, onChange }: { current: string; onChange: (id: string) => void }) {
   return (
     <nav className="lg:hidden -mx-1 mb-6 overflow-x-auto pb-1" aria-label="Secciones de configuración">
       <div className="flex gap-2 px-1 w-max">
@@ -103,11 +103,11 @@ function MobileSectionNav({ current, onChange }: { current: string; onChange: (i
       </div>
     </nav>
   );
-}
+});
 
 const resolveUser = (u: any) => (u?.data && u?.statusCode ? u.data : u);
 
-export default function SettingsPage() {
+const SettingsPage = memo(function SettingsPage() {
   const {
     section, setSection,
     isEditingBusiness, setIsEditingBusiness, businessInfo,
@@ -176,5 +176,7 @@ export default function SettingsPage() {
       </main>
     </div>
   );
-}
+});
+
+export default SettingsPage;
 export { SettingsPage as Settings };

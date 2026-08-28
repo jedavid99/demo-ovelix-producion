@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useBusinessInfo, useBusinessInfoMutations } from '@/hooks/useBusinessInfo';
 import { settingsApi } from '../services/settingsApi';
 import { tenantPagesApi } from '../services/tenantPagesApi';
+import { clearBusinessInfoCache } from '@/features/repairs/hooks/useRepairPDF/pdfConfig';
 import type {
   PaymentMethod,
   TaxRate,
@@ -35,7 +36,7 @@ export function useSettings() {
   const [section, setSection] = useState('business');
   const [isEditingBusiness, setIsEditingBusiness] = useState(false);
 
-  const { data: businessInfo, loading, error, refetch } = useBusinessInfo();
+  const { data: businessInfo, loading, error, refetch, updateData } = useBusinessInfo();
   const { updateBusinessInfo, loading: mutationLoading } = useBusinessInfoMutations();
 
   // Datos de configuración
@@ -186,25 +187,13 @@ export function useSettings() {
     pdf: loadPdf,
   };
 
-  // Carga inicial: todas las secciones en paralelo
+  // Carga inicial: solo la sección actual y datos esenciales
   useEffect(() => {
     loadProfile();
     loadPlan();
-    loadTenantPage();
-    loadCategories();
-    loadTaxes();
-    loadNotifications();
-    loadApi();
-    loadPdf();
     loadedSections.current.add('business');
     loadedSections.current.add('plan');
-    loadedSections.current.add('tenantPage');
-    loadedSections.current.add('Categoria');
-    loadedSections.current.add('taxes');
-    loadedSections.current.add('notificationes');
-    loadedSections.current.add('api');
-    loadedSections.current.add('pdf');
-  }, [loadProfile, loadPlan, loadTenantPage, loadCategories, loadTaxes, loadNotifications, loadApi, loadPdf]);
+  }, [loadProfile, loadPlan]);
 
   // Cambio de sección: carga perezosa solo si no se cargó antes
   useEffect(() => {
@@ -221,10 +210,25 @@ export function useSettings() {
   }, [section, sectionLoaders]);
 
   const handleBusinessEdit = async (data: any) => {
-    const result = await updateBusinessInfo(data);
-    if (result) {
+    // Actualización optimista: mostrar cambios inmediatamente
+    if (businessInfo) {
+      const updatedData = { ...businessInfo, ...data };
+      updateData(updatedData);
+    }
+    
+    setIsEditingBusiness(false);
+    
+    try {
+      const result = await updateBusinessInfo(data);
+      if (result) {
+        // Limpiar caché del PDF para actualización inmediata
+        clearBusinessInfoCache();
+        // NO hacer refetch inmediato para mantener los datos optimistas visibles
+        // El refetch se hará en la próxima carga de página o manualmente
+      }
+    } catch (error) {
+      // Si falla, restaurar datos originales
       refetch();
-      setIsEditingBusiness(false);
     }
   };
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Mail, Phone, MapPin, Globe, Clock, Edit, CreditCard, Calendar, Globe2, Timer, Banknote } from 'lucide-react';
 import { BusinessInfo } from '@/types/businessInfo.types';
 import { Button } from '@/shared/components/ui/button';
@@ -9,7 +9,7 @@ interface BusinessInfoCardProps {
   onEdit: () => void;
 }
 
-function DataItem({ icon: Icon, label, value, href }: { icon: React.ElementType; label: string; value: string; href?: string }) {
+const DataItem = memo(function DataItem({ icon: Icon, label, value, href }: { icon: React.ElementType; label: string; value: string; href?: string }) {
   return (
     <div className="flex items-start gap-2 min-w-0">
       <Icon size={14} className="text-muted-foreground shrink-0 mt-0.5" />
@@ -25,7 +25,7 @@ function DataItem({ icon: Icon, label, value, href }: { icon: React.ElementType;
       </div>
     </div>
   );
-}
+});
 
 const CURRENCY_LABELS: Record<string, string> = { ARS: 'ARS ($)', USD: 'USD ($)', EUR: 'EUR (€)' };
 const DATE_FORMAT_LABELS: Record<string, string> = { 'DD/MM/YYYY': 'DD/MM/YYYY', 'MM/DD/YYYY': 'MM/DD/YYYY', 'YYYY-MM-DD': 'YYYY-MM-DD' };
@@ -36,7 +36,7 @@ const TIMEZONE_LABELS: Record<string, string> = {
   'America/Argentina/Ushuaia': 'Ushuaia (UTC-3)',
 };
 
-export const BusinessInfoCard: React.FC<BusinessInfoCardProps> = ({ businessInfo, onEdit }) => {
+export const BusinessInfoCard: React.FC<BusinessInfoCardProps> = memo(function BusinessInfoCard({ businessInfo, onEdit }) {
   const getInitials = (name: string) =>
     name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 
@@ -80,7 +80,7 @@ export const BusinessInfoCard: React.FC<BusinessInfoCardProps> = ({ businessInfo
       <div className="grid grid-cols-2 gap-x-6 gap-y-3 px-4 py-3 border-b border-border">
         <DataItem icon={Mail} label="Email" value={businessInfo.email} />
         <DataItem icon={Phone} label="Teléfono" value={businessInfo.telefono} />
-        {businessInfo.cuit && <DataItem icon={CreditCard} label="CUIT/CUIL" value={businessInfo.cuit} />}
+        <DataItem icon={CreditCard} label="CUIT/CUIL" value={businessInfo.cuit || '-'} />
         {businessInfo.sitio_web && <DataItem icon={Globe} label="Sitio Web" value={businessInfo.sitio_web} href={businessInfo.sitio_web} />}
         {fullAddress && <DataItem icon={MapPin} label="Dirección" value={fullAddress} />}
       </div>
@@ -123,6 +123,6 @@ export const BusinessInfoCard: React.FC<BusinessInfoCardProps> = ({ businessInfo
       </div>
     </div>
   );
-};
+});
 
 export default BusinessInfoCard;

@@ -210,7 +210,7 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({
                     return (
                       <tr key={repair.id} className="border-b border-border">
                         <td className="text-sm font-mono text-foreground py-2 px-3">
-                          {repair.id}
+                          {repair.numero_reparacion}
                         </td>
                         <td className="text-sm text-foreground py-2 px-3">
                           <div className="flex items-center gap-2">
