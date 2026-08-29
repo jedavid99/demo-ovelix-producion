@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useClientMutations } from '@/hooks/useClients';
 import { useListCache } from '@/shared/hooks/useListCache';
 import { clientsCacheKey, clientsData } from '@/shared/lib/dataCaches';
@@ -36,17 +36,17 @@ export function useClientsPage() {
 
   const totalFiltered = filtered.length;
   const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
-  const paginatedData = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const paginatedData = useMemo(() => filtered.slice((page - 1) * pageSize, page * pageSize), [filtered, page, pageSize]);
 
-  const onSearch = (value: string) => { setQuery(value); setPage(1); };
-  const handleViewClient = (client: Client) => { setSelectedClient(client); setViewModalOpen(true); };
-  const handleEditClient = (client: Client) => { setSelectedClient(client); setEditModalOpen(true); };
-  const handleDeleteClick = (client: Client) => { setSelectedClient(client); setDeleteDialogOpen(true); };
-  const handleDeactivateClick = (client: Client) => {
+  const onSearch = useCallback((value: string) => { setQuery(value); setPage(1); }, []);
+  const handleViewClient = useCallback((client: Client) => { setSelectedClient(client); setViewModalOpen(true); }, []);
+  const handleEditClient = useCallback((client: Client) => { setSelectedClient(client); setEditModalOpen(true); }, []);
+  const handleDeleteClick = useCallback((client: Client) => { setSelectedClient(client); setDeleteDialogOpen(true); }, []);
+  const handleDeactivateClick = useCallback((client: Client) => {
     setSelectedClient(client);
     setDeactivateAction(client.estado === 'activo' ? 'deactivate' : 'activate');
     setDeactivateDialogOpen(true);
-  };
+  }, []);
 
   const handleDeleteConfirm = async () => {
     if (!selectedClient?.id) return;

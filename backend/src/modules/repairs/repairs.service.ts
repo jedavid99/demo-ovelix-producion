@@ -32,16 +32,38 @@ export class RepairsService {
     [EstadoReparacion.IRREPARABLE_PARA_RETIRAR]: 14,
     [EstadoReparacion.IRREPARABLE_ENTREGADO]: 15,
     [EstadoReparacion.EN_GARANTIA_REINGRESO]: 16,
-    [EstadoReparacion.GARANTIA_ENTREGADO]: 17,
-    [EstadoReparacion.ABANDONADO_POR_CLIENTE]: 18,
-    [EstadoReparacion.CANCELADO_POR_CLIENTE]: 19,
+    [EstadoReparacion.GARANTIA_DIAGNOSTICO]: 17,
+    [EstadoReparacion.GARANTIA_PRESUPUESTO]: 18,
+    [EstadoReparacion.GARANTIA_REPARACION]: 19,
+    [EstadoReparacion.GARANTIA_ESPERA_REPUESTO]: 20,
+    [EstadoReparacion.GARANTIA_PRUEBAS]: 21,
+    [EstadoReparacion.GARANTIA_PENDIENTE_PAGO]: 22,
+    [EstadoReparacion.GARANTIA_LISTO_PARA_RETIRAR]: 23,
+    [EstadoReparacion.GARANTIA_ENTREGADO]: 24,
+    [EstadoReparacion.GARANTIA_IRREPARABLE]: 25,
+    [EstadoReparacion.ABANDONADO_POR_CLIENTE]: 26,
+    [EstadoReparacion.CANCELADO_POR_CLIENTE]: 27,
   };
 
   private readonly ESTADOS_FINALES = new Set<string>([
     EstadoReparacion.IRREPARABLE_ENTREGADO,
     EstadoReparacion.GARANTIA_ENTREGADO,
+    EstadoReparacion.GARANTIA_IRREPARABLE,
     EstadoReparacion.ABANDONADO_POR_CLIENTE,
     EstadoReparacion.CANCELADO_POR_CLIENTE,
+  ]);
+
+  private readonly GARANTIA_STATES = new Set<string>([
+    EstadoReparacion.EN_GARANTIA_REINGRESO,
+    EstadoReparacion.GARANTIA_DIAGNOSTICO,
+    EstadoReparacion.GARANTIA_PRESUPUESTO,
+    EstadoReparacion.GARANTIA_REPARACION,
+    EstadoReparacion.GARANTIA_ESPERA_REPUESTO,
+    EstadoReparacion.GARANTIA_PRUEBAS,
+    EstadoReparacion.GARANTIA_PENDIENTE_PAGO,
+    EstadoReparacion.GARANTIA_LISTO_PARA_RETIRAR,
+    EstadoReparacion.GARANTIA_ENTREGADO,
+    EstadoReparacion.GARANTIA_IRREPARABLE,
   ]);
 
   async findAll(currentUser: any, page: number = 1, limit: number = 10, filters?: any) {
@@ -509,9 +531,25 @@ export class RepairsService {
     }
 
     const ordenActual = this.ESTADO_ORDEN[repair.estado] || 0;
-    const permitted = (Object.entries(this.ESTADO_ORDEN) as [string, number][])
-      .filter(([key, orden]) => orden > ordenActual && !this.ESTADOS_FINALES.has(key))
-      .map(([key]) => key as EstadoReparacion);
+    const esGarantiaActual = this.GARANTIA_STATES.has(repair.estado);
+    const tieneGarantia = repair.tiene_garantia;
+
+    let permitted: EstadoReparacion[];
+
+    if (tieneGarantia && !esGarantiaActual) {
+      // Repair is warranty but still in normal flow → only allow entering warranty flow
+      permitted = [EstadoReparacion.EN_GARANTIA_REINGRESO];
+    } else if (esGarantiaActual) {
+      // Already in warranty flow → only allow higher warranty states
+      permitted = (Object.entries(this.ESTADO_ORDEN) as [string, number][])
+        .filter(([key, orden]) => orden > ordenActual && this.GARANTIA_STATES.has(key) && !this.ESTADOS_FINALES.has(key))
+        .map(([key]) => key as EstadoReparacion);
+    } else {
+      // Normal flow → only allow higher normal states
+      permitted = (Object.entries(this.ESTADO_ORDEN) as [string, number][])
+        .filter(([key, orden]) => orden > ordenActual && !this.GARANTIA_STATES.has(key) && !this.ESTADOS_FINALES.has(key))
+        .map(([key]) => key as EstadoReparacion);
+    }
 
     return { permitted };
   }

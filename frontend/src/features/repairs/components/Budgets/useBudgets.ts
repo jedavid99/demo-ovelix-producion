@@ -163,14 +163,16 @@ export const useBudgets = () => {
   }, [fetchBudgets]);
 
   // Helper puro para recalcular totales
-  const recalcFromItems = (items: NewBudget['items'], taxRatePorct: number, _sumaTotal: boolean) => {
+  const recalcFromItems = (items: NewBudget['items'], taxRatePorct: number, _sumaTotal: boolean, incluyeIva: boolean, ivaPorcentaje: number) => {
     const baseTotal = items.reduce((sum, it) => sum + (Number(it.price) || 0), 0);
     const pct = Number(taxRatePorct) || 0;
-    const total = items.reduce((sum, it) => {
+    const totalBeforeIva = items.reduce((sum, it) => {
       const price = Number(it.price) || 0;
       return sum + price * (it.aplicaPorcentaje && pct > 0 ? 1 + pct / 100 : 1);
     }, 0);
-    return { baseTotal, total };
+    const ivaAmount = incluyeIva ? totalBeforeIva * ((Number(ivaPorcentaje) || 0) / 100) : 0;
+    const total = totalBeforeIva + ivaAmount;
+    return { baseTotal, total, totalBeforeIva, ivaAmount };
   };
 
   // Manejadores del modal
@@ -203,7 +205,7 @@ export const useBudgets = () => {
         }
 
         // Recalcular totales siempre (respetando porcentaje por ítem y modo opciones)
-        const totals = recalcFromItems(next.items, next.taxRatePorct, next.sumaTotal);
+        const totals = recalcFromItems(next.items, next.taxRatePorct, next.sumaTotal, next.incluyeIva, next.ivaPorcentaje);
         next.baseTotal = totals.baseTotal;
         next.total = totals.total;
 
@@ -224,7 +226,7 @@ export const useBudgets = () => {
             ? { ...it, [field]: field === 'price' ? Number(value) || 0 : value }
             : it
         );
-        const { baseTotal, total } = recalcFromItems(items, prev.taxRatePorct, prev.sumaTotal);
+        const { baseTotal, total } = recalcFromItems(items, prev.taxRatePorct, prev.sumaTotal, prev.incluyeIva, prev.ivaPorcentaje);
         return { ...prev, items, baseTotal, total };
       });
     },
@@ -238,7 +240,7 @@ export const useBudgets = () => {
   const handleRemoveItem = useCallback((id: string) => {
     setNewBudget((prev) => {
       const items = prev.items.filter((it) => it.id !== id);
-      const { baseTotal, total } = recalcFromItems(items, prev.taxRatePorct, prev.sumaTotal);
+      const { baseTotal, total } = recalcFromItems(items, prev.taxRatePorct, prev.sumaTotal, prev.incluyeIva, prev.ivaPorcentaje);
       return { ...prev, items, baseTotal, total };
     });
   }, []);

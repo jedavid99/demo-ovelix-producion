@@ -20,6 +20,12 @@ export default function ClientsPage() {
   const activos = hook.clients.filter(c => c.estado === 'activo').length;
   const inactivos = total - activos;
 
+  const kpiData = [
+    { label: 'Total', value: total, sub: 'fichas', Icon: Users, accent: 'border-l-primary', bg: 'bg-primary/10', color: 'text-primary' },
+    { label: 'Activos', value: activos, sub: 'habilitados', Icon: UserCheck, accent: 'border-l-emerald-500', bg: 'bg-emerald-500/10', color: 'text-emerald-600' },
+    { label: 'Inactivos', value: inactivos, sub: 'archivados', Icon: UserX, accent: 'border-l-amber-500', bg: 'bg-amber-500/10', color: 'text-amber-600' },
+  ];
+
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="space-y-4">
       {/* Header: thesis */}
@@ -36,11 +42,7 @@ export default function ClientsPage() {
 
       {/* KPIs como fichas de biblioteca */}
       <div className="grid grid-cols-3 gap-3">
-        {[
-          { label: 'Total', value: total, sub: 'fichas', Icon: Users, accent: 'border-l-primary', bg: 'bg-primary/10', color: 'text-primary' },
-          { label: 'Activos', value: activos, sub: 'habilitados', Icon: UserCheck, accent: 'border-l-emerald-500', bg: 'bg-emerald-500/10', color: 'text-emerald-600' },
-          { label: 'Inactivos', value: inactivos, sub: 'archivados', Icon: UserX, accent: 'border-l-amber-500', bg: 'bg-amber-500/10', color: 'text-amber-600' },
-        ].map(it => (
+        {kpiData.map(it => (
           <Card key={it.label} className={`border-l-4 ${it.accent} hover:shadow-sm transition-shadow`}>
             <CardContent className="p-3">
               <div className="flex items-center justify-between mb-1">

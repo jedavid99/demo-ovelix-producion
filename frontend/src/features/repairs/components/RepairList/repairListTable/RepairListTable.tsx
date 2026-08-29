@@ -11,6 +11,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import { getEstadoConfig } from '@/config/estadosReparacion.config';
 import { getPriorityBadge } from '../RepairList.types';
+import { PAGE_SIZE } from '@/features/repairs/constants/repairs.constants';
 
 interface RepairListTableProps {
   loading: boolean;
@@ -106,7 +107,7 @@ export function RepairListTable(props: RepairListTableProps) {
             </tbody>
           </table>
         </div>
-        <RepairListTablePagination currentPage={currentPage} totalPages={totalPages} totalFiltered={totalFiltered} pageSize={paginatedRepairs.length} onPageChange={onPageChange} />
+        <RepairListTablePagination currentPage={currentPage} totalPages={totalPages} totalFiltered={totalFiltered} pageSize={PAGE_SIZE} onPageChange={onPageChange} />
       </CardContent>
     </Card>
   );

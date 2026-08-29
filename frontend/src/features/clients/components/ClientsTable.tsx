@@ -11,11 +11,12 @@ interface ClientsTableProps {
   onDelete: (client: Client) => void;
 }
 
-const initials = memo(function initials(name: string) {
+function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map(s => s[0]?.toUpperCase()).join('') || '?';
-});
+}
 
-export const ClientsTable = memo(function ClientsTable({ data, onView, onEdit, onDeactivate, onDelete }: ClientsTableProps) {
+const ClientsTable = memo(function ClientsTable({ data, onView, onEdit, onDeactivate, onDelete }: ClientsTableProps) {
+  return (
   <div className="border rounded-xl bg-card overflow-hidden shadow-sm">
     {/* Desktop table */}
     <div className="hidden md:block overflow-x-auto">
@@ -92,4 +93,8 @@ export const ClientsTable = memo(function ClientsTable({ data, onView, onEdit, o
       })}
     </div>
   </div>
-);
+  );
+});
+
+export { ClientsTable };
+export default ClientsTable;

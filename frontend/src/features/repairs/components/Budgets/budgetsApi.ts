@@ -35,6 +35,8 @@ export interface StandaloneBudgetDTO {
   tax_rate_id: string | null;
   tax_rate_name: string | null;
   tax_rate_porct: number;
+  incluye_iva: boolean;
+  iva_porcentaje: number;
   base_total: number;
   total: number;
   estado: StandaloneBudgetStatus;
@@ -71,6 +73,8 @@ export interface CreateStandaloneBudgetPayload {
   tax_rate_id?: string;
   tax_rate_name?: string;
   tax_rate_porct?: number;
+  incluye_iva?: boolean;
+  iva_porcentaje?: number;
   base_total: number;
   total: number;
   suma_total?: boolean;
@@ -116,6 +120,8 @@ export const dtoToBudget = (dto: StandaloneBudgetDTO): Budget => ({
   sumaTotal: dto.suma_total ?? true,
   esAseguradora: dto.es_aseguradora ?? false,
   aseguradoraNombre: dto.aseguradora_nombre ?? '',
+  incluyeIva: dto.incluye_iva ?? false,
+  ivaPorcentaje: Number(dto.iva_porcentaje) || 0,
   items: Array.isArray(dto.items)
     ? dto.items
         .filter((it) => it && (it.device || it.deviceType || (it.price ?? 0) > 0))
@@ -151,6 +157,8 @@ export const newBudgetToPayload = (nb: NewBudget): CreateStandaloneBudgetPayload
     suma_total: nb.sumaTotal,
     es_aseguradora: nb.esAseguradora,
     aseguradora_nombre: nb.esAseguradora ? nb.aseguradoraNombre.trim() : undefined,
+    incluye_iva: nb.incluyeIva,
+    iva_porcentaje: nb.incluyeIva ? nb.ivaPorcentaje : 0,
     vigencia_dias: nb.vigenciaDias || 7,
     items: filledItems.map((it) => ({
       deviceType: it.deviceType,
@@ -180,6 +188,8 @@ export const budgetToNewBudget = (b: Budget): NewBudget => ({
   sumaTotal: b.sumaTotal ?? true,
   esAseguradora: b.esAseguradora ?? false,
   aseguradoraNombre: b.aseguradoraNombre ?? '',
+  incluyeIva: b.incluyeIva ?? false,
+  ivaPorcentaje: b.ivaPorcentaje ?? 21,
   items: b.items && b.items.length > 0 ? b.items : [],
 });
 

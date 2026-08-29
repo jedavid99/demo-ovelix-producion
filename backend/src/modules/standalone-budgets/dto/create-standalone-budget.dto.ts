@@ -13,6 +13,8 @@ export const createStandaloneBudgetSchema = z.object({
   tax_rate_id: z.string().optional(),
   tax_rate_name: z.string().optional(),
   tax_rate_porct: z.number().min(0).optional(),
+  incluye_iva: z.boolean().optional(),
+  iva_porcentaje: z.number().min(0).max(100).optional(),
   base_total: z.number().min(0, 'El total base debe ser mayor o igual a 0'),
   total: z.number().min(0, 'El total debe ser mayor o igual a 0'),
   suma_total: z.boolean().optional(),

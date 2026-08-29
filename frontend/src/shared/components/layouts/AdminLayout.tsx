@@ -52,7 +52,6 @@ export const AdminLayout = ({ children, orders = [] }: AdminLayoutProps) => {
           onMenuClick={toggleSidebar}
           onToggleCollapse={toggleSidebarCollapse}
           sidebarCollapsed={sidebarCollapsed}
-          sidebarOpen={sidebarOpen}
         />
         <main data-tour="content" className="flex-1 overflow-auto p-6 lg:p-8 bg-background">
           {children}

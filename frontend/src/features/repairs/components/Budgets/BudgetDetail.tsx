@@ -139,11 +139,27 @@ export const BudgetDetail: React.FC<BudgetDetailProps> = ({
           {/* Totales */}
           <div className="rounded-xl border border-border bg-card p-4">
             <SectionLabel icon={FileText} label="Totales" />
-              <dl>
-                <div className="flex items-baseline justify-between gap-4">
+              <dl className="space-y-1.5">
+                {budget.incluyeIva && (budget.ivaPorcentaje ?? 0) > 0 && (
+                  <>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <dt className="text-xs text-muted-foreground">Subtotal</dt>
+                      <dd className="font-mono text-sm tabular-nums text-muted-foreground">
+                        {formatCurrency((budget.total ?? 0) / (1 + (budget.ivaPorcentaje ?? 0) / 100))}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <dt className="text-xs text-muted-foreground">IVA ({budget.ivaPorcentaje}%)</dt>
+                      <dd className="font-mono text-sm tabular-nums text-muted-foreground">
+                        {formatCurrency((budget.total ?? 0) - (budget.total ?? 0) / (1 + (budget.ivaPorcentaje ?? 0) / 100))}
+                      </dd>
+                    </div>
+                  </>
+                )}
+                <div className="flex items-baseline justify-between gap-4 border-t border-border pt-1.5">
                   <dt className="text-xs font-semibold uppercase tracking-wide text-primary">Total</dt>
                   <dd className="font-mono text-xl font-bold tabular-nums text-primary">
-                    {formatCurrency((budget.baseTotal ?? 0) * (1 + (budget.taxRatePorct ?? 0) / 100))}
+                    {formatCurrency(budget.total ?? 0)}
                   </dd>
                 </div>
               </dl>

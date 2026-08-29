@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { ResponsiveContainer, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, PieChart, Pie, Cell, Legend } from 'recharts';
 import { ChevronRight } from 'lucide-react';
 import { MdPhoneAndroid } from 'react-icons/md';
@@ -47,12 +47,7 @@ interface RevenueChartProps {
   onStatesModalOpen: () => void;
 }
 
-export const RevenueChart: React.FC<RevenueChartProps> = ({
-  salesData,
-  repairStatesData,
-  repairs,
-  onStatesModalOpen,
-}) => {
+export const RevenueChart: React.FC<RevenueChartProps> = memo(function RevenueChart({ salesData, repairStatesData, repairs, onStatesModalOpen }: RevenueChartProps) {
   const navigate = useNavigate();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -247,5 +242,5 @@ export const RevenueChart: React.FC<RevenueChartProps> = ({
       </Card>
     </div>
   );
-};
+});
 export default RevenueChart;

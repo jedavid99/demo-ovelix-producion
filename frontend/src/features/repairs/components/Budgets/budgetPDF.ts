@@ -62,6 +62,8 @@ export async function generateBudgetPDF(budget: Budget): Promise<jsPDF> {
   const sumaTotal = budget.sumaTotal ?? true;
   const esAseguradora = budget.esAseguradora ?? false;
   const aseguradoraNombre = budget.aseguradoraNombre || '';
+  const incluyeIva = budget.incluyeIva ?? false;
+  const ivaPorcentaje = Number(budget.ivaPorcentaje) || 0;
   const itemsList = items as Array<{
     device?: string;
     deviceType?: string;
@@ -187,10 +189,25 @@ export async function generateBudgetPDF(budget: Budget): Promise<jsPDF> {
 
   // TOTAL A PAGAR
   const calculatedTotal = baseTotal * (1 + pct / 100);
+  const ivaAmount = incluyeIva && ivaPorcentaje > 0 ? calculatedTotal * (ivaPorcentaje / 100) : 0;
+  const finalTotal = calculatedTotal + ivaAmount;
+  const subtotalBeforeIva = incluyeIva && ivaPorcentaje > 0 ? calculatedTotal : 0;
+
+  if (incluyeIva && ivaPorcentaje > 0) {
+    const ivaBoxH = 28;
+    pdf.setFillColor(241, 245, 249);
+    pdf.roundedRect(margin, y, contentWidth, ivaBoxH, 2, 2, 'F');
+    label(pdf, 'SUBTOTAL', margin + 6, y + 6, 'left', colors);
+    value(pdf, formatCurrency(subtotalBeforeIva), pageWidth - margin - 6, y + 6, { size: 9, bold: true, align: 'right' }, colors);
+    label(pdf, `IVA (${ivaPorcentaje}%)`, margin + 6, y + 14, 'left', colors);
+    value(pdf, formatCurrency(ivaAmount), pageWidth - margin - 6, y + 14, { size: 9, bold: true, align: 'right' }, colors);
+    y += ivaBoxH;
+  }
+
   pdf.setFillColor(219, 234, 254);
   pdf.roundedRect(margin, y, contentWidth, 14, 2, 2, 'F');
   label(pdf, 'TOTAL A PAGAR', margin + 6, y + 9.5, 'left', colors);
-  value(pdf, formatCurrency(calculatedTotal), pageWidth - margin - 6, y + 9.5, { size: 16, bold: true, color: colors.primary, align: 'right' }, colors);
+  value(pdf, formatCurrency(finalTotal), pageWidth - margin - 6, y + 9.5, { size: 16, bold: true, color: colors.primary, align: 'right' }, colors);
   y += 20;
 
   // VIGENCIA

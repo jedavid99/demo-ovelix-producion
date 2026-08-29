@@ -1,10 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { Menu, Bell, User, ChevronDown, ArrowRightToLine, LogOut, Camera, MessageSquare, Package, Wrench, ShoppingCart, Calendar, ClipboardList, GraduationCap } from 'lucide-react'
+import { Menu, Bell, User, ChevronDown, ArrowRightToLine, LogOut, Camera, MessageSquare, Package, Wrench, ShoppingCart, Calendar, ClipboardList, GraduationCap, Search, Settings } from 'lucide-react'
 import { useTutorial } from '@/features/tutorial/hooks/useTutorial'
 import { getTutorialByRoute } from '@/features/tutorial/constants'
-import { MdSearch, MdSettings, MdBarChart, MdInventory2, MdAttachMoney, MdReceipt, MdLocalShipping } from 'react-icons/md'
-import { Button } from '../../components/ui/button'
+import { Button } from '@/shared/components/ui/button'
 import { Badge } from '../../components/ui/badge'
 import {
   DropdownMenu,
@@ -237,7 +236,7 @@ export const AdminTopBar = ({
           onClick={() => setSearchModalOpen(true)}
           className="hidden md:flex items-center gap-2 h-9 px-3 rounded-lg border border-input bg-muted/50 text-sm text-muted-foreground hover:bg-muted transition-colors w-64"
         >
-          <MdSearch size={16} />
+          <Search size={16} />
           <span className="flex-1 text-left">Buscar...</span>
           <kbd className="px-1.5 py-0.5 text-xs bg-background border border-border rounded">⌘K</kbd>
         </button>
@@ -247,7 +246,7 @@ export const AdminTopBar = ({
           onClick={() => setSearchModalOpen(true)}
           className="md:hidden p-2 rounded-lg hover:bg-muted transition-colors"
         >
-          <MdSearch size={20} className="text-muted-foreground" />
+          <Search size={20} className="text-muted-foreground" />
         </button>
 
         {/* Tour guiado */}
@@ -334,7 +333,7 @@ export const AdminTopBar = ({
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link to="/settings" className="cursor-pointer">
-                <MdSettings size={16} className="mr-2" />
+                <Settings size={16} className="mr-2" />
                 Configuración
               </Link>
             </DropdownMenuItem>

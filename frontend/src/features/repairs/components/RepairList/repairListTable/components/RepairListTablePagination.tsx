@@ -21,7 +21,7 @@ export function RepairListTablePagination({ currentPage, totalPages, totalFilter
   if (totalPages <= 1) {
     return <div className="px-4 py-2.5 border-t text-[11px] text-muted-foreground">{totalFiltered} {totalFiltered === 1 ? 'resultado' : 'resultados'}</div>;
   }
-  const start = (currentPage - 1) * 10 + 1;
+  const start = (currentPage - 1) * pageSize + 1;
   const end = Math.min(start + pageSize - 1, totalFiltered);
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between px-4 py-2.5 border-t bg-muted/20">

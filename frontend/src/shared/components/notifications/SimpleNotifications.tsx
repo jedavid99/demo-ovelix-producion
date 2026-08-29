@@ -5,7 +5,7 @@ export interface SimpleNotification {
   title: string
   description: string
   time: string
-  icon: string
+  icon: React.ReactNode
   read: boolean
 }
 interface SimpleNotificationsProps {

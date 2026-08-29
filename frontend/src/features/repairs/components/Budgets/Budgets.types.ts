@@ -42,6 +42,10 @@ export interface Budget {
   /** Si el presupuesto va dirigido a una aseguradora. */
   esAseguradora?: boolean;
   aseguradoraNombre?: string;
+  /** Si se incluye IVA en el presupuesto. */
+  incluyeIva?: boolean;
+  /** Porcentaje de IVA aplicado. */
+  ivaPorcentaje?: number;
 }
 
 export interface NewBudget {
@@ -72,6 +76,10 @@ export interface NewBudget {
   /** Si el presupuesto va dirigido a una aseguradora. */
   esAseguradora: boolean;
   aseguradoraNombre: string;
+  /** Si se incluye IVA en el presupuesto. */
+  incluyeIva: boolean;
+  /** Porcentaje de IVA aplicado. */
+  ivaPorcentaje: number;
 }
 
 export interface BudgetErrors {
@@ -143,6 +151,8 @@ export const initialNewBudget: NewBudget = {
   sumaTotal: true,
   esAseguradora: false,
   aseguradoraNombre: '',
+  incluyeIva: false,
+  ivaPorcentaje: 21,
 };
 
 export const newBudgetItem = (): BudgetItem => ({
