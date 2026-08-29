@@ -457,7 +457,12 @@ export class RepairsService {
     }
 
     // Al entregar un equipo que no tiene garantía, activar la garantía configurada por la empresa
-    if (ESTADOS_ENTREGA.includes(nuevoEstado) && !repair.tiene_garantia) {
+    // NOTA: IRREPARABLE_ENTREGADO NO activa garantía (el equipo no fue reparado)
+    const ESTADOS_GARANTIA = [
+      EstadoReparacion.ENTREGADO_AL_CLIENTE,
+      EstadoReparacion.GARANTIA_ENTREGADO,
+    ];
+    if (ESTADOS_GARANTIA.includes(nuevoEstado) && !repair.tiene_garantia) {
       const tenantPage = await this.prisma.tenantPage.findUnique({
         where: { empresa_id: repair.empresa_id },
         select: { config: true },

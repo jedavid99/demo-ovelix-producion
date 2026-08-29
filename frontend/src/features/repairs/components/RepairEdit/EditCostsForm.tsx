@@ -1,7 +1,8 @@
 import React from 'react';
-import { Input } from '@/shared/components/ui/input';
+import { DollarSign } from 'lucide-react';
 import { formatCurrency } from './RepairEdit.types';
 import type { FormData } from './RepairEdit.types';
+import { inputClass, disabledInputClass, labelClass } from './editStyles';
 
 interface EditCostsFormProps {
   formData: FormData;
@@ -15,56 +16,62 @@ export const EditCostsForm: React.FC<EditCostsFormProps> = ({
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">Mano de Obra</label>
+        <div className="space-y-1.5">
+          <label className={labelClass}>Mano de Obra</label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-            <Input
+            <DollarSign className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input
               type="number"
-              value={formData.costo_mano_obra}
+              value={formData.costo_mano_obra || ''}
               onChange={(e) => setFormData({ ...formData, costo_mano_obra: parseFloat(e.target.value) || 0 })}
               placeholder="0.00"
               min={0}
               step={0.01}
-              className="pl-7"
+              className={`${inputClass} pl-9 font-mono`}
             />
           </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">Piezas</label>
+        <div className="space-y-1.5">
+          <label className={labelClass}>Piezas (auto)</label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-            <Input
+            <DollarSign className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input
               type="number"
               value={formData.costo_piezas}
               disabled
-              className="pl-7 bg-muted"
+              className={`${disabledInputClass} pl-9 font-mono`}
             />
           </div>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-foreground mb-1">Total</label>
+        <div className="space-y-1.5">
+          <label className={labelClass}>Total</label>
           <div className="relative">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
-            <Input
+            <DollarSign className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input
               type="number"
-              value={formData.total_reparacion}
+              value={formData.total_reparacion || ''}
               onChange={(e) => setFormData({ ...formData, total_reparacion: parseFloat(e.target.value) || 0 })}
               placeholder="0.00"
               min={0}
               step={0.01}
-              className="pl-7 font-semibold"
+              className={`${inputClass} pl-9 font-mono font-semibold`}
             />
           </div>
         </div>
       </div>
 
-      <div className="flex justify-end pt-2">
-        <div className="text-right">
-          <p className="text-xs text-muted-foreground">Total a cobrar</p>
-          <p className="text-xl font-bold text-foreground">
+      {/* Resumen de costos */}
+      <div className="rounded-xl border-2 border-dashed border-border p-4 bg-muted/20">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+              <DollarSign className="h-4 w-4 text-primary" />
+            </div>
+            <span className="text-sm font-medium text-foreground">Total a cobrar</span>
+          </div>
+          <span className="text-xl font-bold font-mono text-primary">
             {formatCurrency(formData.total_reparacion)}
-          </p>
+          </span>
         </div>
       </div>
     </div>

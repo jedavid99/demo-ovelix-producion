@@ -28,7 +28,14 @@ export interface RepairData {
   notas?: string;
   fotos_antes?: string[];
   repuestos?: RepairPart[];
-
+  pagado?: boolean;
+  forma_pago?: string;
+  abono?: number;
+  tiene_garantia?: boolean;
+  fecha_inicio_garantia?: string;
+  fecha_fin_garantia?: string;
+  garantia_duracion?: number;
+  garantia_unidad?: string;
 }
 
 export interface FormData {

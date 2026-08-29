@@ -71,8 +71,8 @@ export const useRepairEdit = (id: string | undefined) => {
           : orderData.accesorios_incluidos || '',
         tiempo_estimado_minutos: orderData.tiempo_estimado_minutos || 0,
         pagado: orderData.pagado || false,
-        metodo_pago: orderData.metodo_pago || '',
-        monto_pagado: orderData.monto_pagado || 0,
+        metodo_pago: orderData.forma_pago || orderData.metodo_pago || '',
+        monto_pagado: orderData.abono || orderData.monto_pagado || 0,
         tipo_seguridad: orderData.tipo_seguridad || 'none',
         pin_acceso: orderData.pin_acceso || '',
         patron_puntos: Array.isArray(orderData.patron_puntos)
@@ -81,9 +81,11 @@ export const useRepairEdit = (id: string | undefined) => {
         secuencia_patron: Array.isArray(orderData.secuencia_patron)
           ? orderData.secuencia_patron.join(', ')
           : orderData.secuencia_patron || '',
-        chequeo_hardware: typeof orderData.chequeo_hardware === 'object'
-          ? JSON.stringify(orderData.chequeo_hardware, null, 2)
-          : orderData.chequeo_hardware || '',
+        chequeo_hardware: Array.isArray(orderData.chequeo_hardware)
+          ? orderData.chequeo_hardware.join(', ')
+          : typeof orderData.chequeo_hardware === 'object' && orderData.chequeo_hardware !== null
+            ? Object.keys(orderData.chequeo_hardware).filter(k => orderData.chequeo_hardware[k]).join(', ')
+            : orderData.chequeo_hardware || '',
       });
 
       setRepuestos(orderData.repuestos || []);
@@ -172,26 +174,31 @@ export const useRepairEdit = (id: string | undefined) => {
 
       // Pago (una vez pagado no se puede revertir)
       payload.pagado = repairData.pagado ? true : formData.pagado;
-      if (formData.metodo_pago) payload.metodo_pago = formData.metodo_pago;
-      if (formData.monto_pagado > 0) payload.monto_pagado = formData.monto_pagado;
+      if (formData.metodo_pago) payload.forma_pago = formData.metodo_pago;
+      if (formData.monto_pagado > 0) payload.abono = formData.monto_pagado;
 
       // Seguridad
-      if (formData.tipo_seguridad) payload.tipo_seguridad = formData.tipo_seguridad;
-      if (formData.pin_acceso) payload.pin_acceso = formData.pin_acceso;
-      if (formData.patron_puntos) {
-        payload.patron_puntos = formData.patron_puntos.split(',').map(s => s.trim()).filter(Boolean);
-      }
-      if (formData.secuencia_patron) {
-        payload.secuencia_patron = formData.secuencia_patron.split(',').map(s => s.trim()).filter(Boolean);
+      if (formData.tipo_seguridad && formData.tipo_seguridad !== 'none') {
+        payload.tipo_seguridad = formData.tipo_seguridad;
+        if (formData.tipo_seguridad === 'pin' && formData.pin_acceso) {
+          payload.pin_acceso = formData.pin_acceso;
+        }
+        if (formData.tipo_seguridad === 'pattern') {
+          if (formData.patron_puntos) {
+            payload.patron_puntos = formData.patron_puntos.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+          }
+          if (formData.secuencia_patron) {
+            payload.secuencia_patron = formData.secuencia_patron.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+          }
+        }
       }
 
-      // Hardware
+      // Hardware — guardar como array de componentes que funcionan
       if (formData.chequeo_hardware) {
-        try {
-          payload.chequeo_hardware = JSON.parse(formData.chequeo_hardware);
-        } catch {
-          payload.chequeo_hardware = formData.chequeo_hardware;
-        }
+        payload.chequeo_hardware = formData.chequeo_hardware
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean);
       }
 
       // Repuestos

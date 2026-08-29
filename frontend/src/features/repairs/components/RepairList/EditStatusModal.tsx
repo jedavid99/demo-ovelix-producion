@@ -2,12 +2,27 @@ import { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { Textarea } from '@/shared/components/ui/textarea';
-import { ChevronDown, ArrowRight, Lock } from 'lucide-react';
+import { ChevronDown, ArrowRight, Lock, AlertTriangle, CheckCircle, DollarSign } from 'lucide-react';
 import { toast } from '@/shared/components/ui/use-toast';
 import { repairService } from '@/services/repairService';
 import { ESTADOS_CONFIG } from '@/config/estadosReparacion.config';
 import { usePermittedStates } from '@/hooks/usePermittedStates';
 import api from '@/services/api';
+
+interface RepairPaymentData {
+  total_reparacion: number;
+  pagado: boolean;
+  abono: number;
+  metodo_pago?: string;
+}
+
+const formatCurrency = (amount: number) =>
+  new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(amount);
+
+// Estados que muestran recordatorio de cobro
+const ESTADOS_CON_RECUERDO_COBRO = ['LISTO_PARA_RETIRAR', 'GARANTIA_LISTO'];
+// Estado que bloquea si no está pagado
+const ESTADO_BLOQUEA_SIN_PAGO = 'ENTREGADO_AL_CLIENTE';
 
 interface EditStatusModalProps {
   open: boolean;
@@ -25,6 +40,7 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { permitted, loading: loadingPermitted } = usePermittedStates(repairId);
+  const [paymentData, setPaymentData] = useState<RepairPaymentData | null>(null);
 
   useEffect(() => {
     if (open && repairId) {
@@ -33,14 +49,22 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
       setSelectedStatus(exists ? currentStatus : '');
       setNote('');
       setIsDropdownOpen(false);
+      setPaymentData(null);
+
       api.get(`/repairs/${repairId}`)
         .then((res) => {
-          const repairData = res.data?.data || res.data;
-          const status = repairData?.estado || currentStatus;
+          const d = res.data?.data || res.data;
+          const status = d?.estado || currentStatus;
           if (status !== currentStatus) {
             setActualCurrentStatus(status);
             if (ESTADOS_CONFIG[status]) setSelectedStatus(status);
           }
+          setPaymentData({
+            total_reparacion: parseFloat(d?.total_reparacion) || parseFloat(d?.costo_estimado) || 0,
+            pagado: d?.pagado || false,
+            abono: parseFloat(d?.abono) || 0,
+            metodo_pago: d?.forma_pago || d?.metodo_pago || '',
+          });
         })
         .catch(() => {});
     }
@@ -57,8 +81,16 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
   const hasChange = selectedStatus !== actualCurrentStatus && selectedStatus !== '';
   const noPermitted = !loadingPermitted && permitted.length === 0;
 
+  const remainingBalance = paymentData
+    ? Math.max(0, paymentData.total_reparacion - paymentData.abono)
+    : 0;
+  const isPaid = paymentData?.pagado || remainingBalance <= 0;
+  const isDelivering = selectedStatus === ESTADO_BLOQUEA_SIN_PAGO;
+  const showsReminder = ESTADOS_CON_RECUERDO_COBRO.includes(selectedStatus);
+  const blockDelivery = isDelivering && !isPaid && paymentData !== null && remainingBalance > 0;
+
   const handleSave = async () => {
-    if (!hasChange) { onClose(); return; }
+    if (!hasChange || blockDelivery) { onClose(); return; }
     try {
       setIsSaving(true);
       await repairService.updateStatus(repairId, { estado: selectedStatus, nota: note });
@@ -98,6 +130,91 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
               {hasChange && <span className="text-[11px] font-semibold text-primary shrink-0 self-center">Nuevo</span>}
             </div>
           </div>
+
+          {/* Info de pago */}
+          {paymentData && paymentData.total_reparacion > 0 && (
+            <div className={`rounded-xl border-2 p-4 ${
+              isPaid
+                ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30'
+                : 'border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950/30'
+            }`}>
+              <div className="flex items-start gap-3">
+                <div className={`flex h-8 w-8 items-center justify-center rounded-lg shrink-0 ${
+                  isPaid ? 'bg-emerald-100 dark:bg-emerald-900/50' : 'bg-orange-100 dark:bg-orange-900/50'
+                }`}>
+                  {isPaid ? (
+                    <CheckCircle className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <DollarSign className="h-4 w-4 text-orange-600 dark:text-orange-400" />
+                  )}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className={`text-xs font-semibold uppercase tracking-wider ${
+                    isPaid ? 'text-emerald-800 dark:text-emerald-200' : 'text-orange-800 dark:text-orange-200'
+                  }`}>
+                    Estado de pago
+                  </p>
+                  <div className="mt-1 space-y-0.5">
+                    {isPaid ? (
+                      <>
+                        <p className="text-sm font-medium text-emerald-900 dark:text-emerald-100">
+                          Pagado {paymentData.metodo_pago ? `(${paymentData.metodo_pago})` : ''}
+                        </p>
+                        <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                          Monto: {formatCurrency(paymentData.abono || paymentData.total_reparacion)}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-sm font-medium text-orange-900 dark:text-orange-100">
+                          Total: {formatCurrency(paymentData.total_reparacion)}
+                        </p>
+                        {paymentData.abono > 0 && (
+                          <p className="text-xs text-orange-700 dark:text-orange-300">
+                            Abonó: {formatCurrency(paymentData.abono)}
+                          </p>
+                        )}
+                        <p className="text-sm font-bold text-orange-900 dark:text-orange-100">
+                          Resta: {formatCurrency(remainingBalance)}
+                        </p>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Bloqueo: no se puede entregar sin pagar */}
+          {blockDelivery && (
+            <div className="rounded-xl border-2 border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/30 p-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold text-red-800 dark:text-red-200">
+                    No se puede entregar sin cobrar
+                  </p>
+                  <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
+                    El cliente debe <strong>{formatCurrency(remainingBalance)}</strong>. Cobrá antes de marcar como entregado.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Recordatorio: estás por entregar y falta cobro */}
+          {showsReminder && !isPaid && !blockDelivery && (
+            <div className="rounded-xl border-2 border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30 p-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                    Recordá cobrar {formatCurrency(remainingBalance)} antes de entregar
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           {loadingPermitted && <p className="text-xs text-muted-foreground">Cargando estados disponibles...</p>}
 
@@ -166,8 +283,13 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
             Cancelar
           </Button>
           {!noPermitted && (
-            <Button size="sm" onClick={handleSave} disabled={isSaving || !hasChange} className="min-w-[100px]">
-              {isSaving ? 'Guardando...' : 'Guardar cambio'}
+            <Button
+              size="sm"
+              onClick={handleSave}
+              disabled={isSaving || !hasChange || blockDelivery}
+              className="min-w-[100px]"
+            >
+              {isSaving ? 'Guardando...' : blockDelivery ? 'Cobrar primero' : 'Guardar cambio'}
             </Button>
           )}
         </div>

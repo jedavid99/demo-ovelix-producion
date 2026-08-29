@@ -1,8 +1,8 @@
 import React from 'react';
-import { Input } from '@/shared/components/ui/input';
-import { Badge } from '@/shared/components/ui/badge';
-import type { FormData } from './RepairEdit.types';
+import { CreditCard } from 'lucide-react';
 import { formatCurrency } from './RepairEdit.types';
+import type { FormData } from './RepairEdit.types';
+import { inputClass, selectClass, labelClass } from './editStyles';
 
 const METODO_PAGO_OPTIONS = [
   { value: 'efectivo', label: 'Efectivo' },
@@ -45,50 +45,55 @@ export const EditPaymentForm: React.FC<EditPaymentFormProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium">Estado de pago</span>
-          <Badge
-            variant={formData.pagado ? 'success' : 'destructive'}
-            className="text-xs"
+      {/* Toggle de pago */}
+      <div className="rounded-xl border-2 border-border p-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
+              <CreditCard className="h-4 w-4 text-primary" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">Estado de pago</p>
+              <p className="text-xs text-muted-foreground">
+                {formData.pagado ? 'Pago registrado — no se puede revertir' : 'Marcar como pagado'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleTogglePagado}
+            disabled={isPaidLocked}
+            aria-checked={formData.pagado}
+            role="switch"
+            className={`
+              relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors
+              ${formData.pagado ? 'bg-primary' : 'bg-input'}
+              ${isPaidLocked ? 'opacity-70 cursor-not-allowed' : ''}
+            `}
           >
-            {formData.pagado ? 'Pagado' : 'Pendiente'}
-          </Badge>
+            <span
+              className={`
+                pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-lg transition-transform
+                ${formData.pagado ? 'translate-x-5' : 'translate-x-0'}
+              `}
+            />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={handleTogglePagado}
-          disabled={isPaidLocked}
-          aria-disabled={isPaidLocked}
-          title={isPaidLocked ? 'Una vez pagado, el estado de pago no se puede modificar' : undefined}
-          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 ${
-            formData.pagado ? 'bg-success' : 'bg-muted'
-          } ${isPaidLocked ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
-        >
-          <span
-            className={`inline-block h-4 w-4 transform rounded-full bg-card transition-transform ${
-              formData.pagado ? 'translate-x-6' : 'translate-x-1'
-            }`}
-          />
-        </button>
+        {isPaidLocked && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            El estado de pago ya fue registrado como Pagado y no puede modificarse.
+          </p>
+        )}
       </div>
-      {isPaidLocked && (
-        <p className="text-xs text-muted-foreground">
-          El estado de pago ya fue registrado como Pagado y no puede modificarse.
-        </p>
-      )}
 
-      <div>
-        <label className="block text-sm font-medium text-foreground mb-1">
-          Método de Pago
-        </label>
+      {/* Método de pago */}
+      <div className="space-y-1.5">
+        <label className={labelClass}>Método de Pago</label>
         <select
           value={formData.metodo_pago}
-          onChange={(e) =>
-            setFormData({ ...formData, metodo_pago: e.target.value })
-          }
+          onChange={(e) => setFormData({ ...formData, metodo_pago: e.target.value })}
           disabled={isPaidLocked}
-          className="w-full h-9 rounded-md border border-input bg-background px-3 py-1 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className={selectClass}
         >
           <option value="">Seleccionar método</option>
           {METODO_PAGO_OPTIONS.map((opt) => (
@@ -99,26 +104,27 @@ export const EditPaymentForm: React.FC<EditPaymentFormProps> = ({
         </select>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="p-3 bg-muted rounded-lg">
-          <p className="text-xs text-muted-foreground">Total de la reparación</p>
-          <p className="text-lg font-bold text-foreground">
+      {/* Resumen de montos */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="rounded-xl border-2 border-border p-4">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">Total reparación</p>
+          <p className="text-lg font-bold font-mono text-foreground">
             {formatCurrency(formData.total_reparacion)}
           </p>
         </div>
-        <div className="p-3 bg-muted rounded-lg">
-          <label htmlFor="montoPagado" className="text-xs text-muted-foreground">
+        <div className="rounded-xl border-2 border-border p-4">
+          <label htmlFor="montoPagado" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">
             Monto pagado
           </label>
-          <Input
+          <input
             id="montoPagado"
             type="number"
             step="0.01"
             min="0"
-            value={formData.monto_pagado || 0}
+            value={formData.monto_pagado || ''}
             onChange={handleMontoPagadoChange}
-            className="mt-1 h-8 text-lg font-bold bg-transparent border-0 p-0 focus-visible:ring-0"
             disabled={isPaidLocked}
+            className={`${inputClass} font-mono font-bold text-lg h-auto py-1`}
           />
         </div>
       </div>

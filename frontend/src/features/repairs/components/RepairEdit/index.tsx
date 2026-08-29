@@ -1,14 +1,7 @@
 import React from 'react';
 import { useParams } from 'react-router-dom';
 import { Save, Loader2, ClipboardList, Package, DollarSign, Settings, Shield, History } from 'lucide-react';
-import { Button } from '@/shared/components/ui/button';
 import { Skeleton } from '@/shared/components/ui/skeleton';
-import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from '@/shared/components/ui/accordion';
 import { useRepairEdit } from './useRepairEdit';
 import { EditHeader } from './EditHeader';
 import { EditStatusForm } from './EditStatusForm';
@@ -24,13 +17,72 @@ import { RepairTimeline } from '../RepairTimeline';
 
 function LoadingSkeleton() {
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-6 lg:p-8 space-y-6">
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-24 w-full rounded-lg" />
-      <Skeleton className="h-12 w-full rounded-lg" />
-      <Skeleton className="h-64 w-full rounded-lg" />
-      <Skeleton className="h-48 w-full rounded-lg" />
-      <Skeleton className="h-32 w-full rounded-lg" />
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-background -m-4 md:-m-6 p-4 md:p-6">
+      <div className="max-w-4xl mx-auto space-y-5">
+        <Skeleton className="h-24 w-full rounded-xl" />
+        <Skeleton className="h-8 w-32 rounded-lg" />
+        <Skeleton className="h-16 w-full rounded-xl" />
+        <Skeleton className="h-48 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full rounded-xl" />
+        <Skeleton className="h-24 w-full rounded-xl" />
+        <Skeleton className="h-20 w-full rounded-xl" />
+      </div>
+    </div>
+  );
+}
+
+interface AccordionSectionProps {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  badge?: number;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}
+
+function AccordionSection({ id, title, description, icon, badge, defaultOpen = false, children }: AccordionSectionProps) {
+  const [isOpen, setIsOpen] = React.useState(defaultOpen);
+
+  return (
+    <div className={`rounded-xl border-2 bg-card shadow-sm overflow-hidden transition-colors ${isOpen ? 'border-primary/30' : 'border-border'}`}>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-muted/30"
+        aria-expanded={isOpen}
+      >
+        <div className="flex items-center gap-3">
+          <div className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${isOpen ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+            {icon}
+          </div>
+          <div>
+            <span className="font-semibold text-sm text-foreground">{title}</span>
+            <p className="text-xs text-muted-foreground">{description}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {badge !== undefined && badge > 0 && (
+            <span className="text-xs bg-primary/10 text-primary rounded-full px-2 py-0.5 font-medium">
+              {badge}
+            </span>
+          )}
+          <svg
+            className={`h-4 w-4 text-muted-foreground transition-transform ${isOpen ? 'rotate-180' : ''}`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+      {isOpen && (
+        <div className="border-t border-border px-5 pb-5 pt-4">
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -53,153 +105,133 @@ export default function RepairEdit() {
   } = useRepairEdit(id);
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/30">
-        <LoadingSkeleton />
-      </div>
-    );
+    return <LoadingSkeleton />;
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/30">
-      <main className="max-w-4xl mx-auto p-4 md:p-6 lg:p-8 pb-28">
-        <EditHeader repairData={repairData} formData={formData} setFormData={setFormData} />
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-background -m-4 md:-m-6 p-4 md:p-6">
+      <main className="max-w-4xl mx-auto pb-28 space-y-5">
+        <EditHeader repairData={repairData} formData={formData} />
 
-        <Accordion
-          type="multiple"
-          defaultValue={['diagnostico', 'repuestos-costos', 'pago', 'historial']}
-          className="space-y-4"
+        <AccordionSection
+          id="diagnostico"
+          title="Diagnóstico"
+          description="Problema, diagnóstico y reparación realizada"
+          icon={<ClipboardList className="h-4 w-4" />}
+          defaultOpen={true}
         >
-          <AccordionItem value="diagnostico" className="rounded-xl border bg-card shadow-sm overflow-hidden">
-            <AccordionTrigger className="px-5 py-4 bg-muted/30 hover:bg-muted/50 data-[state=open]:border-b data-[state=open]:border-border">
-              <div className="flex items-center gap-2.5">
-                <ClipboardList className="h-4 w-4 text-muted-foreground" />
-                <span className="font-semibold text-sm">Diagnóstico</span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-4">
-              <EditStatusForm formData={formData} setFormData={setFormData} />
-            </AccordionContent>
-          </AccordionItem>
+          <EditStatusForm formData={formData} setFormData={setFormData} />
+        </AccordionSection>
 
-          <AccordionItem value="repuestos-costos" className="rounded-xl border bg-card shadow-sm overflow-hidden">
-            <AccordionTrigger className="px-5 py-4 bg-muted/30 hover:bg-muted/50 data-[state=open]:border-b data-[state=open]:border-border">
-              <div className="flex items-center gap-2.5">
-                <Package className="h-4 w-4 text-muted-foreground" />
-                <span className="font-semibold text-sm">Repuestos y Costos</span>
-                {repuestos.length > 0 && (
-                  <span className="ml-auto mr-2 text-xs bg-primary/10 text-primary rounded-full px-2 py-0.5 font-medium">
-                    {repuestos.length}
-                  </span>
-                )}
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-4 space-y-6">
-              <EditPartsForm
-                repuestos={repuestos}
-                nuevoRepuesto={nuevoRepuesto}
-                setNuevoRepuesto={setNuevoRepuesto}
-                agregarRepuesto={agregarRepuesto}
-                eliminarRepuesto={eliminarRepuesto}
-              />
-              <div className="border-t pt-6">
-                <EditCostsForm formData={formData} setFormData={setFormData} />
-              </div>
-            </AccordionContent>
-          </AccordionItem>
+        <AccordionSection
+          id="repuestos-costos"
+          title="Repuestos y Costos"
+          description="Gestionar repuestos y definir costos"
+          icon={<Package className="h-4 w-4" />}
+          badge={repuestos.length}
+          defaultOpen={true}
+        >
+          <EditPartsForm
+            repuestos={repuestos}
+            nuevoRepuesto={nuevoRepuesto}
+            setNuevoRepuesto={setNuevoRepuesto}
+            agregarRepuesto={agregarRepuesto}
+            eliminarRepuesto={eliminarRepuesto}
+          />
+          <div className="border-t border-border mt-4 pt-4">
+            <EditCostsForm formData={formData} setFormData={setFormData} />
+          </div>
+        </AccordionSection>
 
-          <AccordionItem value="pago" className="rounded-xl border bg-card shadow-sm overflow-hidden">
-            <AccordionTrigger className="px-5 py-4 bg-muted/30 hover:bg-muted/50 data-[state=open]:border-b data-[state=open]:border-border">
-              <div className="flex items-center gap-2.5">
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-                <span className="font-semibold text-sm">Pago</span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-4">
-              <EditPaymentForm formData={formData} setFormData={setFormData} />
-            </AccordionContent>
-          </AccordionItem>
+        <AccordionSection
+          id="pago"
+          title="Pago"
+          description="Estado de pago y método de cobro"
+          icon={<DollarSign className="h-4 w-4" />}
+          defaultOpen={true}
+        >
+          <EditPaymentForm formData={formData} setFormData={setFormData} />
+        </AccordionSection>
 
-          <AccordionItem value="avanzado" className="rounded-xl border bg-card shadow-sm overflow-hidden">
-            <AccordionTrigger className="px-5 py-4 bg-muted/30 hover:bg-muted/50 data-[state=open]:border-b data-[state=open]:border-border">
-              <div className="flex items-center gap-2.5">
-                <Settings className="h-4 w-4 text-muted-foreground" />
-                <span className="font-semibold text-sm">Configuración Avanzada</span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-4 space-y-6">
-              <EditAssignmentForm formData={formData} setFormData={setFormData} />
-              <div className="border-t pt-6">
-                <EditNotesForm formData={formData} setFormData={setFormData} />
-              </div>
-              <div className="border-t pt-6">
-                <EditSecurityForm formData={formData} setFormData={setFormData} />
-              </div>
-              <div className="border-t pt-6">
-                <EditHardwareForm formData={formData} setFormData={setFormData} />
-              </div>
-            </AccordionContent>
-          </AccordionItem>
+        <AccordionSection
+          id="avanzado"
+          title="Configuración Avanzada"
+          description="Técnico, notas, seguridad y hardware"
+          icon={<Settings className="h-4 w-4" />}
+        >
+          <div className="space-y-5">
+            <EditAssignmentForm formData={formData} setFormData={setFormData} />
+            <div className="border-t border-border pt-4">
+              <EditNotesForm formData={formData} setFormData={setFormData} />
+            </div>
+            <div className="border-t border-border pt-4">
+              <EditSecurityForm formData={formData} setFormData={setFormData} repairData={repairData} />
+            </div>
+            <div className="border-t border-border pt-4">
+              <EditHardwareForm formData={formData} setFormData={setFormData} />
+            </div>
+          </div>
+        </AccordionSection>
 
-          {repairData && (
-            <AccordionItem value="garantia" className="rounded-xl border bg-card shadow-sm overflow-hidden">
-              <AccordionTrigger className="px-5 py-4 bg-muted/30 hover:bg-muted/50 data-[state=open]:border-b data-[state=open]:border-border">
-                <div className="flex items-center gap-2.5">
-                  <Shield className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-semibold text-sm">Garantía</span>
-                </div>
-              </AccordionTrigger>
-              <AccordionContent className="px-5 pb-5 pt-4">
-                <GarantiaProgress
-                  tiene_garantia={repairData.tiene_garantia || false}
-                  fecha_inicio_garantia={repairData.fecha_inicio_garantia}
-                  fecha_fin_garantia={repairData.fecha_fin_garantia}
-                  garantia_duracion={repairData.garantia_duracion}
-                  garantia_unidad={repairData.garantia_unidad}
-                />
-              </AccordionContent>
-            </AccordionItem>
-          )}
+        {repairData && (
+          <AccordionSection
+            id="garantia"
+            title="Garantía"
+            description="Estado y vigencia de la garantía"
+            icon={<Shield className="h-4 w-4" />}
+          >
+            <GarantiaProgress
+              tiene_garantia={repairData.tiene_garantia || false}
+              fecha_inicio_garantia={repairData.fecha_inicio_garantia}
+              fecha_fin_garantia={repairData.fecha_fin_garantia}
+              garantia_duracion={repairData.garantia_duracion}
+              garantia_unidad={repairData.garantia_unidad}
+            />
+          </AccordionSection>
+        )}
 
-          <AccordionItem value="historial" className="rounded-xl border bg-card shadow-sm overflow-hidden">
-            <AccordionTrigger className="px-5 py-4 bg-muted/30 hover:bg-muted/50 data-[state=open]:border-b data-[state=open]:border-border">
-              <div className="flex items-center gap-2.5">
-                <History className="h-4 w-4 text-muted-foreground" />
-                <span className="font-semibold text-sm">Historial</span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent className="px-5 pb-5 pt-4">
-              <RepairTimeline repairId={id || ''} />
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
+        <AccordionSection
+          id="historial"
+          title="Historial"
+          description="Cambios de estado anteriores"
+          icon={<History className="h-4 w-4" />}
+        >
+          <RepairTimeline repairId={id || ''} />
+        </AccordionSection>
       </main>
 
+      {/* Sticky save bar */}
       <div className="fixed bottom-0 left-0 right-0 border-t border-border bg-background/95 backdrop-blur-md z-50">
-        <div className="max-w-4xl mx-auto px-4 md:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="max-w-4xl mx-auto px-4 md:px-6 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
-            <span className="hidden sm:inline">
-              {repairData?.dispositivo || 'Reparación'}
+            <span className="hidden sm:inline font-medium">
+              {repairData?.numero_reparacion || 'Reparación'}
             </span>
+            {repairData?.cliente_nombre && (
+              <>
+                <span className="hidden sm:inline text-muted-foreground/50">·</span>
+                <span className="hidden sm:inline">{repairData.cliente_nombre}</span>
+              </>
+            )}
           </div>
-          <Button
+          <button
+            type="button"
             onClick={handleSave}
             disabled={saving}
-            size="lg"
-            className="w-full sm:w-auto px-8 shadow-xl hover:shadow-2xl transition-all"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl bg-primary px-6 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
           >
             {saving ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
                 Guardando...
               </>
             ) : (
               <>
-                <Save className="h-4 w-4 mr-2" />
+                <Save className="h-4 w-4" />
                 Guardar Cambios
               </>
             )}
-          </Button>
+          </button>
         </div>
       </div>
     </div>

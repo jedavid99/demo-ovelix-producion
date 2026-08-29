@@ -720,13 +720,7 @@ export const BudgetCreate: React.FC<BudgetCreateProps> = ({
           {/* Comprobante (sidebar) */}
           <div className="lg:sticky lg:top-6 lg:self-start">
             <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-              {/* Header decorativo con stripe */}
-              <div className="bg-[repeating-linear-gradient(45deg,#F59E0B_0_8px,#111827_8px_16px)] px-4 py-3">
-                <div className="flex items-center justify-between">
-                  
-                  
-                </div>
-              </div>
+              
 
               <div className="p-5">
                 <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
