@@ -107,7 +107,7 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
   if (logoData) {
     try {
       const fmt = detectFormat(logoData);
-      pdf.addImage(logoData, fmt, margin, y, 18, 18);
+      pdf.addImage(logoData, fmt, margin, y, 30, 30);
       logoLoaded = true;
     } catch (e) {
       console.warn('[serviceOrderPDF] addImage error:', e);
@@ -115,18 +115,19 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
   }
   if (!logoLoaded) drawInitial(pdf, margin, y, pr, pg, pb);
 
+  const logoOffset = 34;
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(14);
+  pdf.setFontSize(16);
   pdf.setTextColor(pr, pg, pb);
-  pdf.text(biz.name || 'TechFix', margin + 22, y + 7);
+  pdf.text(biz.name || 'TechFix', margin + logoOffset, y + 9);
 
-  let infoY = y + 12;
+  let infoY = y + 14;
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(7);
   pdf.setTextColor(...grayColor);
-  if (biz.address) { pdf.text(biz.address, margin + 22, infoY); infoY += 4; }
-  if (biz.cuit) { pdf.text(`CUIT: ${biz.cuit}`, margin + 22, infoY); infoY += 4; }
-  if (biz.email) { pdf.text(biz.email, margin + 22, infoY); infoY += 4; }
+  if (biz.address) { pdf.text(biz.address, margin + logoOffset, infoY); infoY += 4; }
+  if (biz.cuit) { pdf.text(`CUIT: ${biz.cuit}`, margin + logoOffset, infoY); infoY += 4; }
+  if (biz.email) { pdf.text(biz.email, margin + logoOffset, infoY); infoY += 4; }
 
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(7);
@@ -143,7 +144,7 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
     : new Date().toLocaleDateString('es-AR');
   pdf.text(`Fecha: ${fechaStr}`, pageWidth - margin, y + 16, { align: 'right' });
 
-  y += 22;
+  y += 34;
 
   // ═══ CLIENTE / DISPOSITIVO / IMEI / DNI ═══
   const quarter = contentWidth / 4;
@@ -372,9 +373,9 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
 
 function drawInitial(pdf: jsPDF, x: number, y: number, r: number, g: number, b: number) {
   pdf.setFillColor(r, g, b);
-  pdf.roundedRect(x, y, 18, 18, 3, 3, 'F');
+  pdf.roundedRect(x, y, 30, 30, 4, 4, 'F');
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(13);
+  pdf.setFontSize(16);
   pdf.setTextColor(255, 255, 255);
-  pdf.text('T', x + 9, y + 12, { align: 'center' });
+  pdf.text('T', x + 15, y + 20, { align: 'center' });
 }

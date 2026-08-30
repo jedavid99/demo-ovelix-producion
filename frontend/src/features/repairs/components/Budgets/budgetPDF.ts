@@ -89,7 +89,7 @@ export async function generateBudgetPDF(budget: Budget): Promise<jsPDF> {
       const logoData = await imageToDataUrl(businessInfo.logoUrl, businessInfo.logoDataUrl);
       if (logoData) {
         const fmt = detectFormat(logoData);
-        pdf.addImage(logoData, fmt, margin, y, 18, 18);
+        pdf.addImage(logoData, fmt, margin, y, 30, 30);
         logoLoaded = true;
       }
     } catch (e) {
@@ -98,22 +98,22 @@ export async function generateBudgetPDF(budget: Budget): Promise<jsPDF> {
   }
   if (!logoLoaded) {
     pdf.setFillColor(...colors.primary);
-    pdf.roundedRect(margin, y, 21, 21, 3, 3, 'F');
+    pdf.roundedRect(margin, y, 30, 30, 4, 4, 'F');
     setStyle(pdf, 16, 'bold', [255, 255, 255]);
-    pdf.text('O', margin + 10.5, y + 15, { align: 'center' });
+    pdf.text('O', margin + 15, y + 20, { align: 'center' });
   }
 
-  value(pdf, businessInfo.name || 'OVELIX', margin + 28, y + 6.5, { size: 16, bold: true }, colors);
-  value(pdf, businessInfo.address, margin + 28, y + 12, { size: 8, color: colors.gray }, colors);
+  value(pdf, businessInfo.name || 'OVELIX', margin + 34, y + 9, { size: 16, bold: true }, colors);
+  value(pdf, businessInfo.address, margin + 34, y + 14, { size: 8, color: colors.gray }, colors);
   const contactParts = [businessInfo.phone && `Tel: ${businessInfo.phone}`, businessInfo.email && `Email: ${businessInfo.email}`]
     .filter(Boolean)
     .join('  \u00B7  ');
-  value(pdf, contactParts, margin + 28, y + 16.5, { size: 7.5, color: colors.gray }, colors);
+  value(pdf, contactParts, margin + 34, y + 19, { size: 7.5, color: colors.gray }, colors);
 
   label(pdf, 'PRESUPUESTO', pageWidth - margin, y + 4, 'right', colors);
   value(pdf, `#${numero}`, pageWidth - margin, y + 13, { size: 18, bold: true, color: colors.primary, align: 'right' }, colors);
   label(pdf, `Fecha: ${budget.date.toLocaleDateString('es-AR')}`, pageWidth - margin, y + 18.5, 'right', colors);
-  const headerH = 24;
+  const headerH = 34;
   y += headerH + 4;
   pdf.setDrawColor(...colors.border);
   pdf.line(margin, y, pageWidth - margin, y);

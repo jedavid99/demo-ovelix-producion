@@ -85,19 +85,34 @@ export function ProfitChart({ totalProfit30d, salesData, loading, period = '7d' 
 
         <div className="mt-6">
           <p className="text-xs text-muted-foreground mb-3">Ingresos diarios ({period === '30d' ? '30 días' : '7 días'})</p>
-          <div className="flex items-end gap-2 h-24">
-            {salesData.map((day, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                <div
-                  className="w-full rounded-t-md transition-all duration-500"
-                  style={{
-                    height: `${Math.max((day.ingresos / maxDay) * 100, 4)}%`,
-                    background: 'linear-gradient(to top, #1e3f57, #3c517d)',
-                  }}
-                />
-                <span className="text-[10px] text-muted-foreground">{day.name}</span>
-              </div>
-            ))}
+          <div className="flex items-end gap-1.5 h-32">
+            {salesData.map((day, i) => {
+              const barHeight = maxDay > 0 ? Math.max((day.ingresos / maxDay) * 100, 4) : 4;
+              const hasValue = day.ingresos > 0;
+              return (
+                <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+                  {hasValue && (
+                    <span className="text-[9px] font-medium text-muted-foreground leading-none">
+                      {day.ingresos >= 1000 ? `$${(day.ingresos / 1000).toFixed(1)}k` : `$${day.ingresos}`}
+                    </span>
+                  )}
+                  <div
+                    className="w-full rounded-t-md transition-all duration-500 relative group cursor-pointer"
+                    style={{
+                      height: `${barHeight}%`,
+                      background: hasValue
+                        ? 'linear-gradient(to top, #1e3f57, #3c517d)'
+                        : 'linear-gradient(to top, #e2e8f0, #cbd5e1)',
+                    }}
+                  >
+                    <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
+                      {formatCurrency(day.ingresos)}
+                    </div>
+                  </div>
+                  <span className="text-[10px] text-muted-foreground">{day.name}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </CardContent>
