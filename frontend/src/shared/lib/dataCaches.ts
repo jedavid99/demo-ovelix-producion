@@ -6,6 +6,10 @@ import { stockService } from '@/services/stockService';
 import { budgetRequestsApi } from '@/features/budgetRequests/services/budgetRequestsApi';
 import { repairCostsApi } from '@/features/repairCosts/services/repairCostsApi';
 import { settingsApi } from '@/features/settings/services/settingsApi';
+import { budgetsApi, dtoToBudget } from '@/features/repairs/components/Budgets/budgetsApi';
+import type { Budget } from '@/features/repairs/components/Budgets/Budgets.types';
+import { repairApi } from '@/features/repairs/services/repairApi';
+import type { Repair } from '@/features/repairs/types/repairs.types';
 import type { Client } from '@/features/clients/types/clients.types';
 import type { Sale, SaleFilters, SaleListMeta } from '@/types/sale.types';
 import type { Expense, ExpenseFilters, ExpenseListMeta, ExpenseSummary } from '@/types/expense.types';
@@ -118,6 +122,42 @@ export async function repairCostsData(): Promise<{ costs: RepairCost[]; taxRates
   };
 }
 
+export function budgetsCacheKey(): string {
+  return 'standalone-budgets';
+}
+
+export async function budgetsData(): Promise<Budget[]> {
+  const res = await budgetsApi.list({ page: 1, limit: 500 });
+  return res.data.map(dtoToBudget);
+}
+
+export function repairsCacheKey(): string {
+  return 'repairs:list';
+}
+
+export async function repairsData(): Promise<{ repairs: Repair[]; total: number }> {
+  const clientsResponse = await repairApi.getClients(1000);
+  const clientDniMap = (Array.isArray(clientsResponse) ? clientsResponse : []).reduce<Record<string, string | null>>(
+    (acc, client: { id?: string; dni?: string | null }) => {
+      if (client.id) acc[client.id] = client.dni || null;
+      return acc;
+    },
+    {},
+  );
+
+  const rawArray = await repairApi.getRepairs(1000, 'updated_at:desc');
+  const repairsArray = (Array.isArray(rawArray) ? rawArray : []).map((r: any) => ({
+    ...r,
+    cliente_nombre: r.cliente_nombre || r.cliente?.nombre_completo || 'Cliente no especificado',
+    dni: r.dni || r.cliente?.dni || clientDniMap[r.cliente_id] || null,
+    problema_reportado: r.problema_reportado || 'Sin problema',
+    categoria_dispositivo: r.categoria_dispositivo || 'Sin categoría',
+    estado: r.estado?.toLowerCase() || r.estado,
+  }));
+
+  return { repairs: repairsArray, total: repairsArray.length };
+}
+
 export function warmDataCaches(): void {
   getListCache<Client[]>(clientsCacheKey()).fetch(() => clientsData()).catch(() => {});
   getListCache<{ sales: Sale[]; meta: SaleListMeta | null }>(salesCacheKey({ page: 1, limit: 10 }))
@@ -130,5 +170,11 @@ export function warmDataCaches(): void {
     .catch(() => {});
   getListCache<{ costs: RepairCost[]; taxRates: TaxRate[] }>(repairCostsCacheKey())
     .fetch(() => repairCostsData())
+    .catch(() => {});
+  getListCache<Budget[]>(budgetsCacheKey())
+    .fetch(() => budgetsData())
+    .catch(() => {});
+  getListCache<{ repairs: Repair[]; total: number }>(repairsCacheKey())
+    .fetch(() => repairsData())
     .catch(() => {});
 }

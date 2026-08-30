@@ -1,13 +1,16 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { exportToCSV } from '@/shared/lib/export';
 import { toast } from '@/shared/components/ui/use-toast';
+import { useListCache } from '@/shared/hooks/useListCache';
+import { budgetsCacheKey, budgetsData } from '@/shared/lib/dataCaches';
 import { settingsApi } from '@/features/settings/services/settingsApi';
 import type { TaxRate } from '@/features/settings/types/settings.types';
 import type { Budget, NewBudget, BudgetErrors } from './Budgets.types';
 import { initialNewBudget, ITEMS_PER_PAGE, newBudgetItem } from './Budgets.types';
 import { budgetsApi, dtoToBudget, newBudgetToPayload, budgetToNewBudget } from './budgetsApi';
+import { useEffect } from 'react';
 
 const getErrorMessage = (err: unknown): string => {
   if (typeof err === 'object' && err !== null) {
@@ -18,64 +21,25 @@ const getErrorMessage = (err: unknown): string => {
   return '';
 };
 
-const LIST_LIMIT = 500;
-
 export const useBudgets = () => {
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const { data: budgets, loading, error, refresh } = useListCache<Budget[]>(
+    budgetsCacheKey(),
+    budgetsData,
+  );
+
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [budgets, setBudgets] = useState<Budget[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Opciones configurables por el admin (porcentajes y categorías de equipo)
   const [taxRates, setTaxRates] = useState<TaxRate[]>([]);
   const [deviceCategories, setDeviceCategories] = useState<string[]>([]);
 
-  // Estado del modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBudgetId, setEditingBudgetId] = useState<string | null>(null);
   const [newBudget, setNewBudget] = useState<NewBudget>(initialNewBudget);
   const [errors, setErrors] = useState<BudgetErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const loadBudgets = useCallback(async (): Promise<Budget[]> => {
-    const res = await budgetsApi.list({ page: 1, limit: LIST_LIMIT });
-    return res.data.map(dtoToBudget);
-  }, []);
-
-  const fetchBudgets = useCallback(async () => {
-    try {
-      setBudgets(await loadBudgets());
-      setError(false);
-    } catch {
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
-  }, [loadBudgets]);
-
-  // Cargar presupuestos
-  useEffect(() => {
-    let active = true;
-    loadBudgets()
-      .then((data) => {
-        if (!active) return;
-        setBudgets(data);
-        setError(false);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setError(true);
-        setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [loadBudgets]);
-
-  // Cargar porcentajes y categorías del admin al montar
   useEffect(() => {
     let active = true;
     (async () => {
@@ -95,13 +59,10 @@ export const useBudgets = () => {
         setDeviceCategories([]);
       }
     })();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
 
-  // Filtrar presupuestos
-  const filteredBudgets = budgets.filter((budget) => {
+  const filteredBudgets = (budgets || []).filter((budget) => {
     const matchesSearch =
       budget.clientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       budget.device.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -110,38 +71,25 @@ export const useBudgets = () => {
     return matchesSearch && matchesStatus;
   });
 
-  // KPIs
   const totalBudgets = filteredBudgets.length;
   const totalPending = filteredBudgets.filter((b) => b.status === 'Pendiente').length;
   const totalApproved = filteredBudgets.filter((b) => b.status === 'Aprobado').length;
   const totalValue = filteredBudgets.reduce((sum, b) => sum + b.total, 0);
 
-  // Datos para gráfico de estado
   const statusData = [
     { name: 'Pendiente', value: totalPending },
     { name: 'Aprobado', value: totalApproved },
-    {
-      name: 'Rechazado',
-      value: filteredBudgets.filter((b) => b.status === 'Rechazado').length,
-    },
-    {
-      name: 'Completado',
-      value: filteredBudgets.filter((b) => b.status === 'Completado').length,
-    },
-    {
-      name: 'Vencido',
-      value: filteredBudgets.filter((b) => b.status === 'Vencido').length,
-    },
+    { name: 'Rechazado', value: filteredBudgets.filter((b) => b.status === 'Rechazado').length },
+    { name: 'Completado', value: filteredBudgets.filter((b) => b.status === 'Completado').length },
+    { name: 'Vencido', value: filteredBudgets.filter((b) => b.status === 'Vencido').length },
   ].filter((d) => d.value > 0);
 
-  // Paginación
   const paginatedBudgets = filteredBudgets.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE
   );
   const totalPages = Math.ceil(filteredBudgets.length / ITEMS_PER_PAGE);
 
-  // Exportar CSV
   const handleExport = useCallback(() => {
     const csvData = filteredBudgets.map((budget) => ({
       ID: budget.numero || budget.id,
@@ -157,12 +105,9 @@ export const useBudgets = () => {
   }, [filteredBudgets]);
 
   const handleRetry = useCallback(() => {
-    setError(false);
-    setLoading(true);
-    fetchBudgets();
-  }, [fetchBudgets]);
+    refresh();
+  }, [refresh]);
 
-  // Helper puro para recalcular totales
   const recalcFromItems = (items: NewBudget['items'], taxRatePorct: number, _sumaTotal: boolean, incluyeIva: boolean, ivaPorcentaje: number) => {
     const baseTotal = items.reduce((sum, it) => sum + (Number(it.price) || 0), 0);
     const pct = Number(taxRatePorct) || 0;
@@ -175,40 +120,29 @@ export const useBudgets = () => {
     return { baseTotal, total, totalBeforeIva, ivaAmount };
   };
 
-  // Manejadores del modal
   const handleNewBudgetChange = useCallback(
     (field: string, value: string | number | boolean) => {
       setNewBudget((prev) => {
         const next = { ...prev, [field]: value } as NewBudget;
-
-        // Al elegir el tipo, si no hay líneas, iniciar una primera línea de producto
         if (field === 'tipo' && value && next.items.length === 0) {
           next.items = [newBudgetItem()];
         }
-
-        // Al elegir un porcentaje, guardar su valor
         if (field === 'taxRateId') {
           const rate = taxRates.find((r) => r.id === value);
           next.taxRateId = String(value);
           next.taxRateName = rate?.nombre || '';
           next.taxRatePorct = Number(rate?.porcentaje) || 0;
         }
-
-        // Vigencia en días (1-365)
         if (field === 'vigenciaDias') {
           const parsed = Math.max(1, Math.min(365, Math.floor(Number(value)) || 7));
           next.vigenciaDias = parsed;
         }
-
         if (field === 'sumaTotal') {
           next.sumaTotal = Boolean(value);
         }
-
-        // Recalcular totales siempre (respetando porcentaje por ítem y modo opciones)
         const totals = recalcFromItems(next.items, next.taxRatePorct, next.sumaTotal, next.incluyeIva, next.ivaPorcentaje);
         next.baseTotal = totals.baseTotal;
         next.total = totals.total;
-
         return next;
       });
       if (errors[field as keyof BudgetErrors]) {
@@ -222,9 +156,7 @@ export const useBudgets = () => {
     (id: string, field: 'deviceType' | 'device' | 'price' | 'aplicaPorcentaje', value: string | number | boolean) => {
       setNewBudget((prev) => {
         const items = prev.items.map((it) =>
-          it.id === id
-            ? { ...it, [field]: field === 'price' ? Number(value) || 0 : value }
-            : it
+          it.id === id ? { ...it, [field]: field === 'price' ? Number(value) || 0 : value } : it
         );
         const { baseTotal, total } = recalcFromItems(items, prev.taxRatePorct, prev.sumaTotal, prev.incluyeIva, prev.ivaPorcentaje);
         return { ...prev, items, baseTotal, total };
@@ -287,19 +219,17 @@ export const useBudgets = () => {
     try {
       const payload = newBudgetToPayload(newBudget);
       if (editingBudgetId) {
-        const updated = await budgetsApi.update(editingBudgetId, payload);
-        const mapped = dtoToBudget(updated);
-        setBudgets((prev) => prev.map((b) => (b.id === editingBudgetId ? mapped : b)));
+        await budgetsApi.update(editingBudgetId, payload);
         toast({ title: 'Éxito', description: 'Presupuesto actualizado correctamente.' });
       } else {
-        const created = await budgetsApi.create(payload);
-        setBudgets((prev) => [dtoToBudget(created), ...prev]);
+        await budgetsApi.create(payload);
         toast({ title: 'Éxito', description: 'Presupuesto creado correctamente.' });
       }
       setIsModalOpen(false);
       setNewBudget(initialNewBudget);
       setEditingBudgetId(null);
       setErrors({});
+      refresh();
     } catch (err) {
       const message = getErrorMessage(err);
       toast({
@@ -310,11 +240,11 @@ export const useBudgets = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [newBudget, validateNewBudget, editingBudgetId]);
+  }, [newBudget, validateNewBudget, editingBudgetId, refresh]);
 
   const handleEditBudget = useCallback(
     (id: string) => {
-      const budget = budgets.find((b) => b.id === id);
+      const budget = (budgets || []).find((b) => b.id === id);
       if (!budget) return;
       setNewBudget(budgetToNewBudget(budget));
       setEditingBudgetId(id);
@@ -331,13 +261,12 @@ export const useBudgets = () => {
 
   return {
     loading,
-    error,
+    error: !!error,
     searchQuery,
     setSearchQuery,
     statusFilter,
     setStatusFilter,
-    budgets,
-    setBudgets,
+    budgets: budgets || [],
     currentPage,
     setCurrentPage,
     filteredBudgets,

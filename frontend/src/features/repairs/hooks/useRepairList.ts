@@ -1,50 +1,34 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useListCache } from '@/shared/hooks/useListCache';
+import { repairsCacheKey, repairsData } from '@/shared/lib/dataCaches';
 import { useRepairFilters } from './useRepairFilters';
 import { useRepairPagination } from './useRepairPagination';
 import { useRepairMutations } from './useRepairMutations';
-import { toast } from '@/shared/components/ui/use-toast';
-import { fetchRepairsData, getRepairsCache } from '../services/repairsCache';
 import type { Repair } from '../types/repairs.types';
 
 export const useRepairList = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [loading, setLoading] = useState(() => !getRepairsCache());
-  const [allRepairs, setAllRepairs] = useState<Repair[]>(() => getRepairsCache()?.repairs || []);
-  const [totalRepairs, setTotalRepairs] = useState(() => getRepairsCache()?.total || 0);
-  const [error, setError] = useState<string | null>(null);
 
-  const loadRepairs = useCallback(async () => {
-    try {
-      const cached = getRepairsCache();
-      if (!cached) setLoading(true);
-      setError(null);
-      const data = await fetchRepairsData();
-      setAllRepairs(data.repairs);
-      setTotalRepairs(data.total);
-    } catch (error: any) {
-      console.error('Error al cargar reparaciones:', error);
-      toast({ title: 'Error', description: 'No se pudieron cargar las reparaciones', variant: 'destructive' });
-      if (!getRepairsCache()) {
-        setError(error?.response?.data?.message || error?.message || 'No se pudieron cargar las reparaciones');
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const { data: cachedData, loading, error, refresh } = useListCache<{ repairs: Repair[]; total: number }>(
+    repairsCacheKey(),
+    repairsData,
+  );
 
-  useEffect(() => { loadRepairs(); }, [loadRepairs]);
+  const allRepairs = cachedData?.repairs || [];
+  const totalRepairs = cachedData?.total || 0;
+
   useEffect(() => {
     if (location.state?.reload) {
-      loadRepairs();
+      refresh();
       navigate(location.pathname, { replace: true, state: {} });
     }
-  }, [location, loadRepairs, navigate]);
+  }, [location, refresh, navigate]);
 
   const { filterStatus, setFilterStatus, searchQuery, setSearchQuery, filteredRepairs } = useRepairFilters(allRepairs);
   const { currentPage, setCurrentPage, paginatedRepairs, totalPages, totalFiltered } = useRepairPagination(filteredRepairs);
-  const mutations = useRepairMutations(loadRepairs, allRepairs);
+  const mutations = useRepairMutations(refresh, allRepairs);
 
   const pendingToday = allRepairs.filter((r) => r.estado === 'ingresado').length;
   const expiringSoon = allRepairs.filter((r) => r.estado === 'esperando_repuesto_local' || r.estado === 'esperando_repuesto_importacion').length;
@@ -61,16 +45,16 @@ export const useRepairList = () => {
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [mutations.activeDropdown, mutations.dropdownRefs]);
+  }, [mutations.activeDropdown]);
 
   return {
     currentPage, setCurrentPage,
     filterStatus, setFilterStatus,
     searchQuery, setSearchQuery,
-    loading, error, allRepairs, totalRepairs,
+    loading, error: error || null, allRepairs, totalRepairs,
     ...mutations,
     pendingToday, expiringSoon, readyToPickup, totalRevenue,
     filteredRepairs, paginatedRepairs, totalPages, totalFiltered,
-    loadRepairs,
+    loadRepairs: refresh,
   };
 };

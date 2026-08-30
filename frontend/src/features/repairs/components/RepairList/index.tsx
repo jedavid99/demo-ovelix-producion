@@ -36,6 +36,7 @@ export default function RepairsList() {
     setSelectedRepairIdForStatus,
     selectedRepairCurrentStatus,
     setSelectedRepairCurrentStatus,
+    selectedRepairPaymentData,
     pendingToday,
     expiringSoon,
     readyToPickup,
@@ -136,6 +137,7 @@ export default function RepairsList() {
           }}
           repairId={selectedRepairIdForStatus}
           currentStatus={selectedRepairCurrentStatus}
+          initialPaymentData={selectedRepairPaymentData}
           onSuccess={() => {
             loadRepairs();
           }}

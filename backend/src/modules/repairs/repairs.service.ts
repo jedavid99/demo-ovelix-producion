@@ -47,7 +47,6 @@ export class RepairsService {
 
   private readonly ESTADOS_FINALES = new Set<string>([
     EstadoReparacion.IRREPARABLE_ENTREGADO,
-    EstadoReparacion.GARANTIA_ENTREGADO,
     EstadoReparacion.GARANTIA_IRREPARABLE,
     EstadoReparacion.ABANDONADO_POR_CLIENTE,
     EstadoReparacion.CANCELADO_POR_CLIENTE,
@@ -541,8 +540,13 @@ export class RepairsService {
 
     let permitted: EstadoReparacion[];
 
-    if (tieneGarantia && !esGarantiaActual) {
-      // Repair is warranty but still in normal flow → only allow entering warranty flow
+    // Un equipo con garantía solo entra al flujo de garantía si YA fue entregado anteriormente
+    // (fecha_entrega indica que pasó por el flujo normal al menos una vez)
+    const fueEntregadoAnteriormente = repair.fecha_entrega !== null;
+    const esReingresoGarantia = tieneGarantia && fueEntregadoAnteriormente && !esGarantiaActual;
+
+    if (esReingresoGarantia) {
+      // Repair was delivered before with warranty → re-enter warranty flow
       permitted = [EstadoReparacion.EN_GARANTIA_REINGRESO];
     } else if (esGarantiaActual) {
       // Already in warranty flow → only allow higher warranty states

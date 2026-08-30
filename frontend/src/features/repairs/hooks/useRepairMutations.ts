@@ -36,6 +36,7 @@ export function useRepairMutations(onSuccess: () => void, allRepairs: Repair[] =
     setSelectedRepairIdForStatus: modals.setSelectedRepairIdForStatus,
     selectedRepairCurrentStatus: modals.selectedRepairCurrentStatus,
     setSelectedRepairCurrentStatus: modals.setSelectedRepairCurrentStatus,
+    selectedRepairPaymentData: modals.selectedRepairPaymentData,
     handleDelete: crud.handleDelete,
     confirmDelete: crud.confirmDelete,
     deleteConfirmOpen: crud.deleteConfirmOpen,

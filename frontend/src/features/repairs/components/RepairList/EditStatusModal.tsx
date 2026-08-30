@@ -7,21 +7,12 @@ import { toast } from '@/shared/components/ui/use-toast';
 import { repairService } from '@/services/repairService';
 import { ESTADOS_CONFIG } from '@/config/estadosReparacion.config';
 import { usePermittedStates } from '@/hooks/usePermittedStates';
-import api from '@/services/api';
-
-interface RepairPaymentData {
-  total_reparacion: number;
-  pagado: boolean;
-  abono: number;
-  metodo_pago?: string;
-}
+import type { ModalPaymentData } from '../../hooks/useRepairModals';
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(amount);
 
-// Estados que muestran recordatorio de cobro
 const ESTADOS_CON_RECUERDO_COBRO = ['LISTO_PARA_RETIRAR', 'GARANTIA_LISTO'];
-// Estado que bloquea si no está pagado
 const ESTADO_BLOQUEA_SIN_PAGO = 'ENTREGADO_AL_CLIENTE';
 
 interface EditStatusModalProps {
@@ -29,10 +20,18 @@ interface EditStatusModalProps {
   onClose: () => void;
   repairId: string;
   currentStatus: string;
+  initialPaymentData?: ModalPaymentData | null;
   onSuccess: () => void;
 }
 
-export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose, repairId, currentStatus, onSuccess }) => {
+export const EditStatusModal: React.FC<EditStatusModalProps> = ({
+  open,
+  onClose,
+  repairId,
+  currentStatus,
+  initialPaymentData,
+  onSuccess,
+}) => {
   const [selectedStatus, setSelectedStatus] = useState(currentStatus);
   const [actualCurrentStatus, setActualCurrentStatus] = useState(currentStatus);
   const [note, setNote] = useState('');
@@ -40,35 +39,17 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({ open, onClose,
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { permitted, loading: loadingPermitted } = usePermittedStates(repairId);
-  const [paymentData, setPaymentData] = useState<RepairPaymentData | null>(null);
+  const [paymentData, setPaymentData] = useState<ModalPaymentData | null>(initialPaymentData || null);
 
   useEffect(() => {
-    if (open && repairId) {
-      const exists = !!ESTADOS_CONFIG[currentStatus];
+    if (open) {
       setActualCurrentStatus(currentStatus);
-      setSelectedStatus(exists ? currentStatus : '');
+      setSelectedStatus(currentStatus);
       setNote('');
       setIsDropdownOpen(false);
-      setPaymentData(null);
-
-      api.get(`/repairs/${repairId}`)
-        .then((res) => {
-          const d = res.data?.data || res.data;
-          const status = d?.estado || currentStatus;
-          if (status !== currentStatus) {
-            setActualCurrentStatus(status);
-            if (ESTADOS_CONFIG[status]) setSelectedStatus(status);
-          }
-          setPaymentData({
-            total_reparacion: parseFloat(d?.total_reparacion) || parseFloat(d?.costo_estimado) || 0,
-            pagado: d?.pagado || false,
-            abono: parseFloat(d?.abono) || 0,
-            metodo_pago: d?.forma_pago || d?.metodo_pago || '',
-          });
-        })
-        .catch(() => {});
+      setPaymentData(initialPaymentData || null);
     }
-  }, [open, repairId, currentStatus]);
+  }, [open, currentStatus, initialPaymentData]);
 
   useEffect(() => {
     const h = (e: MouseEvent) => { if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) setIsDropdownOpen(false); };

@@ -14,6 +14,10 @@ export interface Repair {
   total_reparacion?: number;
   fecha_ingreso?: string;
   tecnico_asignado_id?: string;
+  pagado?: boolean;
+  abono?: number;
+  forma_pago?: string;
+  costo_estimado?: number;
 }
 
 export interface StatusStyle {
