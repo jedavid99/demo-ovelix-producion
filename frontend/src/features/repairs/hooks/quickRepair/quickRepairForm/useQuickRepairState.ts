@@ -33,7 +33,9 @@ export function useQuickRepairState() {
 
   const [issue, setIssue] = useState('');
   const [priority, setPriority] = useState('medium');
+  const [estado, setEstado] = useState('INGRESADO');
   const [estimatedCost, setEstimatedCost] = useState('');
+  const [totalReparacion, setTotalReparacion] = useState('');
   const [deposit, setDeposit] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('');
   const [notes, setNotes] = useState('');
@@ -61,7 +63,8 @@ export function useQuickRepairState() {
     drawnPattern, setDrawnPattern, canvasRef,
     selectedAccessories, setSelectedAccessories,
     issue, setIssue, priority, setPriority,
-    estimatedCost, setEstimatedCost, deposit, setDeposit,
+    estado, setEstado,
+    estimatedCost, setEstimatedCost, totalReparacion, setTotalReparacion, deposit, setDeposit,
     paymentMethod, setPaymentMethod, notes, setNotes, estimatedDate, setEstimatedDate,
     tieneGarantia, setTieneGarantia, garantiaDuracion, setGarantiaDuracion,
     garantiaUnidad, setGarantiaUnidad, fechaInicioGarantia, setFechaInicioGarantia,

@@ -105,10 +105,8 @@ export default function RepairsList() {
         totalFiltered={totalFiltered}
         onPreview={openPreviewModal}
         onEdit={navigateToEdit}
-        onEditStatus={openEditStatusModal}
         onPDF={navigateToPDF}
         onThermalPrint={navigateToThermalPrint}
-        onMarkDelivered={openMarkDeliveredModal}
         onDelete={handleDelete}
         onEvidencias={openEvidenceModal}
         onPageChange={handlePageChange}

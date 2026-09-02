@@ -74,7 +74,7 @@ export default function ClientAdd() {
       <div className="grid lg:grid-cols-[1.65fr_0.9fr] gap-5 items-start">
         {/* Form */}
         <form onSubmit={handleSubmit(onSubmit)} className="rounded-xl border bg-card shadow-sm overflow-hidden">
-          <div className="h-1 w-full bg-gradient-to-r from-primary via-indigo-500 to-violet-500" />
+          <div className="h-1 w-full " />
 
           <div className="p-5 space-y-6">
             {/* Empresa (solo desarrollador) */}
@@ -180,7 +180,7 @@ export default function ClientAdd() {
         {/* Live ficha — signature */}
         <div className="hidden lg:block sticky top-6">
           <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-            <div className="h-1 w-full bg-gradient-to-r from-primary to-violet-500" />
+            <div className="h-1 w-full " />
             <div className="p-4">
               <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-muted-foreground">Vista previa · Ficha</p>
               <div className="mt-3 rounded-xl border-2 border-dashed bg-muted/20 p-4">

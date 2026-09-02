@@ -22,40 +22,35 @@ export class PurchaseOrdersService {
       ];
     }
 
-    const orders = await this.prisma.purchaseOrder.findMany({
+    const orders: any[] = await this.prisma.purchaseOrder.findMany({
       where,
-      include: {
-        proveedor: { select: { id: true, nombre: true, telefono: true } },
-        items: true,
-        statusHistory: { orderBy: { fecha: 'desc' }, take: 1 },
-      },
       orderBy: { created_at: 'desc' },
-    });
+    }) as any[];
 
     return orders.map(order => ({
       id: order.id,
       orderNumber: order.numero_orden,
-      provider: order.proveedor.nombre,
-      providerId: order.proveedor.id,
+      provider: order.proveedor?.nombre || '',
+      providerId: order.proveedor_id || '',
       issueDate: order.fecha_emision,
       deliveryDate: order.fecha_entrega_estimada,
       actualDeliveryDate: order.fecha_entrega_real,
       total: Number(order.total),
       status: this.mapStatus(order.estado),
       notes: order.notas,
-      items: order.items.map(item => ({
+      items: order.items?.map(item => ({
         id: item.id,
         productId: item.stock_item_id || '',
         productName: item.nombre_producto,
         quantity: item.cantidad,
         unitPrice: Number(item.precio_unitario),
         subtotal: Number(item.subtotal),
-      })),
-      statusHistory: order.statusHistory.map(sh => ({
+      })) || [],
+      statusHistory: order.statusHistory?.map(sh => ({
         status: this.mapStatus(sh.estado),
         date: sh.fecha,
         notes: sh.notas,
-      })),
+      })) || [],
     }));
   }
 

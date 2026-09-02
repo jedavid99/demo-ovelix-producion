@@ -12,7 +12,9 @@ interface HistoryEntry {
   estado: string;
   nota: string | null;
   createdAt: string;
-  usuario: { nombre: string; email: string } | null;
+  usuario?: { nombre: string; email: string } | null;
+  nombre?: string;
+  email?: string;
 }
 
 interface Props {
@@ -72,10 +74,10 @@ export const RepairTimeline: React.FC<Props> = ({ repairId }) => {
                   <Clock className="w-3 h-3" />
                   {format(new Date(entry.createdAt), "dd/MM/yyyy 'a las' HH:mm", { locale: es })}
                 </span>
-                {entry.usuario && (
+                {(entry.usuario?.nombre || entry.usuario?.email || (entry as any).nombre || (entry as any).email) && (
                   <span className="text-xs text-muted-foreground flex items-center gap-1">
                     <User className="w-3 h-3" />
-                    {entry.usuario.nombre || entry.usuario.email}
+                    {entry.usuario?.nombre || entry.usuario?.email || (entry as any).nombre || (entry as any).email}
                   </span>
                 )}
               </div>

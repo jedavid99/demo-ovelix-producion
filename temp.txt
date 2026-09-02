@@ -1,0 +1,108 @@
+﻿import React, { useEffect, useState } from 'react';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/shared/components/ui/card';
+import { Table, TableHeader, TableRow, TableCell, TableBody } from '@/shared/components/ui/table';
+import { Button } from '@/shared/components/ui/button';
+import { useNavigate } from 'react-router-dom';
+import { useToast } from '@/components/ui/use-toast';
+import axios from 'axios';
+
+export interface Repair {
+  id: string;
+  numero_reparacion?: string;
+  cliente_id?: string;
+  categoria_dispositivo?: string;
+  dispositivo?: string;
+  marca?: string;
+  modelo?: string;
+  numero_serie?: string;
+  problema_reportado?: string;
+  estado?: string;
+  prioridad?: string;
+  fecha_ingreso?: string;
+  fecha_estimada_entrega?: string;
+  total_reparacion?: number;
+  pagado?: boolean;
+  creado_en?: string;
+  updated_at?: string;
+}
+
+export const RepairsThirdParty: React.FC = () => {
+  const [repairs, setRepairs] = useState<Repair[]>([]);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const fetchRepairs = async () => {
+      try {
+        const response = await axios.get('/api/reparaciones/taller', {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem('adminAuthToken')}`,
+          },
+        });
+        setRepairs(response.data.data || []);
+        setLoading(false);
+      } catch (error: any) {
+        console.error('Error fetching repairs:', error);
+        toast({
+          title: 'Error',
+          description: 'No se pudieron cargar las reparaciones',
+          variant: 'destructive',
+        });
+        setLoading(false);
+      }
+    };
+
+    fetchRepairs();
+  }, []);
+
+  if (loading) {
+    return (
+      <Card>
+        <CardContent>
+          <p>Cargando reparaciones de talleres externos...</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Reparaciones Taller Externo</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {repairs.length === 0 ? (
+          <p>No hay reparaciones de talleres externos registradas.</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableCell>No. ReparaciÃ³n</TableCell>
+                <TableCell>Dispositivo</TableCell>
+                <TableCell>Marca</TableCell>
+                <TableCell>Cliente</TableCell>
+                <TableCell>Estado</TableCell>
+                <TableCell>Fecha Ingreso</TableCell>
+                <TableCell>Total</TableCell>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {repairs.map((repair) => (
+                <TableRow key={repair.id}>
+                  <TableCell>{repair.numero_reparacion || 'N/A'}</TableCell>
+                  <TableCell>{repair.dispositivo || 'N/A'}</TableCell>
+                  <TableCell>{repair.marca || 'N/A'}</TableCell>
+                  <TableCell>{repair.cliente ? 'Cliente' : 'N/A'}</TableCell>
+                  <TableCell>{repair.estado || 'N/A'}</TableCell>
+                  <TableCell>{repair.fecha_ingreso ? new Date(repair.fecha_ingreso).toLocaleDateString() : 'N/A'}</TableCell>
+                  <TableCell>{repair.total_reparacion ? `$${repair.total_reparacion}` : 'N/A'}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+};

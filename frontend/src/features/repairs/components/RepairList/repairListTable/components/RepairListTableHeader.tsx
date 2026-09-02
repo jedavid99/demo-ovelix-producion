@@ -1,4 +1,4 @@
-import { Hash, User, Smartphone, Tag, Wrench, Info } from 'lucide-react';
+import { Hash, User, Smartphone, Tag, Wrench, Info, DollarSign, CheckCircle } from 'lucide-react';
 
 export function RepairListTableHeader() {
   return (
@@ -24,6 +24,12 @@ export function RepairListTableHeader() {
         </th>
         <th className="px-3 py-2 text-left font-medium text-muted-foreground uppercase tracking-wider w-24">Estado</th>
         <th className="hidden sm:table-cell px-3 py-2 text-left font-medium text-muted-foreground uppercase tracking-wider w-20">Prioridad</th>
+        <th className="hidden md:table-cell px-3 py-2 text-right font-medium text-muted-foreground uppercase tracking-wider w-24">
+          <span className="flex items-center justify-end gap-1"><DollarSign size={12} /> Precio</span>
+        </th>
+        <th className="hidden md:table-cell px-3 py-2 text-center font-medium text-muted-foreground uppercase tracking-wider w-20">
+          <span className="flex items-center justify-center gap-1"><CheckCircle size={12} /> Pagado</span>
+        </th>
         <th className="px-3 py-2 text-right font-medium text-muted-foreground uppercase tracking-wider w-10">Acciones</th>
       </tr>
     </thead>

@@ -52,7 +52,7 @@ export default function ViewClientModal({ open, onOpenChange, client }: ViewClie
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden p-0 gap-0 flex flex-col">
-        <div className="h-1 w-full bg-gradient-to-r from-primary via-indigo-500 to-violet-500 shrink-0" />
+        <div className="h-1 w-full  shrink-0" />
         <DialogHeader className="px-6 pt-4 pb-3 pr-10 shrink-0">
           <DialogTitle className="flex items-center gap-2.5 text-[15px] font-bold tracking-tight">
             <span className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center"><User className="h-3.5 w-3.5 text-primary" /></span>

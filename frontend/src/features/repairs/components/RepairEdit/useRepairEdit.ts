@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { repairService } from '@/services/repairService';
-import { clientService } from '@/services/clientService';
 import { toast } from '@/shared/components/ui/use-toast';
 import { useNavigate } from 'react-router-dom';
 import type { RepairData, FormData, RepairPart } from './RepairEdit.types';
@@ -27,23 +26,14 @@ export const useRepairEdit = (id: string | undefined) => {
       const response = await repairService.getById(repairId) as any;
       const orderData = response?.data?.data || response?.data || response;
       
-      
-      // Cargar datos del cliente para obtener nombre, DNI y teléfono
-      let clienteData = null;
-      if (orderData.cliente_id) {
-        try {
-          const clientResponse = await clientService.getById(orderData.cliente_id) as any;
-          clienteData = clientResponse?.data?.data || clientResponse?.data || clientResponse;
-        } catch (error) {
-          console.error('Error al cargar cliente:', error);
-        }
-      }
+      // Los datos del cliente ya vienen en orderData.cliente (via include en el backend)
+      const clienteData = orderData.cliente || null;
       
       setRepairData({
         ...orderData,
-        cliente_nombre: clienteData?.nombre_completo || orderData.cliente_nombre || orderData.cliente?.nombre_completo || null,
-        cliente_telefono: clienteData?.telefono || orderData.cliente_telefono || orderData.cliente?.telefono || null,
-        cliente_dni: clienteData?.dni || orderData.dni || orderData.cliente?.dni || null,
+        cliente_nombre: orderData.cliente_nombre || clienteData?.nombre_completo || null,
+        cliente_telefono: orderData.cliente_telefono || clienteData?.telefono || null,
+        cliente_dni: orderData.cliente_dni || clienteData?.dni || null,
       });
 
       const totalReparacionValue = parseFloat(orderData.total_reparacion) || parseFloat(orderData.costo_estimado) || 0;
@@ -207,6 +197,12 @@ export const useRepairEdit = (id: string | undefined) => {
       }
 
       await repairService.update(repairData.id, payload);
+
+      // Si cambió el estado, actualizar por separado
+      if (formData.estado && formData.estado !== repairData.estado) {
+        await repairService.updateStatus(repairData.id, { estado: formData.estado });
+      }
+
       toast({ title: 'Éxito', description: 'Reparación actualizada correctamente' });
       navigate('/reparaciones/list');
     } catch (error: any) {

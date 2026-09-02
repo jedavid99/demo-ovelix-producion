@@ -10,13 +10,6 @@ export class RolesService {
 
   async findAll() {
     const roles = await this.prisma.role.findMany({
-      include: {
-        _count: {
-          select: {
-            users: true,
-          },
-        },
-      },
       orderBy: { created_at: 'desc' },
     });
 
@@ -26,13 +19,6 @@ export class RolesService {
   async findOne(id: string) {
     const role = await this.prisma.role.findUnique({
       where: { id },
-      include: {
-        _count: {
-          select: {
-            users: true,
-          },
-        },
-      },
     });
 
     if (!role) {

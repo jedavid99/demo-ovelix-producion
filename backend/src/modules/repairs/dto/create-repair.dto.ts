@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+const ESTADOS_PERMITIDOS_CREACION = [
+  'INGRESADO',
+  'PRESUPUESTADO_ESPERANDO_OK',
+  'EN_COLA_DIAGNOSTICO',
+] as const;
+
 export const createRepairSchema = z.object({
   cliente_id: z.string().min(1, 'El cliente es requerido'),
   categoria_dispositivo: z.string().optional(),
@@ -15,6 +21,7 @@ export const createRepairSchema = z.object({
   secuencia_patron: z.array(z.number()).optional(),
   problema_reportado: z.string().min(1, 'El problema reportado es requerido'),
   prioridad: z.enum(['low', 'medium', 'high', 'critical']).optional(),
+  estado: z.enum(ESTADOS_PERMITIDOS_CREACION).optional().default('INGRESADO'),
   fecha_estimada_entrega: z.string().optional(),
   tiempo_estimado_minutos: z.number().optional(),
   notas: z.string().optional(),

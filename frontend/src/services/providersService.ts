@@ -45,8 +45,11 @@ export interface ProviderCreate {
 }
 
 export const providersApi = {
-  list: async (search?: string): Promise<Provider[]> => {
-    const res = await api.get('/providers', { params: { search } });
+  list: async (search?: string, tipo_mercancia?: string): Promise<Provider[]> => {
+    const params: Record<string, string> = {};
+    if (search) params.search = search;
+    if (tipo_mercancia) params.tipo_mercancia = tipo_mercancia;
+    const res = await api.get('/providers', { params });
     return unwrap<Provider[]>(res);
   },
 

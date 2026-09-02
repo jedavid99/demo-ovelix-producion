@@ -18,8 +18,8 @@ export class ProvidersController {
   @ApiOperation({ summary: 'Listar todos los proveedores' })
   @Get()
   @Roles('DESARROLLADOR', 'ADMIN', 'RECEPCIONISTA', 'TECNICO', 'VENTAS')
-  async findAll(@Query('search') search?: string) {
-    return this.providersService.findAll(search);
+  async findAll(@Query('search') search?: string, @Query('tipo_mercancia') tipo_mercancia?: string) {
+    return this.providersService.findAll(search, tipo_mercancia);
   }
 
   @ApiOperation({ summary: 'Obtener un proveedor por ID' })

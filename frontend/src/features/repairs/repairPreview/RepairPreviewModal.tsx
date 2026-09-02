@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { Eye, Package, Wrench, User, Smartphone, Calendar, DollarSign, Shield, Camera, Copy, Phone, Check } from 'lucide-react';
+import { Eye, Package, Wrench, User, Smartphone, Calendar, DollarSign, Shield, Camera, Copy, Phone, Check, Lock } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import { useRepairPreview } from './hooks/useRepairPreview';
 import { LoadingState } from '@/shared/components/async/LoadingState';
 import { GarantiaProgress } from '../components/GarantiaProgress';
+import { SecurityPatternGrid } from '../components/SecurityPatternGrid';
 import { parsePhotoEntry, formatPhotoDate } from '@/shared/lib/photoUtils';
 import { toast } from '@/shared/components/ui/use-toast';
 import { getEstadoConfig } from '@/config/estadosReparacion.config';
@@ -133,18 +134,80 @@ export default function RepairPreviewModal({ isOpen, onClose, repairId }: Repair
                 <div className="rounded-xl border bg-card p-4">
                   <p className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5"><DollarSign className="h-3.5 w-3.5" /> Costos</p>
                   <div className="mt-3 space-y-2 text-sm">
-                    <div className="flex justify-between"><span className="text-muted-foreground">Mano de obra</span><span>{formatCurrency(r.mano_obra)}</span></div>
                     <div className="flex justify-between"><span className="text-muted-foreground">Repuestos</span><span>{formatCurrency(r.repuestos_total)}</span></div>
                     <div className="h-px bg-border" />
                     <div className="flex justify-between font-bold text-base"><span>Total</span><span className="text-primary">{formatCurrency(r.total_reparacion)}</span></div>
-                    {r.forma_pago && <p className="text-xs text-muted-foreground">Pago: {r.forma_pago}</p>}
                   </div>
                 </div>
-                <div className="rounded-xl border bg-card p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5 mb-2"><Shield className="h-3.5 w-3.5" /> Garantía</p>
-                  <GarantiaProgress tiene_garantia={r.tiene_garantia || false} fecha_inicio_garantia={r.fecha_inicio_garantia} fecha_fin_garantia={r.fecha_fin_garantia} garantia_duracion={r.garantia_duracion} garantia_unidad={r.garantia_unidad} />
+                <div className={`rounded-xl border p-4 ${r.pagado ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/20' : 'border-orange-200 bg-orange-50 dark:border-orange-800 dark:bg-orange-950/20'}`}>
+                  <p className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5"><DollarSign className="h-3.5 w-3.5" /> Estado de pago</p>
+                  <div className="mt-3 space-y-1.5">
+                    {r.pagado ? (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                          <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Pagado</span>
+                        </div>
+                        {r.forma_pago && <p className="text-xs text-muted-foreground">Método: {r.forma_pago}</p>}
+                        <p className="text-xs text-muted-foreground">Monto: {formatCurrency(r.abono || r.total_reparacion)}</p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full bg-orange-500" />
+                          <span className="text-sm font-semibold text-orange-700 dark:text-orange-300">Pendiente de pago</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">Total: {formatCurrency(r.total_reparacion)}</p>
+                        {r.abono > 0 && <p className="text-xs text-muted-foreground">Abonó: {formatCurrency(r.abono)}</p>}
+                        {r.abono > 0 && <p className="text-xs font-bold text-orange-700 dark:text-orange-300">Resta: {formatCurrency((r.total_reparacion || 0) - (r.abono || 0))}</p>}
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
+
+              <div className="rounded-xl border bg-card p-4">
+                <p className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5 mb-2"><Shield className="h-3.5 w-3.5" /> Garantía</p>
+                <GarantiaProgress tiene_garantia={r.tiene_garantia || false} fecha_inicio_garantia={r.fecha_inicio_garantia} fecha_fin_garantia={r.fecha_fin_garantia} garantia_duracion={r.garantia_duracion} garantia_unidad={r.garantia_unidad} />
+              </div>
+
+              {/* Seguridad */}
+              {r.tipo_seguridad && r.tipo_seguridad !== 'none' && (
+                <div className="rounded-xl border bg-card p-4">
+                  <p className="text-[11px] font-bold uppercase tracking-widest flex items-center gap-1.5 mb-3"><Lock className="h-3.5 w-3.5" /> Seguridad del dispositivo</p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <div className="rounded-lg bg-muted/40 p-3">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase">Tipo</p>
+                        <p className="text-sm font-medium mt-1 capitalize">
+                          {r.tipo_seguridad === 'pattern' ? 'Patrón' : r.tipo_seguridad === 'pin' ? 'PIN' : r.tipo_seguridad === 'fingerprint' ? 'Huella' : r.tipo_seguridad}
+                        </p>
+                      </div>
+                      {r.pin_acceso && (
+                        <div className="rounded-lg bg-muted/40 p-3">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase">PIN / Clave</p>
+                          <p className="text-sm font-mono font-bold mt-1">{r.pin_acceso}</p>
+                        </div>
+                      )}
+                    </div>
+                    {r.tipo_seguridad === 'pattern' && r.patron_puntos && r.patron_puntos.length > 0 && (
+                      <div className="flex flex-col items-center gap-2">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase">Patrón de desbloqueo</p>
+                        <SecurityPatternGrid
+                          patronPuntos={Array.isArray(r.patron_puntos) ? r.patron_puntos : String(r.patron_puntos).split(',').map(Number)}
+                          secuenciaPatron={r.secuencia_patron ? (Array.isArray(r.secuencia_patron) ? r.secuencia_patron : String(r.secuencia_patron).split(',').map(Number)) : undefined}
+                          size={140}
+                        />
+                        {r.secuencia_patron && (
+                          <p className="text-[10px] text-muted-foreground font-mono">
+                            Secuencia: {(Array.isArray(r.secuencia_patron) ? r.secuencia_patron : String(r.secuencia_patron).split(',').map(Number)).map(n => n + 1).join(' → ')}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {((r.fotos_antes?.length || 0) > 0 || (r.fotos_despues?.length || 0) > 0) && (
                 <div className="rounded-xl border bg-card p-4 space-y-3">

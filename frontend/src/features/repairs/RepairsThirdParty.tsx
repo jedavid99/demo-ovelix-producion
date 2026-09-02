@@ -1,0 +1,1129 @@
+import React, { useState, useEffect, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  User, Hash, Clock, Eye, Edit, ChevronDown, ChevronRight,
+  Building, Plus, X, Save, PlusCircle, Trash2, Power, PowerOff, Pencil,
+  CheckCircle, AlertCircle, FileText, DollarSign, Download
+} from 'lucide-react'
+import { Badge } from '@/shared/components/ui/badge'
+import { LoadingState } from '@/shared/components/async/LoadingState'
+import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+import { Label } from '@/shared/components/ui/label'
+import { Checkbox } from '@/shared/components/ui/checkbox'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/shared/components/ui/dialog'
+import { providersApi, Provider } from '@/services/providersService'
+import { tallerRepairsApi, TallerRepair } from '@/services/tallerRepairsService'
+import { useToast } from '@/shared/components/ui/use-toast'
+import { generateTallerRepairPDF, generateMultiTallerRepairPDF } from './hooks/useRepairPDF/tallerRepairPDF'
+
+// ============================================================
+// 1. TIPOS
+// ============================================================
+type EstadoReparacion =
+  | 'INGRESADO' | 'EN_COLA_DIAGNOSTICO' | 'EN_DIAGNOSTICO'
+  | 'PRESUPUESTADO_ESPERANDO_OK' | 'PRESUPUESTO_RECHAZADO'
+  | 'RESPALDO_DE_DATOS' | 'EN_REPARACION'
+  | 'ESPERANDO_REPUESTO_LOCAL' | 'ESPERANDO_REPUESTO_IMPORTACION'
+  | 'EN_PRUEBAS_CONTROL_CALIDAD' | 'REPARADO_PENDIENTE_PAGO'
+  | 'LISTO_PARA_RETIRAR' | 'ENTREGADO_AL_CLIENTE'
+  | 'IRREPARABLE_PARA_RETIRAR' | 'IRREPARABLE_ENTREGADO'
+  | 'EN_GARANTIA_REINGRESO' | 'GARANTIA_DIAGNOSTICO'
+  | 'GARANTIA_PRESUPUESTO' | 'GARANTIA_REPARACION'
+  | 'GARANTIA_ESPERA_REPUESTO' | 'GARANTIA_PRUEBAS'
+  | 'GARANTIA_PENDIENTE_PAGO' | 'GARANTIA_LISTO_PARA_RETIRAR'
+  | 'GARANTIA_ENTREGADO' | 'GARANTIA_IRREPARABLE'
+  | 'ABANDONADO_POR_CLIENTE' | 'CANCELADO_POR_CLIENTE'
+
+const ESTADO_REPARACION_OPTIONS: { value: EstadoReparacion; label: string }[] = [
+  { value: 'INGRESADO', label: 'Ingresado' },
+  { value: 'EN_COLA_DIAGNOSTICO', label: 'En cola diagnóstico' },
+  { value: 'EN_DIAGNOSTICO', label: 'En diagnóstico' },
+  { value: 'PRESUPUESTADO_ESPERANDO_OK', label: 'Presupuestado esperando OK' },
+  { value: 'PRESUPUESTO_RECHAZADO', label: 'Presupuesto rechazado' },
+  { value: 'RESPALDO_DE_DATOS', label: 'Respaldo de datos' },
+  { value: 'EN_REPARACION', label: 'En reparación' },
+  { value: 'ESPERANDO_REPUESTO_LOCAL', label: 'Esperando repuesto local' },
+  { value: 'ESPERANDO_REPUESTO_IMPORTACION', label: 'Esperando repuesto importación' },
+  { value: 'EN_PRUEBAS_CONTROL_CALIDAD', label: 'En pruebas / control calidad' },
+  { value: 'REPARADO_PENDIENTE_PAGO', label: 'Reparado pendiente pago' },
+  { value: 'LISTO_PARA_RETIRAR', label: 'Listo para retirar' },
+  { value: 'ENTREGADO_AL_CLIENTE', label: 'Entregado al cliente' },
+  { value: 'IRREPARABLE_PARA_RETIRAR', label: 'Irreparable para retirar' },
+  { value: 'IRREPARABLE_ENTREGADO', label: 'Irreparable entregado' },
+  { value: 'ABANDONADO_POR_CLIENTE', label: 'Abandonado por cliente' },
+  { value: 'CANCELADO_POR_CLIENTE', label: 'Cancelado por cliente' },
+]
+
+const ESTADO_REPARACION_CREACION: { value: EstadoReparacion; label: string }[] = [
+  { value: 'INGRESADO', label: 'Ingresado' },
+  { value: 'EN_DIAGNOSTICO', label: 'En diagnóstico' },
+]
+
+// Usamos el tipo del API
+type Repair = TallerRepair
+
+type Taller = Pick<Provider, 'id' | 'nombre' | 'contacto' | 'telefono' | 'activo'>
+
+// ============================================================
+// 2. COMPONENTE PRINCIPAL
+// ============================================================
+export default function RepairsThirdParty() {
+  const navigate = useNavigate()
+  const [loading, setLoading] = useState(true)
+  const [talleres, setTalleres] = useState<Taller[]>([])
+  const [repairsByTaller, setRepairsByTaller] = useState<Record<string, Repair[]>>({})
+  const [selectedTallerId, setSelectedTallerId] = useState<string | null>(null)
+
+  // Estados para modales de taller (solo estos usan modal)
+  const [showTallerModal, setShowTallerModal] = useState(false)
+  const [showEditTallerModal, setShowEditTallerModal] = useState(false)
+  const [editTallerData, setEditTallerData] = useState<Taller | null>(null)
+  const [newTaller, setNewTaller] = useState({ nombre: '', contacto: '', telefono: '' })
+
+  // Estados para formularios inline de reparaciones
+  const [showRepairForm, setShowRepairForm] = useState<string | null>(null) // tallerId o null
+  const [newRepairs, setNewRepairs] = useState<Omit<Repair, 'id' | 'created_at' | 'updated_at' | 'taller' | 'empresa_id'>[]>([
+    { taller_id: '', estado: 'INGRESADO', prioridad: 'BAJA', pagado: false, dispositivo: '', numero_reparacion: '', problema_reportado: '', fecha_ingreso: new Date().toISOString().split('T')[0], cliente_telefono: '', cliente_dni: '', precio: 0, descuento: 0, tiene_garantia: false, garantia_meses: 0 }
+  ])
+
+  // Estados para edición inline de reparación
+  const [editingRepairId, setEditingRepairId] = useState<string | null>(null)
+  const [editRepairData, setEditRepairData] = useState<Repair | null>(null)
+
+  // Estados para selección y PDF
+  const [selectedRepairIds, setSelectedRepairIds] = useState<Set<string>>(new Set())
+  const [generatingPdfId, setGeneratingPdfId] = useState<string | null>(null)
+  const [generatingBatchPdf, setGeneratingBatchPdf] = useState(false)
+
+  const { toast } = useToast()
+
+  // Cargar solo talleres (tipo_mercancia: 'taller')
+  useEffect(() => {
+    const fetchTalleres = async () => {
+      try {
+        const data = await providersApi.list(undefined, 'taller')
+        setTalleres(data.map(p => ({ id: p.id, nombre: p.nombre, contacto: p.contacto || '', telefono: p.telefono || '', activo: p.activo })))
+      } catch (error) {
+        console.error('Error cargando talleres:', error)
+        toast({ title: 'Error', description: 'No se pudieron cargar los talleres', variant: 'destructive' })
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchTalleres()
+  }, [])
+
+  // --- MANEJADORES PARA TALLERES ---
+  const handleAddTaller = async () => {
+    if (!newTaller.nombre.trim()) return
+    try {
+      const created = await providersApi.create({
+        nombre: newTaller.nombre,
+        contacto: newTaller.contacto || undefined,
+        telefono: newTaller.telefono || undefined,
+        tipo_mercancia: 'taller',
+      })
+      setTalleres([...talleres, { id: created.id, nombre: created.nombre, contacto: created.contacto || '', telefono: created.telefono || '', activo: created.activo }])
+      setNewTaller({ nombre: '', contacto: '', telefono: '' })
+      setShowTallerModal(false)
+      toast({ title: 'Éxito', description: 'Taller creado correctamente' })
+    } catch (error: any) {
+      toast({ title: 'Error', description: error?.response?.data?.message || 'Error al crear el taller', variant: 'destructive' })
+    }
+  }
+
+  const handleEditTaller = (taller: Taller) => {
+    setEditTallerData(taller)
+    setShowEditTallerModal(true)
+  }
+
+  const handleSaveEditTaller = async () => {
+    if (!editTallerData) return
+    try {
+      await providersApi.update(editTallerData.id, {
+        nombre: editTallerData.nombre,
+        contacto: editTallerData.contacto,
+        telefono: editTallerData.telefono,
+        activo: editTallerData.activo,
+      })
+      setTalleres(talleres.map(t => t.id === editTallerData.id ? editTallerData : t))
+      setShowEditTallerModal(false)
+      setEditTallerData(null)
+      toast({ title: 'Éxito', description: 'Taller actualizado correctamente' })
+    } catch (error: any) {
+      toast({ title: 'Error', description: error?.response?.data?.message || 'Error al actualizar el taller', variant: 'destructive' })
+    }
+  }
+
+  const handleDeleteTaller = async (id: string) => {
+    if (!confirm('¿Eliminar este taller y todas sus reparaciones?')) return
+    try {
+      await providersApi.delete(id)
+      setTalleres(talleres.filter(t => t.id !== id))
+      const newRepairs = { ...repairsByTaller }
+      delete newRepairs[id]
+      setRepairsByTaller(newRepairs)
+      if (selectedTallerId === id) setSelectedTallerId(null)
+      toast({ title: 'Éxito', description: 'Taller eliminado correctamente' })
+    } catch (error: any) {
+      toast({ title: 'Error', description: error?.response?.data?.message || 'Error al eliminar el taller', variant: 'destructive' })
+    }
+  }
+
+  const handleToggleTallerActivo = async (id: string) => {
+    const taller = talleres.find(t => t.id === id)
+    if (!taller) return
+    try {
+      await providersApi.update(id, { activo: !taller.activo })
+      setTalleres(talleres.map(t => t.id === id ? { ...t, activo: !t.activo } : t))
+      toast({ title: 'Éxito', description: taller.activo ? 'Taller desactivado' : 'Taller activado' })
+    } catch (error: any) {
+      toast({ title: 'Error', description: error?.response?.data?.message || 'Error al cambiar estado', variant: 'destructive' })
+    }
+  }
+
+  // --- MANEJADORES PARA REPARACIONES (formulario inline) ---
+  const handleOpenRepairForm = (tallerId: string) => {
+    setShowRepairForm(prev => (prev === tallerId ? null : tallerId))
+    setNewRepairs([{ taller_id: tallerId, estado: 'INGRESADO', prioridad: 'BAJA', pagado: false, dispositivo: '', problema_reportado: '', fecha_ingreso: new Date().toISOString().split('T')[0], cliente_telefono: '', cliente_dni: '', precio: 0, descuento: 0, tiene_garantia: false, garantia_meses: 0 }])
+    setEditingRepairId(null)
+    setEditRepairData(null)
+  }
+
+  const handleAddRepairField = () => {
+    setNewRepairs([...newRepairs, { taller_id: showRepairForm || '', estado: 'INGRESADO', prioridad: 'BAJA', pagado: false, dispositivo: '', numero_reparacion: '', problema_reportado: '', fecha_ingreso: new Date().toISOString().split('T')[0], cliente_telefono: '', cliente_dni: '', precio: 0, descuento: 0, tiene_garantia: false, garantia_meses: 0 }])
+  }
+
+  const handleRepairChange = (index: number, field: string, value: any) => {
+    const updated = [...newRepairs]
+    updated[index] = { ...updated[index], [field]: value }
+    setNewRepairs(updated)
+  }
+
+  const handleRemoveRepairField = (index: number) => {
+    if (newRepairs.length === 1) return
+    const updated = newRepairs.filter((_, i) => i !== index)
+    setNewRepairs(updated)
+  }
+
+  const handleSaveRepairs = async (tallerId: string) => {
+    const validRepairs = newRepairs.filter(r => r.dispositivo?.trim())
+    if (validRepairs.length === 0) return
+
+    try {
+      const createdRepairs = await Promise.all(
+        validRepairs.map(r => tallerRepairsApi.create({
+          taller_id: tallerId,
+          dispositivo: r.dispositivo,
+          problema_reportado: r.problema_reportado || '',
+          estado: r.estado,
+          prioridad: r.prioridad,
+          pagado: r.pagado ?? false,
+          precio: r.precio ?? 0,
+          descuento: r.descuento ?? 0,
+          tiene_garantia: r.tiene_garantia ?? false,
+          garantia_meses: r.garantia_meses,
+          fecha_ingreso: r.fecha_ingreso,
+          cliente_telefono: r.cliente_telefono,
+          cliente_dni: r.cliente_dni,
+        }))
+      )
+
+      setRepairsByTaller(prev => ({
+        ...prev,
+        [tallerId]: [...(prev[tallerId] || []), ...createdRepairs]
+      }))
+
+      setShowRepairForm(null)
+    setNewRepairs([{ taller_id: tallerId, estado: 'INGRESADO', prioridad: 'BAJA', pagado: false, dispositivo: '', numero_reparacion: '', problema_reportado: '', fecha_ingreso: new Date().toISOString().split('T')[0], cliente_telefono: '', cliente_dni: '', precio: 0, descuento: 0, tiene_garantia: false, garantia_meses: 0 }])
+
+      toast({ title: 'Éxito', description: `${createdRepairs.length} reparación(es) guardada(s)` })
+    } catch (error: any) {
+      toast({ title: 'Error', description: error?.response?.data?.message || 'Error al guardar reparaciones', variant: 'destructive' })
+    }
+  }
+
+  // --- MANEJADORES PARA EDICIÓN INLINE DE REPARACIÓN ---
+  const handleStartEditRepair = (repair: Repair) => {
+    setEditingRepairId(repair.id)
+    setEditRepairData({ ...repair })
+    // Cerrar formulario de creación si estaba abierto
+    setShowRepairForm(null)
+  }
+
+  const handleCancelEditRepair = () => {
+    setEditingRepairId(null)
+    setEditRepairData(null)
+  }
+
+  const handleSaveEditRepair = async () => {
+    if (!editRepairData) return
+    try {
+      await tallerRepairsApi.update(editRepairData.id, {
+        dispositivo: editRepairData.dispositivo,
+        problema_reportado: editRepairData.problema_reportado,
+        estado: editRepairData.estado,
+        prioridad: editRepairData.prioridad,
+        pagado: editRepairData.pagado,
+        precio: editRepairData.precio,
+        descuento: editRepairData.descuento,
+        tiene_garantia: editRepairData.tiene_garantia,
+        garantia_meses: editRepairData.garantia_meses,
+      })
+
+      // Actualizar el estado local
+      for (const [tallerId, repairs] of Object.entries(repairsByTaller)) {
+        const index = repairs.findIndex(r => r.id === editRepairData.id)
+        if (index !== -1) {
+          const updatedRepairs = [...repairs]
+          updatedRepairs[index] = editRepairData
+          setRepairsByTaller(prev => ({ ...prev, [tallerId]: updatedRepairs }))
+          break
+        }
+      }
+      setEditingRepairId(null)
+      setEditRepairData(null)
+      toast({ title: 'Éxito', description: 'Reparación actualizada' })
+    } catch (error: any) {
+      toast({ title: 'Error', description: error?.response?.data?.message || 'Error al actualizar', variant: 'destructive' })
+    }
+  }
+
+  const handleDeleteRepair = async (tallerId: string, repairId: string) => {
+    if (!confirm('¿Eliminar esta reparación?')) return
+    try {
+      await tallerRepairsApi.delete(repairId)
+      setRepairsByTaller(prev => ({
+        ...prev,
+        [tallerId]: prev[tallerId].filter(r => r.id !== repairId)
+      }))
+      toast({ title: 'Éxito', description: 'Reparación eliminada' })
+    } catch (error: any) {
+      toast({ title: 'Error', description: error?.response?.data?.message || 'Error al eliminar', variant: 'destructive' })
+    }
+  }
+
+  const handleTogglePago = async (tallerId: string, repairId: string) => {
+    try {
+      const updated = await tallerRepairsApi.togglePago(repairId)
+      setRepairsByTaller(prev => ({
+        ...prev,
+        [tallerId]: prev[tallerId].map(r => r.id === repairId ? updated : r)
+      }))
+    } catch (error: any) {
+      toast({ title: 'Error', description: error?.response?.data?.message || 'Error al cambiar pago', variant: 'destructive' })
+    }
+  }
+
+  // --- MANEJADORES PARA SELECCIÓN Y PDF ---
+  const toggleRepairSelection = useCallback((repairId: string) => {
+    setSelectedRepairIds(prev => {
+      const next = new Set(prev)
+      if (next.has(repairId)) next.delete(repairId)
+      else next.add(repairId)
+      return next
+    })
+  }, [])
+
+  const toggleAllRepairsInTaller = useCallback((tallerId: string) => {
+    const repairs = repairsByTaller[tallerId] || []
+    setSelectedRepairIds(prev => {
+      const allSelected = repairs.every(r => prev.has(r.id))
+      const next = new Set(prev)
+      if (allSelected) {
+        repairs.forEach(r => next.delete(r.id))
+      } else {
+        repairs.forEach(r => next.add(r.id))
+      }
+      return next
+    })
+  }, [repairsByTaller])
+
+  const getAllRepairsFlat = useCallback((): Repair[] => {
+    return Object.values(repairsByTaller).flat()
+  }, [repairsByTaller])
+
+  const handleDownloadSinglePDF = async (repair: Repair) => {
+    setGeneratingPdfId(repair.id)
+    try {
+      const pdf = await generateTallerRepairPDF(repair)
+      const orderNumber = repair.numero_reparacion || repair.id.slice(0, 8)
+      pdf.save(`taller-${String(orderNumber).replace(/[^a-zA-Z0-9-]/g, '')}.pdf`)
+      toast({ title: 'PDF generado', description: `Orden ${orderNumber} descargada correctamente` })
+    } catch (error) {
+      console.error('Error al generar PDF:', error)
+      toast({ title: 'Error', description: 'No se pudo generar el PDF', variant: 'destructive' })
+    } finally {
+      setGeneratingPdfId(null)
+    }
+  }
+
+  const handleDownloadBatchPDF = async () => {
+    const allRepairs = getAllRepairsFlat()
+    const selected = allRepairs.filter(r => selectedRepairIds.has(r.id))
+    if (selected.length === 0) return
+
+    setGeneratingBatchPdf(true)
+    try {
+      const pdf = selected.length === 1
+        ? await generateTallerRepairPDF(selected[0])
+        : await generateMultiTallerRepairPDF(selected)
+      pdf.save(`talleres-${selected.length}-reparaciones.pdf`)
+      toast({ title: 'PDF generado', description: `${selected.length} reparación(es) descargada(s) correctamente` })
+      setSelectedRepairIds(new Set())
+    } catch (error) {
+      console.error('Error al generar PDF batch:', error)
+      toast({ title: 'Error', description: 'No se pudo generar el PDF', variant: 'destructive' })
+    } finally {
+      setGeneratingBatchPdf(false)
+    }
+  }
+
+  // --- TOGGLE EXPANSIÓN ---
+  const toggleTaller = async (tallerId: string) => {
+    const willExpand = selectedTallerId !== tallerId
+    setSelectedTallerId(prev => (prev === tallerId ? null : tallerId))
+    
+    // Al colapsar, cerramos formularios de reparación
+    if (!willExpand) {
+      setShowRepairForm(null)
+      setEditingRepairId(null)
+      setEditRepairData(null)
+      return
+    }
+
+    // Al expandir, cargar reparaciones del backend
+    try {
+      const repairs = await tallerRepairsApi.list(tallerId)
+      setRepairsByTaller(prev => ({ ...prev, [tallerId]: repairs }))
+    } catch (error: any) {
+      toast({ title: 'Error', description: 'No se pudieron cargar las reparaciones', variant: 'destructive' })
+    }
+  }
+
+  // --- RENDER ---
+  if (loading) {
+    return (
+      <div className="max-w-[1120px] mx-auto">
+        <div className="p-10"><LoadingState /></div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="max-w-[1120px] mx-auto">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+        className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-5"
+      >
+        <div>
+          <h1 className="text-[11px] font-semibold tracking-[0.14em] uppercase text-primary">
+            Reparaciones Tercerizadas
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {talleres.filter(t => t.activo).length} taller{ talleres.filter(t => t.activo).length !== 1 ? 'es' : '' } activo{ talleres.filter(t => t.activo).length !== 1 ? 's' : '' }
+            {talleres.filter(t => !t.activo).length > 0 && ` (${talleres.filter(t => !t.activo).length} inactivo${talleres.filter(t => !t.activo).length !== 1 ? 's' : ''})`}
+          </p>
+        </div>
+        <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+          <Button size="sm" className="h-9 shadow-sm" onClick={() => setShowTallerModal(true)}>
+            <Plus size={16} className="mr-1" /> Nuevo Taller
+          </Button>
+        </motion.div>
+      </motion.div>
+
+      {/* Lista de talleres (acordeón) */}
+      <div className="space-y-3">
+        <AnimatePresence mode="popLayout">
+          {talleres.map((taller, tallerIndex) => {
+            const repairs = repairsByTaller[taller.id] || []
+            const isExpanded = selectedTallerId === taller.id
+            const totalRepairs = repairs.length
+            const isActive = taller.activo
+            const isRepairFormOpen = showRepairForm === taller.id
+
+            return (
+              <motion.div
+                key={taller.id}
+                layout
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.97, y: -5 }}
+                transition={{ duration: 0.25, delay: tallerIndex * 0.04 }}
+                className={`border rounded-xl bg-card shadow-sm overflow-hidden ${!isActive ? 'opacity-60' : ''}`}
+              >
+                {/* Cabecera del taller */}
+                <div
+                  className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/30 transition-colors"
+                  onClick={() => toggleTaller(taller.id)}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <motion.div
+                      whileHover={{ rotate: 5 }}
+                      className="h-9 w-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"
+                    >
+                      <Building size={18} className="text-primary" />
+                    </motion.div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium leading-none truncate">{taller.nombre}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {taller.contacto} · {taller.telefono}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {!isActive && <Badge variant="secondary" className="h-5 text-[11px]">Inactivo</Badge>}
+                    <Badge variant="secondary" className="h-5 text-[11px]">
+                      {totalRepairs} {totalRepairs === 1 ? 'reparación' : 'reparaciones'}
+                    </Badge>
+                    <motion.div
+                      animate={{ rotate: isExpanded ? 90 : 0 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <ChevronRight size={18} className="text-muted-foreground" />
+                    </motion.div>
+                  </div>
+                </div>
+
+                {/* Contenido desplegable */}
+                <AnimatePresence initial={false}>
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: [0.25, 0.46, 0.45, 0.94] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="border-t border-border/60 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                          <div className="flex gap-1">
+                            <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                              <Button size="sm" variant="outline" onClick={() => handleOpenRepairForm(taller.id)}>
+                                <PlusCircle size={14} className="mr-1" />
+                                {isRepairFormOpen ? 'Cancelar' : 'Agregar Reparación'}
+                              </Button>
+                            </motion.div>
+                          </div>
+                          <div className="flex gap-1">
+                            <Button size="sm" variant="ghost" onClick={() => handleEditTaller(taller)}>
+                              <Pencil size={14} className="mr-1" /> Editar
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => handleToggleTallerActivo(taller.id)}>
+                              {isActive ? <PowerOff size={14} /> : <Power size={14} />}
+                              {isActive ? ' Desactivar' : ' Activar'}
+                            </Button>
+                            <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => handleDeleteTaller(taller.id)}>
+                              <Trash2 size={14} /> Eliminar
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* FORMULARIO INLINE PARA AGREGAR REPARACIONES */}
+                        <AnimatePresence>
+                          {isRepairFormOpen && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.25 }}
+                              className="overflow-hidden mb-4"
+                            >
+                              <div className="p-4 border rounded-lg bg-muted/20">
+                                <h3 className="text-sm font-semibold mb-2">Agregar nueva(s) reparación(es)</h3>
+                                <div className="space-y-3">
+                                  {newRepairs.map((rep, index) => (
+                                    <motion.div
+                                      key={index}
+                                      initial={{ opacity: 0, x: -10 }}
+                                      animate={{ opacity: 1, x: 0 }}
+                                      transition={{ duration: 0.2, delay: index * 0.05 }}
+                                      className="border rounded-lg p-3 relative bg-background"
+                                    >
+                                      {newRepairs.length > 1 && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleRemoveRepairField(index)}
+                                          className="absolute top-1 right-1 text-muted-foreground hover:text-destructive"
+                                        >
+                                          <X size={16} />
+                                        </button>
+                                      )}
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <div>
+                                          <Label htmlFor={`inline-dispositivo-${index}`}>Dispositivo *</Label>
+                                          <Input
+                                            id={`inline-dispositivo-${index}`}
+                                            value={rep.dispositivo}
+                                            onChange={(e) => handleRepairChange(index, 'dispositivo', e.target.value)}
+                                            placeholder="Ej: iPhone 13"
+                                          />
+                                        </div>
+                                        <div>
+                                          <Label htmlFor={`inline-falla-${index}`}>Falla reportada *</Label>
+                                          <Input
+                                            id={`inline-falla-${index}`}
+                                            value={rep.problema_reportado || ''}
+                                            onChange={(e) => handleRepairChange(index, 'problema_reportado', e.target.value)}
+                                            placeholder="Ej: Pantalla rota, no enciende..."
+                                          />
+                                        </div>
+                                        <div>
+                                          <Label htmlFor={`inline-fecha-${index}`}>Fecha de ingreso</Label>
+                                          <Input
+                                            id={`inline-fecha-${index}`}
+                                            type="date"
+                                            value={rep.fecha_ingreso?.split('T')[0] || new Date().toISOString().split('T')[0]}
+                                            readOnly
+                                            className="bg-muted"
+                                          />
+                                        </div>
+                                        <div>
+                                          <Label htmlFor={`inline-estado-${index}`}>Estado</Label>
+                                          <select
+                                            id={`inline-estado-${index}`}
+                                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                            value={rep.estado}
+                                            onChange={(e) => handleRepairChange(index, 'estado', e.target.value)}
+                                          >
+                                            {ESTADO_REPARACION_CREACION.map(opt => (
+                                              <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                            ))}
+                                          </select>
+                                        </div>
+                                        <div>
+                                          <Label htmlFor={`inline-prioridad-${index}`}>Prioridad *</Label>
+                                          <select
+                                            id={`inline-prioridad-${index}`}
+                                            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                            value={rep.prioridad || 'BAJA'}
+                                            onChange={(e) => handleRepairChange(index, 'prioridad', e.target.value)}
+                                          >
+                                            <option value="BAJA">Baja</option>
+                                            <option value="NORMAL">Normal</option>
+                                            <option value="ALTA">Alta</option>
+                                          </select>
+                                        </div>
+                                        <div>
+                                          <Label htmlFor={`inline-precio-${index}`}>Precio ($)</Label>
+                                          <Input
+                                            id={`inline-precio-${index}`}
+                                            type="number"
+                                            value={rep.precio || ''}
+                                            onChange={(e) => handleRepairChange(index, 'precio', parseFloat(e.target.value) || 0)}
+                                            placeholder="0"
+                                          />
+                                        </div>
+                                        <div>
+                                          <Label htmlFor={`inline-descuento-${index}`}>% Descuento</Label>
+                                          <Input
+                                            id={`inline-descuento-${index}`}
+                                            type="number"
+                                            min="0"
+                                            max="100"
+                                            value={rep.descuento || ''}
+                                            onChange={(e) => handleRepairChange(index, 'descuento', parseFloat(e.target.value) || 0)}
+                                            placeholder="0"
+                                          />
+                                        </div>
+                                        <div className="flex items-center gap-2">
+                                          <Checkbox
+                                            id={`inline-garantia-${index}`}
+                                            checked={rep.tiene_garantia || false}
+                                            onCheckedChange={(checked) => handleRepairChange(index, 'tiene_garantia', checked as boolean)}
+                                          />
+                                          <Label htmlFor={`inline-garantia-${index}`}>Garantía</Label>
+                                        </div>
+                                        <div>
+                                          <Label htmlFor={`inline-garantia-meses-${index}`}>Garantía (meses)</Label>
+                                          <Input
+                                            id={`inline-garantia-meses-${index}`}
+                                            type="number"
+                                            min="0"
+                                            value={rep.garantia_meses || ''}
+                                            onChange={(e) => handleRepairChange(index, 'garantia_meses', parseInt(e.target.value) || 0)}
+                                            placeholder="0"
+                                            disabled={!rep.tiene_garantia}
+                                          />
+                                        </div>
+                                      </div>
+                                    </motion.div>
+                                  ))}
+                                  <div className="flex justify-between items-center">
+                                    <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                                      <Button variant="outline" size="sm" onClick={handleAddRepairField}>
+                                        <PlusCircle size={14} className="mr-1" /> Agregar otra reparación
+                                      </Button>
+                                    </motion.div>
+                                    <div className="flex gap-2">
+                                      <Button variant="outline" size="sm" onClick={() => setShowRepairForm(null)}>Cancelar</Button>
+                                      <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                                        <Button size="sm" onClick={() => handleSaveRepairs(taller.id)} disabled={!newRepairs.some(r => r.dispositivo?.trim())}>
+                                          <Save size={14} className="mr-1" /> Guardar todas
+                                        </Button>
+                                      </motion.div>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+
+                        {/* LISTA DE REPARACIONES */}
+                        {totalRepairs === 0 && !isRepairFormOpen ? (
+                          <motion.div
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            className="text-center text-muted-foreground text-sm py-4"
+                          >
+                            No hay reparaciones para este taller
+                          </motion.div>
+                        ) : (
+                          <>
+                            {/* Barra de selección + PDF batch */}
+                            {selectedRepairIds.size > 0 && (
+                              <motion.div
+                                initial={{ opacity: 0, y: -8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                className="flex items-center justify-between mb-3 p-2 px-3 rounded-lg bg-primary/5 border border-primary/20"
+                              >
+                                <span className="text-sm font-medium text-primary">
+                                  {selectedRepairIds.size} reparación(es) seleccionada(s)
+                                </span>
+                                <div className="flex gap-2">
+                                  <Button variant="outline" size="sm" onClick={() => setSelectedRepairIds(new Set())}>
+                                    Deseleccionar
+                                  </Button>
+                                  <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                                    <Button
+                                      size="sm"
+                                      onClick={handleDownloadBatchPDF}
+                                      disabled={generatingBatchPdf}
+                                    >
+                                      <Download size={14} className="mr-1" />
+                                      {generatingBatchPdf ? 'Generando...' : `Descargar PDF (${selectedRepairIds.size})`}
+                                    </Button>
+                                  </motion.div>
+                                </div>
+                              </motion.div>
+                            )}
+
+                            {/* Tabla (escritorio) */}
+                            <div className="hidden sm:block overflow-x-auto">
+                              <table className="w-full text-sm">
+                                <thead className="bg-muted/40 border-b text-[11px] font-semibold tracking-wide uppercase text-muted-foreground">
+                                  <tr>
+                                    <th className="px-3 py-2 text-center w-8">
+                                      <Checkbox
+                                        checked={(() => {
+                                          const repairs = repairsByTaller[taller.id] || []
+                                          if (repairs.length === 0) return false
+                                          return repairs.every(r => selectedRepairIds.has(r.id))
+                                        })()}
+                                        onCheckedChange={() => toggleAllRepairsInTaller(taller.id)}
+                                      />
+                                    </th>
+                                    <th className="px-3 py-2 text-left">Nro. Orden</th>
+                                    <th className="px-3 py-2 text-left"><span className="inline-flex items-center gap-1.5"><Hash size={12} /> Dispositivo</span></th>
+                                    <th className="px-3 py-2 text-left">Falla</th>
+                                    <th className="px-3 py-2 text-left">Estado</th>
+                                    <th className="px-3 py-2 text-left">Prioridad</th>
+                                    <th className="px-3 py-2 text-left"><span className="inline-flex items-center gap-1.5"><Clock size={12} /> Ingreso</span></th>
+                                    <th className="px-3 py-2 text-left">Precio</th>
+                                    <th className="px-3 py-2 text-left">Garantía</th>
+                                    <th className="px-3 py-2 text-center">Pago</th>
+                                    <th className="px-3 py-2 text-right">Acciones</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border/60">
+                                  <AnimatePresence>
+                                    {repairs.map((rep, repIndex) => {
+                                      const isEditing = editingRepairId === rep.id
+
+                                      if (isEditing && editRepairData) {
+                                        return (
+                                          <motion.tr
+                                            key={rep.id}
+                                            initial={{ opacity: 0, backgroundColor: '#dbeafe' }}
+                                            animate={{ opacity: 1, backgroundColor: 'rgba(241,245,249,0.1)' }}
+                                            transition={{ duration: 0.3 }}
+                                            className="bg-muted/10"
+                                          >
+                                            <td colSpan={11} className="px-3 py-2">
+                                              <div className="border rounded-lg p-3 bg-background">
+                                                <div className="flex justify-between items-center mb-2">
+                                                  <h4 className="text-sm font-medium">Editando reparación</h4>
+                                                  <Button variant="ghost" size="sm" onClick={handleCancelEditRepair}>Cancelar</Button>
+                                                </div>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                  <div>
+                                                    <Label htmlFor="edit-inline-dispositivo">Dispositivo *</Label>
+                                                    <Input
+                                                      id="edit-inline-dispositivo"
+                                                      value={editRepairData.dispositivo}
+                                                      onChange={(e) => setEditRepairData({ ...editRepairData, dispositivo: e.target.value })}
+                                                    />
+                                                  </div>
+                                                  <div>
+                                                    <Label htmlFor="edit-inline-falla">Falla reportada</Label>
+                                                    <Input
+                                                      id="edit-inline-falla"
+                                                      value={editRepairData.problema_reportado || ''}
+                                                      onChange={(e) => setEditRepairData({ ...editRepairData, problema_reportado: e.target.value })}
+                                                    />
+                                                  </div>
+                                                  <div>
+                                                    <Label htmlFor="edit-inline-estado">Estado</Label>
+                                                    <select
+                                                      id="edit-inline-estado"
+                                                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                                      value={editRepairData.estado}
+                                                      onChange={(e) => setEditRepairData({ ...editRepairData, estado: e.target.value })}
+                                                    >
+                                                      {ESTADO_REPARACION_OPTIONS.map(opt => (
+                                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                                                      ))}
+                                                    </select>
+                                                  </div>
+                                                  <div>
+                                                    <Label htmlFor="edit-inline-prioridad">Prioridad (no editable)</Label>
+                                                    <Input
+                                                      id="edit-inline-prioridad"
+                                                      value={editRepairData.prioridad || 'BAJA'}
+                                                      readOnly
+                                                      className="bg-muted"
+                                                    />
+                                                  </div>
+                                                  <div>
+                                                    <Label htmlFor="edit-inline-fecha">Fecha de ingreso</Label>
+                                                    <Input
+                                                      id="edit-inline-fecha"
+                                                      type="date"
+                                                      value={editRepairData.fecha_ingreso?.split('T')[0] || ''}
+                                                      readOnly
+                                                      className="bg-muted"
+                                                    />
+                                                  </div>
+                                                  <div>
+                                                    <Label htmlFor="edit-inline-precio">Precio ($)</Label>
+                                                    <Input
+                                                      id="edit-inline-precio"
+                                                      type="number"
+                                                      value={editRepairData.precio || ''}
+                                                      onChange={(e) => setEditRepairData({ ...editRepairData, precio: parseFloat(e.target.value) || 0 })}
+                                                    />
+                                                  </div>
+                                                  <div>
+                                                    <Label htmlFor="edit-inline-descuento">% Descuento</Label>
+                                                    <Input
+                                                      id="edit-inline-descuento"
+                                                      type="number"
+                                                      min="0"
+                                                      max="100"
+                                                      value={editRepairData.descuento || ''}
+                                                      onChange={(e) => setEditRepairData({ ...editRepairData, descuento: parseFloat(e.target.value) || 0 })}
+                                                    />
+                                                  </div>
+                                                  <div className="flex items-center gap-2">
+                                                    <Checkbox
+                                                      id="edit-inline-garantia"
+                                                      checked={editRepairData.tiene_garantia || false}
+                                                      onCheckedChange={(checked) => setEditRepairData({ ...editRepairData, tiene_garantia: checked as boolean })}
+                                                    />
+                                                    <Label htmlFor="edit-inline-garantia">Garantía</Label>
+                                                  </div>
+                                                  <div>
+                                                    <Label htmlFor="edit-inline-garantia-meses">Garantía (meses)</Label>
+                                                    <Input
+                                                      id="edit-inline-garantia-meses"
+                                                      type="number"
+                                                      min="0"
+                                                      value={editRepairData.garantia_meses || ''}
+                                                      onChange={(e) => setEditRepairData({ ...editRepairData, garantia_meses: parseInt(e.target.value) || 0 })}
+                                                      disabled={!editRepairData.tiene_garantia}
+                                                    />
+                                                  </div>
+                                                </div>
+                                                <div className="flex justify-end mt-2">
+                                                  <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                                                    <Button size="sm" onClick={handleSaveEditRepair}>Guardar cambios</Button>
+                                                  </motion.div>
+                                                </div>
+                                              </div>
+                                            </td>
+                                          </motion.tr>
+                                        )
+                                      }
+
+                                      // Vista normal de la fila
+                                      return (
+                                        <motion.tr
+                                          key={rep.id}
+                                          initial={{ opacity: 0, x: -8 }}
+                                          animate={{ opacity: 1, x: 0 }}
+                                          exit={{ opacity: 0, x: 8 }}
+                                          transition={{ duration: 0.2, delay: repIndex * 0.03 }}
+                                          className="hover:bg-muted/20 transition-colors"
+                                        >
+                                          <td className="px-3 py-2.5 text-center w-8">
+                                            <Checkbox
+                                              checked={selectedRepairIds.has(rep.id)}
+                                              onCheckedChange={() => toggleRepairSelection(rep.id)}
+                                            />
+                                          </td>
+                                          <td className="px-3 py-2.5 font-mono text-xs font-semibold text-primary">{rep.numero_reparacion || '—'}</td>
+                                          <td className="px-3 py-2.5 font-mono text-xs">{rep.dispositivo || '—'}</td>
+                                          <td className="px-3 py-2.5 text-xs text-muted-foreground max-w-[180px] truncate" title={rep.problema_reportado}>
+                                            {rep.problema_reportado || '—'}
+                                          </td>
+                                          <td className="px-3 py-2.5">
+                                            <Badge variant="outline" className="text-[10px] h-5 whitespace-nowrap">
+                                              {ESTADO_REPARACION_OPTIONS.find(o => o.value === rep.estado)?.label || rep.estado}
+                                            </Badge>
+                                          </td>
+                                          <td className="px-3 py-2.5">
+                                            <Badge variant={rep.prioridad === 'ALTA' ? 'destructive' : rep.prioridad === 'NORMAL' ? 'default' : 'secondary'} className="text-[10px] h-5">
+                                              {rep.prioridad || 'BAJA'}
+                                            </Badge>
+                                          </td>
+                                          <td className="px-3 py-2.5 text-xs text-muted-foreground">
+                                            {rep.fecha_ingreso ? new Date(rep.fecha_ingreso).toLocaleDateString('es-AR') : '—'}
+                                          </td>
+                                          <td className="px-3 py-2.5 text-xs font-mono">${rep.precio?.toLocaleString() || '—'}</td>
+                                          <td className="px-3 py-2.5 text-xs">
+                                            {rep.tiene_garantia ? (
+                                              <span className="text-emerald-600 font-medium">{rep.garantia_meses || 0} meses</span>
+                                            ) : (
+                                              <span className="text-muted-foreground">—</span>
+                                            )}
+                                          </td>
+                                          <td className="px-3 py-2.5 text-center">
+                                            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className={`h-6 px-2 text-[10px] font-semibold rounded-full transition-colors duration-200 ${rep.pagado ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-red-100 text-red-700 hover:bg-red-200'}`}
+                                                onClick={() => handleTogglePago(taller.id, rep.id)}
+                                              >
+                                                {rep.pagado ? 'Pagado' : 'No pagado'}
+                                              </Button>
+                                            </motion.div>
+                                          </td>
+                                          <td className="px-3 py-2.5 text-right">
+                                            <div className="flex items-center justify-end gap-1">
+                                              <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-6 w-6"
+                                                title="Descargar PDF"
+                                                disabled={generatingPdfId === rep.id}
+                                                onClick={() => handleDownloadSinglePDF(rep)}
+                                              >
+                                                {generatingPdfId === rep.id
+                                                  ? <span className="animate-spin h-3.5 w-3.5 border-2 border-muted-foreground border-t-transparent rounded-full" />
+                                                  : <FileText size={14} className="text-muted-foreground" />
+                                                }
+                                              </Button>
+                                              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleStartEditRepair(rep)}>
+                                                <Edit size={14} className="text-muted-foreground" />
+                                              </Button>
+                                              <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive hover:text-destructive" onClick={() => handleDeleteRepair(taller.id, rep.id)}>
+                                                <Trash2 size={14} />
+                                              </Button>
+                                            </div>
+                                          </td>
+                                        </motion.tr>
+                                      )
+                                    })}
+                                  </AnimatePresence>
+                                </tbody>
+                              </table>
+                            </div>
+
+                            {/* Tarjetas (mobile) */}
+                            <div className="sm:hidden space-y-2">
+                              {repairs.map((rep) => (
+                                <motion.div
+                                  key={rep.id}
+                                  initial={{ opacity: 0, y: 8 }}
+                                  animate={{ opacity: 1, y: 0 }}
+                                  className={`p-3 border rounded-lg bg-background transition-colors ${selectedRepairIds.has(rep.id) ? 'border-primary/50 bg-primary/5' : ''}`}
+                                >
+                                  <div className="flex items-start justify-between mb-2">
+                                    <div className="flex items-center gap-2">
+                                      <Checkbox
+                                        checked={selectedRepairIds.has(rep.id)}
+                                        onCheckedChange={() => toggleRepairSelection(rep.id)}
+                                      />
+                                      <div>
+                                        <p className="text-xs font-mono font-semibold text-primary">{rep.numero_reparacion || '—'}</p>
+                                        <p className="text-sm font-medium">{rep.dispositivo || '—'}</p>
+                                        <p className="text-xs text-muted-foreground">{rep.problema_reportado || '—'}</p>
+                                      </div>
+                                    </div>
+                                    <div className="flex gap-1">
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-6 w-6"
+                                        disabled={generatingPdfId === rep.id}
+                                        onClick={() => handleDownloadSinglePDF(rep)}
+                                      >
+                                        {generatingPdfId === rep.id
+                                          ? <span className="animate-spin h-3.5 w-3.5 border-2 border-muted-foreground border-t-transparent rounded-full" />
+                                          : <FileText size={14} />
+                                        }
+                                      </Button>
+                                      <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleStartEditRepair(rep)}>
+                                        <Edit size={14} />
+                                      </Button>
+                                      <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleDeleteRepair(taller.id, rep.id)}>
+                                        <Trash2 size={14} />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                  <div className="flex flex-wrap gap-2 text-xs">
+                                    <Badge variant="outline" className="text-[10px] h-5 whitespace-nowrap">
+                                      {ESTADO_REPARACION_OPTIONS.find(o => o.value === rep.estado)?.label || rep.estado}
+                                    </Badge>
+                                    <Badge variant={rep.prioridad === 'ALTA' ? 'destructive' : rep.prioridad === 'NORMAL' ? 'default' : 'secondary'} className="text-[10px] h-5">
+                                      {rep.prioridad || 'BAJA'}
+                                    </Badge>
+                                    <span className="text-muted-foreground">${rep.precio?.toLocaleString() || '—'}</span>
+                                    <span className="text-muted-foreground">
+                                      {rep.fecha_ingreso ? new Date(rep.fecha_ingreso).toLocaleDateString('es-AR') : '—'}
+                                    </span>
+                                    <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className={`h-5 px-1.5 text-[9px] font-semibold rounded-full ${rep.pagado ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
+                                        onClick={() => handleTogglePago(taller.id, rep.id)}
+                                      >
+                                        {rep.pagado ? 'Pagado' : 'No pagado'}
+                                      </Button>
+                                    </motion.div>
+                                    {rep.tiene_garantia && (
+                                      <span className="text-emerald-600 font-medium">{rep.garantia_meses || 0} meses</span>
+                                    )}
+                                  </div>
+                                </motion.div>
+                              ))}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            )
+          })}
+        </AnimatePresence>
+        </div>
+
+        {/* Modal: Nuevo Taller */}
+        <Dialog open={showTallerModal} onOpenChange={setShowTallerModal}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Agregar Nuevo Taller</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div>
+              <Label htmlFor="nombre">Nombre del taller *</Label>
+              <Input
+                id="nombre"
+                value={newTaller.nombre}
+                onChange={(e) => setNewTaller({ ...newTaller, nombre: e.target.value })}
+                placeholder="Ej: Taller Norte"
+              />
+            </div>
+            <div>
+              <Label htmlFor="contacto">Contacto</Label>
+              <Input
+                id="contacto"
+                value={newTaller.contacto}
+                onChange={(e) => setNewTaller({ ...newTaller, contacto: e.target.value })}
+                placeholder="Nombre de contacto"
+              />
+            </div>
+            <div>
+              <Label htmlFor="telefono">Teléfono</Label>
+              <Input
+                id="telefono"
+                value={newTaller.telefono}
+                onChange={(e) => setNewTaller({ ...newTaller, telefono: e.target.value })}
+                placeholder="Teléfono"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowTallerModal(false)}>Cancelar</Button>
+            <Button onClick={handleAddTaller}>Guardar Taller</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal: Editar Taller */}
+      <Dialog open={showEditTallerModal} onOpenChange={setShowEditTallerModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Taller</DialogTitle>
+          </DialogHeader>
+          {editTallerData && (
+            <div className="space-y-3 py-2">
+              <div>
+                <Label htmlFor="edit-nombre">Nombre del taller *</Label>
+                <Input
+                  id="edit-nombre"
+                  value={editTallerData.nombre}
+                  onChange={(e) => setEditTallerData({ ...editTallerData, nombre: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-contacto">Contacto</Label>
+                <Input
+                  id="edit-contacto"
+                  value={editTallerData.contacto}
+                  onChange={(e) => setEditTallerData({ ...editTallerData, contacto: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-telefono">Teléfono</Label>
+                <Input
+                  id="edit-telefono"
+                  value={editTallerData.telefono}
+                  onChange={(e) => setEditTallerData({ ...editTallerData, telefono: e.target.value })}
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="edit-activo"
+                  checked={editTallerData.activo}
+                  onCheckedChange={(checked) => setEditTallerData({ ...editTallerData, activo: checked as boolean })}
+                />
+                <Label htmlFor="edit-activo">Taller activo</Label>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowEditTallerModal(false)}>Cancelar</Button>
+            <Button onClick={handleSaveEditTaller}>Guardar Cambios</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

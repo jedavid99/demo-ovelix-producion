@@ -70,8 +70,12 @@ export interface UseQuickRepairReturn {
   setIssue: React.Dispatch<React.SetStateAction<string>>;
   priority: string;
   setPriority: React.Dispatch<React.SetStateAction<string>>;
+  estado: string;
+  setEstado: React.Dispatch<React.SetStateAction<string>>;
   estimatedCost: string;
   setEstimatedCost: React.Dispatch<React.SetStateAction<string>>;
+  totalReparacion: string;
+  setTotalReparacion: React.Dispatch<React.SetStateAction<string>>;
   deposit: string;
   setDeposit: React.Dispatch<React.SetStateAction<string>>;
   paymentMethod: string;

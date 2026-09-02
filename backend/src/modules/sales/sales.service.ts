@@ -38,23 +38,6 @@ export class SalesService {
         where,
         skip: (page - 1) * limit,
         take: limit,
-        include: {
-          cliente: {
-            select: {
-              id: true,
-              nombre_completo: true,
-              telefono: true,
-            },
-          },
-          vendedor: {
-            select: {
-              id: true,
-              nombre: true,
-              apellido: true,
-            },
-          },
-          items: true,
-        },
         orderBy: { fecha: 'desc' },
       }),
       this.prisma.sale.count({ where }),
@@ -74,17 +57,6 @@ export class SalesService {
   async findOne(id: string, currentUser: any) {
     const sale = await this.prisma.sale.findUnique({
       where: { id },
-      include: {
-        cliente: true,
-        vendedor: {
-          select: {
-            id: true,
-            nombre: true,
-            apellido: true,
-          },
-        },
-        items: true,
-      },
     });
 
     if (!sale) {

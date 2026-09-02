@@ -1,6 +1,7 @@
 import { Home, Users, Wrench, ShoppingCart, BarChart2, Box, Truck, Send, DollarSign, FileText, Calendar, TrendingUp, Smartphone, Shield, Package, List, Plus, Settings, ClipboardList, Receipt, Printer, Calculator, Inbox } from 'lucide-react';
 import { BsWhatsapp } from 'react-icons/bs';
 import type { NavItem } from '../types/sidebar.types';
+import { GrTroubleshoot } from "react-icons/gr";
 
 export const navItems: NavItem[] = [
   { title: 'PRINCIPAL', href: '#', children: [{ title: 'Dashboard', href: '/dashboard', icon: <Home size={18} /> }] },
@@ -32,6 +33,7 @@ export const navItems: NavItem[] = [
         { title: 'Nueva Reparación', href: '/reparaciones/add', icon: <Plus size={14} /> },
         { title: 'Presupuestos', href: '/reparaciones/budgets', icon: <ClipboardList size={14} /> },
         { title: 'Solicitudes Recibidas', href: '/reparaciones/budget-requests', icon: <Inbox size={14} /> },
+        { title: 'Terceros', href: '/reparaciones/taller', icon: <GrTroubleshoot  size={14} /> },
       ]},
       { title: 'Costos de Reparación', href: '/costos-reparaciones', icon: <Calculator size={18} /> },
       { title: 'Envíos', href: '/envios', icon: <Send size={18} />, children: [

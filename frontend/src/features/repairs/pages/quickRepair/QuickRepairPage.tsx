@@ -135,7 +135,7 @@ export const QuickRepairPage: React.FC<QuickRepairFormProps> = (props) => {
           {/* Right: live ticket — signature */}
           <div className="hidden lg:block sticky top-6">
             <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-              <div className="h-1 w-full bg-[repeating-linear-gradient(45deg,#F59E0B_0_8px,#111827_8px_16px)]" />
+              <div className="h-1 w-full " />
               <div className="p-4">
                 <div className="flex items-center justify-between">
                   <p className="text-[11px] font-semibold tracking-widest uppercase text-muted-foreground flex items-center gap-1.5"><Clipboard className="h-3.5 w-3.5" /> Ficha</p>

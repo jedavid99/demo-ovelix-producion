@@ -1,10 +1,12 @@
 import { useState, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useClientMutations } from '@/hooks/useClients';
 import { useListCache } from '@/shared/hooks/useListCache';
 import { clientsCacheKey, clientsData } from '@/shared/lib/dataCaches';
 import type { Client, StatusFilter } from '../types/clients.types';
 
 export function useClientsPage() {
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -12,7 +14,6 @@ export function useClientsPage() {
 
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [viewModalOpen, setViewModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deactivateDialogOpen, setDeactivateDialogOpen] = useState(false);
   const [deactivateAction, setDeactivateAction] = useState<'activate' | 'deactivate'>('deactivate');
@@ -40,7 +41,7 @@ export function useClientsPage() {
 
   const onSearch = useCallback((value: string) => { setQuery(value); setPage(1); }, []);
   const handleViewClient = useCallback((client: Client) => { setSelectedClient(client); setViewModalOpen(true); }, []);
-  const handleEditClient = useCallback((client: Client) => { setSelectedClient(client); setEditModalOpen(true); }, []);
+  const handleEditClient = useCallback((client: Client) => { navigate(`/clients/${client.id}/edit`); }, [navigate]);
   const handleDeleteClick = useCallback((client: Client) => { setSelectedClient(client); setDeleteDialogOpen(true); }, []);
   const handleDeactivateClick = useCallback((client: Client) => {
     setSelectedClient(client);
@@ -65,8 +66,6 @@ export function useClientsPage() {
     } catch { /* ignore */ }
   };
 
-  const handleEditSuccess = () => { refreshClients(); };
-
   return {
     query, onSearch,
     statusFilter, setStatusFilter,
@@ -76,12 +75,11 @@ export function useClientsPage() {
     loading, error,
     selectedClient,
     viewModalOpen, setViewModalOpen,
-    editModalOpen, setEditModalOpen,
     deleteDialogOpen, setDeleteDialogOpen,
     deactivateDialogOpen, setDeactivateDialogOpen,
     deactivateAction,
     mutationLoading,
     handleViewClient, handleEditClient, handleDeleteClick, handleDeactivateClick,
-    handleDeleteConfirm, handleDeactivateConfirm, handleEditSuccess,
+    handleDeleteConfirm, handleDeactivateConfirm,
   };
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Eye, Edit, FileText, Package, Trash2, RefreshCw, Printer, MoreHorizontal, AlertCircle, Camera } from 'lucide-react';
+import { Eye, Edit, FileText, Trash2, Printer, MoreHorizontal, AlertCircle, Camera, CheckCircle } from 'lucide-react';
 import { Badge } from '@/shared/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/components/ui/dropdown-menu';
 import { getPriorityBadge } from '../../RepairList.types';
@@ -10,15 +10,13 @@ interface RepairListTableRowProps {
   repair: Repair;
   onPreview: (id: string) => void;
   onEdit: (id: string) => void;
-  onEditStatus: (id: string) => void;
   onPDF: (id: string) => void;
   onThermalPrint: (id: string) => void;
-  onMarkDelivered: (id: string) => void;
   onDelete: (id: string) => void;
   onEvidencias: (id: string) => void;
 }
 
-export function RepairListTableRow({ repair, onPreview, onEdit, onEditStatus, onPDF, onThermalPrint, onMarkDelivered, onDelete, onEvidencias }: RepairListTableRowProps) {
+export function RepairListTableRow({ repair, onPreview, onEdit, onPDF, onThermalPrint, onDelete, onEvidencias }: RepairListTableRowProps) {
   const [open, setOpen] = useState(false);
   const config = getEstadoConfig(repair.estado);
   const priorityStyle = getPriorityBadge(repair.prioridad);
@@ -60,6 +58,20 @@ export function RepairListTableRow({ repair, onPreview, onEdit, onEditStatus, on
           </span>
         </Badge>
       </td>
+      <td className="hidden md:table-cell px-3 py-2.5 text-right font-medium text-xs">
+        {repair.total_reparacion ? `$${Number(repair.total_reparacion).toLocaleString('es-AR', { minimumFractionDigits: 2 })}` : '—'}
+      </td>
+      <td className="hidden md:table-cell px-3 py-2.5 text-center">
+        {repair.pagado ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <CheckCircle className="w-2.5 h-2.5" /> Sí
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300">
+            No
+          </span>
+        )}
+      </td>
       <td className="px-3 py-2.5 text-right">
         <DropdownMenu open={open} onOpenChange={setOpen}>
           <DropdownMenuTrigger asChild>
@@ -70,14 +82,10 @@ export function RepairListTableRow({ repair, onPreview, onEdit, onEditStatus, on
           <DropdownMenuContent align="end" className="w-48 text-xs">
             <DropdownMenuItem onClick={() => onPreview(repair.id)}><Eye className="mr-2 h-3.5 w-3.5" /> Ver detalle</DropdownMenuItem>
             <DropdownMenuItem onClick={() => onEvidencias(repair.id)}><Camera className="mr-2 h-3.5 w-3.5" /> Evidencias</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onEditStatus(repair.id)}><RefreshCw className="mr-2 h-3.5 w-3.5" /> Cambiar estado</DropdownMenuItem>
             <DropdownMenuItem onClick={() => onEdit(repair.id)}><Edit className="mr-2 h-3.5 w-3.5" /> Editar</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onPDF(repair.id)}><FileText className="mr-2 h-3.5 w-3.5" /> PDF orden</DropdownMenuItem>
             <DropdownMenuItem onClick={() => onThermalPrint(repair.id)}><Printer className="mr-2 h-3.5 w-3.5" /> Etiqueta térmica</DropdownMenuItem>
-            {(repair.estado === 'REPARADO_PENDIENTE_PAGO' || repair.estado === 'LISTO_PARA_RETIRAR' || repair.estado === 'IRREPARABLE_PARA_RETIRAR') && (
-              <DropdownMenuItem onClick={() => onMarkDelivered(repair.id)}><Package className="mr-2 h-3.5 w-3.5" /> Marcar entregado</DropdownMenuItem>
-            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => onDelete(repair.id)} className="text-destructive focus:text-destructive"><Trash2 className="mr-2 h-3.5 w-3.5" /> Eliminar</DropdownMenuItem>
           </DropdownMenuContent>

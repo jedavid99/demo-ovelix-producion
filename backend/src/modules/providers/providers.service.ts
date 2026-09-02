@@ -7,7 +7,7 @@ import { UpdateProviderDto } from './dto/update-provider.dto';
 export class ProvidersService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(search?: string) {
+  async findAll(search?: string, tipo_mercancia?: string) {
     const where: any = {};
 
     if (search) {
@@ -19,11 +19,12 @@ export class ProvidersService {
       ];
     }
 
+    if (tipo_mercancia) {
+      where.tipo_mercancia = tipo_mercancia;
+    }
+
     return this.prisma.supplier.findMany({
       where,
-      include: {
-        _count: { select: { stockItems: true } },
-      },
       orderBy: { nombre: 'asc' },
     });
   }
@@ -31,12 +32,6 @@ export class ProvidersService {
   async findOne(id: string) {
     const provider = await this.prisma.supplier.findUnique({
       where: { id },
-      include: {
-        stockItems: {
-          select: { id: true, nombre: true, codigo: true, stock_actual: true, precio_venta: true, costo_unitario: true },
-          orderBy: { nombre: 'asc' },
-        },
-      },
     });
 
     if (!provider) {

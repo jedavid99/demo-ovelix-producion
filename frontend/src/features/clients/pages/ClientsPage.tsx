@@ -10,7 +10,6 @@ import { ClientsFilters } from '../components/ClientsFilters';
 import { ClientsTable } from '../components/ClientsTable';
 import { ClientsPagination } from '../components/ClientsPagination';
 import ViewClientModal from '@/features/components/ViewClientModal';
-import EditClientModal from '@/features/components/EditClientModal';
 import DeleteClientDialog from '@/features/components/DeleteClientDialog';
 import DeactivateClientDialog from '@/features/components/DeactivateClientDialog';
 
@@ -74,7 +73,6 @@ export default function ClientsPage() {
       </AsyncState>
 
       <ViewClientModal open={hook.viewModalOpen} onOpenChange={hook.setViewModalOpen} client={hook.selectedClient} />
-      <EditClientModal open={hook.editModalOpen} onOpenChange={hook.setEditModalOpen} client={hook.selectedClient} onSuccess={hook.handleEditSuccess} />
       <DeleteClientDialog open={hook.deleteDialogOpen} onOpenChange={hook.setDeleteDialogOpen} client={hook.selectedClient} onConfirm={hook.handleDeleteConfirm} loading={hook.mutationLoading} />
       <DeactivateClientDialog open={hook.deactivateDialogOpen} onOpenChange={hook.setDeactivateDialogOpen} client={hook.selectedClient} onConfirm={hook.handleDeactivateConfirm} loading={hook.mutationLoading} action={hook.deactivateAction} />
     </motion.div>

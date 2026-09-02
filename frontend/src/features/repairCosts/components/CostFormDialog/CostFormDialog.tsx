@@ -24,7 +24,7 @@ export function CostFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-0">
-        <div className="h-1 w-full bg-gradient-to-r from-primary to-violet-500" />
+        <div className="h-1 w-full " />
         <div className="px-6 pb-6 pt-2">
           <DialogHeader className="mb-5">
             <div className="flex items-center gap-3">

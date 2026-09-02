@@ -13,8 +13,8 @@ interface SubmitState {
   securityType: string; pinCode: string;
   patternPoints: string; patternSequence: string;
   selectedAccessories: string[];
-  issue: string; priority: string;
-  estimatedCost: string; deposit: string;
+  issue: string; priority: string; estado: string;
+  estimatedCost: string; totalReparacion: string; deposit: string;
   paymentMethod: string; notes: string; estimatedDate: string;
   tieneGarantia: boolean; garantiaDuracion: string; garantiaUnidad: string; fechaInicioGarantia: string;
 }
@@ -77,7 +77,9 @@ export function useRepairSubmit(
         secuencia_patron: state.patternSequence ? state.patternSequence.split(',').map(p => parseInt(p.trim())).filter(n => !isNaN(n)) : undefined,
         accesorios_incluidos: state.selectedAccessories.length > 0 ? state.selectedAccessories : undefined,
         problema_reportado: state.issue, prioridad: state.priority,
-        costo_estimado: serviceCost || undefined, total_reparacion: serviceCost || undefined,
+        estado: state.estado || 'INGRESADO',
+        costo_estimado: serviceCost || undefined,
+        total_reparacion: state.totalReparacion ? parseFloat(state.totalReparacion) : serviceCost || undefined,
         abono: depositAmount || undefined, forma_pago: state.paymentMethod || undefined,
         pagado: isPaid, fecha_estimada_entrega: state.estimatedDate, notas: state.notes,
         tiene_garantia: state.tieneGarantia,

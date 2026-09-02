@@ -358,6 +358,48 @@ export async function generateServiceOrderPDF(orderData: any): Promise<jsPDF> {
   pdf.text(techDescLines.slice(0, 3), margin + 2, y + 7);
   y += 16;
 
+  // ═══ SEGURIDAD DEL DISPOSITIVO ═══
+  const tipoSeguridad = orderData.tipo_seguridad || 'none';
+  const patronPuntos = orderData.patron_puntos || [];
+  const secuenciaPatron = orderData.secuencia_patron || [];
+  const pinAcceso = orderData.pin_acceso || '';
+
+  if (tipoSeguridad !== 'none' || pinAcceso || (patronPuntos.length > 0)) {
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(6);
+    pdf.setTextColor(...mutedColor);
+    pdf.text('SEGURIDAD DEL DISPOSITIVO', margin, y);
+    y += 5;
+
+    if (tipoSeguridad === 'pattern' && patronPuntos.length > 0) {
+      drawSecurityPattern(pdf, margin, y, patronPuntos, secuenciaPatron, 28);
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7);
+      pdf.setTextColor(...grayColor);
+      pdf.text(`Patrón de desbloqueo`, margin + 32, y + 5);
+      if (secuenciaPatron.length > 0) {
+        pdf.setFontSize(6);
+        pdf.setTextColor(...mutedColor);
+        pdf.text(`Secuencia: ${secuenciaPatron.map((n: number) => n + 1).join(' → ')}`, margin + 32, y + 10);
+      }
+      y += 32;
+    } else if (tipoSeguridad === 'pin' && pinAcceso) {
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(8);
+      pdf.setTextColor(...grayColor);
+      pdf.text(`PIN: ${pinAcceso}`, margin, y + 3);
+      y += 8;
+    } else if (pinAcceso) {
+      pdf.setFont('helvetica', 'normal');
+      pdf.setFontSize(7);
+      pdf.setTextColor(...grayColor);
+      pdf.text(`Clave: ${pinAcceso}`, margin, y + 3);
+      y += 8;
+    }
+
+    y += 2;
+  }
+
   // ═══ NOMBRE DEL TÉCNICO ASIGNADO ═══
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(6);
@@ -378,4 +420,78 @@ function drawInitial(pdf: jsPDF, x: number, y: number, r: number, g: number, b: 
   pdf.setFontSize(16);
   pdf.setTextColor(255, 255, 255);
   pdf.text('T', x + 15, y + 20, { align: 'center' });
+}
+
+function drawSecurityPattern(
+  pdf: jsPDF,
+  x: number,
+  y: number,
+  patronPuntos: number[],
+  secuenciaPatron?: number[],
+  size: number = 30,
+) {
+  const padding = size * 0.2;
+  const dotRadius = size * 0.06;
+  const activeDotRadius = size * 0.07;
+  const cellSize = (size - padding * 2) / 2;
+
+  // Normalize: convert 1-indexed IDs (1-9) to 0-indexed grid positions (0-8)
+  const toGrid = (id: number) => id >= 1 && id <= 9 ? id - 1 : id;
+
+  const getPos = (idx: number) => ({
+    x: x + padding + (idx % 3) * cellSize,
+    y: y + padding + Math.floor(idx / 3) * cellSize,
+  });
+
+  // Dark background
+  pdf.setFillColor(17, 24, 39);
+  pdf.roundedRect(x, y, size, size, size * 0.12, size * 0.12, 'F');
+
+  // Subtle grid lines
+  pdf.setDrawColor(31, 41, 55);
+  pdf.setLineWidth(0.3);
+  for (let i = 0; i < 3; i++) {
+    const top = getPos(i);
+    const bottom = getPos(i + 6);
+    pdf.line(top.x, top.y, bottom.x, bottom.y);
+    const left = getPos(i * 3);
+    const right = getPos(i * 3 + 2);
+    pdf.line(left.x, left.y, right.x, right.y);
+  }
+
+  // Connection lines
+  const seq = secuenciaPatron && secuenciaPatron.length > 0
+    ? secuenciaPatron.map(toGrid)
+    : patronPuntos.map(toGrid);
+  if (seq && seq.length > 1) {
+    pdf.setDrawColor(59, 130, 246);
+    pdf.setLineWidth(size * 0.02);
+    for (let i = 1; i < seq.length; i++) {
+      const prev = getPos(seq[i - 1]);
+      const curr = getPos(seq[i]);
+      pdf.line(prev.x, prev.y, curr.x, curr.y);
+    }
+    pdf.setLineWidth(0.2);
+  }
+
+  // Dots
+  const normalizedPoints = patronPuntos.map(toGrid);
+  for (let i = 0; i < 9; i++) {
+    const pos = getPos(i);
+    const isActive = normalizedPoints.includes(i);
+    if (isActive) {
+      // Glow effect
+      pdf.setFillColor(59, 130, 246);
+      pdf.circle(pos.x, pos.y, activeDotRadius + size * 0.01, 'F');
+      // Main dot
+      pdf.setFillColor(59, 130, 246);
+      pdf.circle(pos.x, pos.y, activeDotRadius, 'F');
+      // Inner highlight
+      pdf.setFillColor(96, 165, 250);
+      pdf.circle(pos.x - activeDotRadius * 0.2, pos.y - activeDotRadius * 0.2, activeDotRadius * 0.35, 'F');
+    } else {
+      pdf.setFillColor(55, 65, 81);
+      pdf.circle(pos.x, pos.y, dotRadius, 'F');
+    }
+  }
 }

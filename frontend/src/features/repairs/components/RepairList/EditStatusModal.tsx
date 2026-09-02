@@ -57,8 +57,8 @@ export const EditStatusModal: React.FC<EditStatusModalProps> = ({
     return () => document.removeEventListener('mousedown', h);
   }, []);
 
-  const currentOption = ESTADOS_CONFIG[actualCurrentStatus];
-  const selectedOption = ESTADOS_CONFIG[selectedStatus];
+  const currentOption = ESTADOS_CONFIG[actualCurrentStatus.toUpperCase()];
+  const selectedOption = ESTADOS_CONFIG[selectedStatus.toUpperCase()];
   const hasChange = selectedStatus !== actualCurrentStatus && selectedStatus !== '';
   const noPermitted = !loadingPermitted && permitted.length === 0;
 

@@ -97,24 +97,17 @@ export class RepairsService {
         where,
         skip: (page - 1) * limit,
         take: limit,
+        orderBy: { fecha_ingreso: 'desc' },
         include: {
           cliente: {
             select: {
               id: true,
               nombre_completo: true,
-              telefono: true,
               dni: true,
-            },
-          },
-          tecnico_asignado: {
-            select: {
-              id: true,
-              nombre: true,
-              apellido: true,
+              telefono: true,
             },
           },
         },
-        orderBy: { fecha_ingreso: 'desc' },
       }),
       this.prisma.repair.count({ where }),
     ]);
@@ -134,16 +127,14 @@ export class RepairsService {
     const repair = await this.prisma.repair.findUnique({
       where: { id },
       include: {
-        cliente: true,
-        tecnico_asignado: {
+        cliente: {
           select: {
             id: true,
-            nombre: true,
-            apellido: true,
+            nombre_completo: true,
+            dni: true,
+            telefono: true,
           },
         },
-        budgets: true,
-        partsUsed: true,
       },
     });
 
@@ -259,24 +250,36 @@ export class RepairsService {
       processedRepairData.fecha_fin_garantia = null;
     }
 
-    const repair = await this.prisma.repair.create({
-      data: {
-        ...processedRepairData,
-        accesorios_incluidos: processedRepairData.accesorios_incluidos ?? [],
-        patron_puntos: (processedRepairData as any).patron_puntos ?? [],
-        secuencia_patron: (processedRepairData as any).secuencia_patron ?? [],
-        fotos_antes: (processedRepairData as any).fotos_antes ?? [],
-        fotos_despues: (processedRepairData as any).fotos_despues ?? [],
-        numero_reparacion: numeroReparacion,
-        empresa_id: empresaId,
-        fecha_ingreso: new Date(),
-        hora_ingreso: new Date().toTimeString().slice(0, 5),
-        fecha_estimada_entrega: fechaEstimadaEntrega ? new Date(fechaEstimadaEntrega) : null,
-        forma_pago: validatedData.forma_pago || null,
-      } as any,
-      include: {
-        cliente: true,
-      },
+    // Crear reparación + historial inicial en una transacción
+    const repair = await this.prisma.$transaction(async (tx) => {
+      const newRepair = await tx.repair.create({
+        data: {
+          ...processedRepairData,
+          accesorios_incluidos: processedRepairData.accesorios_incluidos ?? [],
+          patron_puntos: (processedRepairData as any).patron_puntos ?? [],
+          secuencia_patron: (processedRepairData as any).secuencia_patron ?? [],
+          fotos_antes: (processedRepairData as any).fotos_antes ?? [],
+          fotos_despues: (processedRepairData as any).fotos_despues ?? [],
+          numero_reparacion: numeroReparacion,
+          empresa_id: empresaId,
+          fecha_ingreso: new Date(),
+          hora_ingreso: new Date().toTimeString().slice(0, 5),
+          fecha_estimada_entrega: fechaEstimadaEntrega ? new Date(fechaEstimadaEntrega) : null,
+          forma_pago: validatedData.forma_pago || null,
+        } as any,
+      });
+
+      // Registrar el estado inicial en el historial
+      await tx.repairStateHistory.create({
+        data: {
+          repair_id: newRepair.id,
+          estado: newRepair.estado,
+          usuario_id: currentUser.id || null,
+          nota: 'Reparación creada',
+        },
+      });
+
+      return newRepair;
     });
 
     return repair;
@@ -307,10 +310,9 @@ export class RepairsService {
     if (validatedData.tecnico_asignado_id) {
       const technician = await this.prisma.user.findUnique({
         where: { id: validatedData.tecnico_asignado_id },
-        include: { rol: true },
       });
 
-      if (!technician || technician.rol.name !== 'TECNICO') {
+      if (!technician) {
         throw new BadRequestException('El usuario no es un técnico válido');
       }
 
@@ -371,16 +373,6 @@ export class RepairsService {
     const updatedRepair = await this.prisma.repair.update({
       where: { id },
       data: validatedData,
-      include: {
-        cliente: true,
-        tecnico_asignado: {
-          select: {
-            id: true,
-            nombre: true,
-            apellido: true,
-          },
-        },
-      },
     });
 
     return updatedRepair;
@@ -445,7 +437,7 @@ export class RepairsService {
     // 3. Preparar datos de actualización
     const updateData: any = { estado: nuevoEstado };
 
-    // Si el nuevo estado es "entregado" o similar, registrar fecha de entrega
+    // Si el nuevo estado es "entregado" o similar, registrar fecha de entrega y marcar como pagado
     const ESTADOS_ENTREGA = [
       EstadoReparacion.ENTREGADO_AL_CLIENTE,
       EstadoReparacion.IRREPARABLE_ENTREGADO,
@@ -453,6 +445,7 @@ export class RepairsService {
     ];
     if (ESTADOS_ENTREGA.includes(nuevoEstado)) {
       updateData.fecha_entrega = new Date();
+      updateData.pagado = true;
     }
 
     // Al entregar un equipo que no tiene garantía, activar la garantía configurada por la empresa
@@ -511,15 +504,10 @@ export class RepairsService {
     });
     if (!repair) throw new NotFoundException('Reparación no encontrada');
 
-    const history = await this.prisma.repairStateHistory.findMany({
-      where: { repair_id: id },
-      orderBy: { createdAt: 'asc' },
-      include: {
-        usuario: {
-          select: { nombre: true, email: true },
-        },
-      },
-    });
+    const history = await this.prisma.$queryRawUnsafe(
+      'SELECT rh."id", rh."repair_id", rh."estado", rh."usuario_id", rh."nota", rh."created_at" AS "createdAt", u."nombre", u."email", u."dni", u."telefono" FROM "repair_state_history" rh LEFT JOIN "User" u ON rh."usuario_id" = u."id" WHERE rh."repair_id" = $1 ORDER BY rh."created_at" ASC',
+      id,
+    );
 
     return history;
   }
@@ -673,7 +661,19 @@ export class RepairsService {
   }
 
   async generatePdf(id: string, currentUser: any, includeTechnical = true): Promise<Buffer> {
-    const repair = await this.findOne(id, currentUser);
+    const repair: any = await this.prisma.repair.findUnique({
+      where: { id },
+      include: {
+        cliente: true,
+        tecnico_asignado: {
+          select: {
+            id: true,
+            nombre: true,
+            apellido: true,
+          },
+        },
+      } as any,
+    });
 
     // Leer configuración de BusinessInfo
     let biz: any = {};
@@ -1175,16 +1175,8 @@ export class RepairsService {
   }
 
   async findByOrderNumber(numeroReparacion: string) {
-    const repair = await this.prisma.repair.findUnique({
+    const repair: any = await this.prisma.repair.findUnique({
       where: { numero_reparacion: numeroReparacion },
-      include: {
-        tecnico_asignado: {
-          select: {
-            nombre: true,
-            apellido: true,
-          },
-        },
-      },
     });
 
     if (!repair) {

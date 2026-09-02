@@ -60,6 +60,7 @@ model Company {
   bookings            Booking[]
   standaloneBudgets   StandaloneBudget[]
   purchaseOrders      PurchaseOrder[]
+  tallerRepairs       TallerRepair[]
 
   @@index([codigo_empresa])
   @@index([activo])
@@ -353,7 +354,7 @@ model StockItem {
 }
 
 model Supplier {
-  id              String      @id @default(uuid())
+  id              String          @id @default(uuid())
   nombre          String
   contacto        String?
   dni             String?
@@ -369,11 +370,12 @@ model Supplier {
   tiempo_entrega  String?
   formas_pago     String?
   notas           String?
-  activo          Boolean     @default(true)
-  created_at      DateTime    @default(now())
-  updated_at      DateTime    @updatedAt
+  activo          Boolean         @default(true)
+  created_at      DateTime        @default(now())
+  updated_at      DateTime        @updatedAt
   stockItems      StockItem[]
   purchaseOrders  PurchaseOrder[]
+  tallerRepairs   TallerRepair[]
 }
 
 model PurchaseOrder {
@@ -993,6 +995,39 @@ model BudgetRequest {
   empresa            Company             @relation(fields: [empresa_id], references: [id])
 
   @@index([empresa_id])
+  @@index([estado])
+  @@index([created_at])
+}
+
+model TallerRepair {
+  id                  String              @id @default(uuid())
+  empresa_id          String
+  taller_id           String
+  numero_reparacion   String?
+  cliente_nombre      String?
+  cliente_telefono    String?
+  cliente_dni         String?
+  dispositivo         String
+  marca               String?
+  modelo              String?
+  problema_reportado  String
+  estado              EstadoReparacion    @default(INGRESADO)
+  prioridad           String              @default("BAJA")
+  pagado              Boolean             @default(false)
+  precio              Decimal?            @db.Decimal(10, 2)
+  descuento           Decimal?            @db.Decimal(10, 2)
+  tiene_garantia      Boolean             @default(false)
+  garantia_meses      Int?
+  fecha_ingreso       DateTime            @default(now())
+  fecha_estimada      DateTime?
+  notas               String?
+  created_at          DateTime            @default(now())
+  updated_at          DateTime            @updatedAt
+  empresa             Company             @relation(fields: [empresa_id], references: [id])
+  taller              Supplier            @relation(fields: [taller_id], references: [id])
+
+  @@index([empresa_id])
+  @@index([taller_id])
   @@index([estado])
   @@index([created_at])
 }

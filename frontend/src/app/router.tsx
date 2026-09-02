@@ -25,6 +25,7 @@ import RepairAddSimple from '../features/repairs/RepairAdd'
 import Budgets from '../features/repairs/components/Budgets'
 import BudgetRequests from '../features/budgetRequests'
 import ClientAdd from '../features/clients/Add'
+import ClientEdit from '../features/clients/Edit'
 import SaleAdd from '../features/sales/Add'
 import StockAdd from '../features/products/Add'
 import StockEdit from '../features/products/productAdd/pages/Edit'
@@ -67,6 +68,7 @@ import Help from '../features/settings/help'
 import RepairsReport from '@/features/reports/RepairsReport'
 import RepairEdit from '../features/repairs/components/RepairEdit'
 import RepairQRDetails from '../features/repairs/RepairQRDetails'
+import RepairsThirdParty from '../features/repairs/RepairsThirdParty'
 import Page404 from '../features/developer/templates/Page404'
 import TrialEnd from '../features/developer/templates/TrialEnd'
 import SubscriptionEnd from '../features/developer/templates/SubscriptionEnd'
@@ -161,6 +163,7 @@ export function AppRouter() {
       <Route path="/profile" element={<PrivateRoute><ProtectedRoute><AdminLayout><Profile /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/settings" element={<PrivateRoute><ProtectedRoute><AdminLayout><Settings /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/clients/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><ClientAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
+      <Route path="/clients/:id/edit" element={<PrivateRoute><ProtectedRoute><AdminLayout><ClientEdit /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/sales/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><SaleAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/stock/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockAdd /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/stock/:id/edit" element={<PrivateRoute><ProtectedRoute><AdminLayout><StockEdit /></AdminLayout></ProtectedRoute></PrivateRoute>} />
@@ -172,6 +175,8 @@ export function AppRouter() {
       <Route path="/envios/tracking" element={<PrivateRoute><ProtectedRoute><AdminLayout><Tracking /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/caja-diaria" element={<PrivateRoute><ProtectedRoute><AdminLayout><CajaDiaria /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/reparaciones/list" element={<PrivateRoute><ProtectedRoute><AdminLayout><RepairsList /></AdminLayout></ProtectedRoute></PrivateRoute>} />
+      <Route path="/reparaciones/taller" element={<PrivateRoute><ProtectedRoute><AdminLayout><RepairsThirdParty /></AdminLayout></ProtectedRoute></PrivateRoute>} />
+      <Route path="/reparaciones/taller/:tallerId" element={<PrivateRoute><ProtectedRoute><AdminLayout><RepairsThirdParty /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/reparaciones/add" element={<PrivateRoute><ProtectedRoute><AdminLayout><QuickRepairForm /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/reparaciones/quick-add" element={<PrivateRoute><ProtectedRoute><AdminLayout><QuickRepairForm /></AdminLayout></ProtectedRoute></PrivateRoute>} />
       <Route path="/reparaciones/add-simple" element={<PrivateRoute><ProtectedRoute><AdminLayout><RepairAddSimple /></AdminLayout></ProtectedRoute></PrivateRoute>} />

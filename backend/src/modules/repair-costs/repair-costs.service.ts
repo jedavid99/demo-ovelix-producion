@@ -8,27 +8,29 @@ export class RepairCostsService {
   constructor(private prisma: PrismaService) {}
 
   async findAll(empresaId: string, search?: string, categoria?: string, tipo_equipo?: string) {
+    const where: Prisma.RepairCostWhereInput = {
+      empresa_id: empresaId,
+    };
+
+    if (search) {
+      where.OR = [
+        { nombre: { contains: search } },
+        { descripcion: { contains: search } },
+        { notas: { contains: search } },
+        { modelo: { contains: search } },
+      ];
+    }
+
+    if (categoria) {
+      where.categoria = categoria;
+    }
+
+    if (tipo_equipo) {
+      where.tipo_equipo = tipo_equipo;
+    }
+
     return this.prisma.repairCost.findMany({
-      where: {
-        empresa_id: empresaId,
-        ...(search
-          ? {
-              OR: [
-                { nombre: { contains: search } },
-                { descripcion: { contains: search } },
-                { notas: { contains: search } },
-                { modelo: { contains: search } },
-                { marcas: { some: { nombre: { contains: search, mode: 'insensitive' } } } },
-              ],
-            }
-          : {}),
-        ...(categoria ? { categoria } : {}),
-        ...(tipo_equipo ? { tipo_equipo } : {}),
-      },
-      include: {
-        marcas: { select: { id: true, nombre: true } },
-        modelos: { include: { marca: { select: { id: true, nombre: true } } } },
-      },
+      where,
       orderBy: [{ activo: 'desc' }, { created_at: 'asc' }],
     });
   }
@@ -36,10 +38,6 @@ export class RepairCostsService {
   async findOne(id: string, empresaId: string) {
     const cost = await this.prisma.repairCost.findUnique({
       where: { id },
-      include: {
-        marcas: { select: { id: true, nombre: true } },
-        modelos: { include: { marca: { select: { id: true, nombre: true } } } },
-      },
     });
     if (!cost || cost.empresa_id !== empresaId) {
       throw new NotFoundException('Costo de reparación no encontrado');
@@ -63,17 +61,11 @@ export class RepairCostsService {
     }
     const items = await this.prisma.repairCost.findMany({
       where: { empresa_id: company.id, activo: true },
-      include: {
-        marcas: { select: { nombre: true } },
-        modelos: { include: { marca: { select: { nombre: true } } } },
-      },
       orderBy: [{ categoria: 'asc' }, { created_at: 'asc' }],
     });
     return items.map((i) => ({
       ...i,
       precio: Number(i.precio),
-      marcas: i.marcas.map((b) => b.nombre),
-      modelos: i.modelos.map((m) => ({ marca: m.marca.nombre, nombre: m.nombre })),
     }));
   }
 
@@ -112,8 +104,6 @@ export class RepairCostsService {
           ...rest,
           modelo: rest.modelo ?? null,
           tipo_equipo: rest.tipo_equipo ?? null,
-          marcas: { set: [] },
-          modelos: { set: [] },
         },
       });
       await this.syncBrandsAndModels(tx, updated.id, empresaId, marcas, modelos);
@@ -124,10 +114,6 @@ export class RepairCostsService {
   private async findOneTx(tx: Prisma.TransactionClient, id: string, empresaId: string) {
     const cost = await tx.repairCost.findUnique({
       where: { id },
-      include: {
-        marcas: { select: { id: true, nombre: true } },
-        modelos: { include: { marca: { select: { id: true, nombre: true } } } },
-      },
     });
     if (!cost || cost.empresa_id !== empresaId) {
       throw new NotFoundException('Costo de reparación no encontrado');
