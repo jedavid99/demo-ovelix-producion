@@ -46,7 +46,10 @@ function MobileCard({ repair, onPreview, onEdit, onPDF, onThermalPrint, onDelete
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
           <span className="font-mono text-xs font-semibold">{repair.numero_reparacion || repair.id.slice(0, 8)}</span>
-          <Badge className="h-5 text-[10px] px-1.5 rounded-full border-0" style={{ backgroundColor: cfg.color, color: cfg.textColor === '#FFFFFF' ? 'white' : '#1a1a1a' }}>{cfg.label}</Badge>
+          <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold border" style={{ backgroundColor: cfg.bgColor, color: cfg.textColor, borderColor: cfg.color + '33' }}>
+            <span className="h-1 w-1 rounded-full flex-shrink-0" style={{ backgroundColor: cfg.color }} />
+            {cfg.label}
+          </span>
           <Badge variant="outline" className={`${pri.bg} ${pri.text} ${pri.border} text-[10px] h-5 px-1.5`}>{pri.label}</Badge>
         </div>
         <p className="text-sm font-medium leading-none truncate">{repair.cliente_nombre || '—'}</p>

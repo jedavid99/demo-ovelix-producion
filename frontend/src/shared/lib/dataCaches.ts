@@ -9,7 +9,9 @@ import { settingsApi } from '@/features/settings/services/settingsApi';
 import { budgetsApi, dtoToBudget } from '@/features/repairs/components/Budgets/budgetsApi';
 import type { Budget } from '@/features/repairs/components/Budgets/Budgets.types';
 import { repairApi } from '@/features/repairs/services/repairApi';
+import { providersApi } from '@/services/providersService';
 import type { Repair } from '@/features/repairs/types/repairs.types';
+import type { Provider } from '@/services/providersService';
 import type { Client } from '@/features/clients/types/clients.types';
 import type { Sale, SaleFilters, SaleListMeta } from '@/types/sale.types';
 import type { Expense, ExpenseFilters, ExpenseListMeta, ExpenseSummary } from '@/types/expense.types';
@@ -158,6 +160,14 @@ export async function repairsData(): Promise<{ repairs: Repair[]; total: number 
   return { repairs: repairsArray, total: repairsArray.length };
 }
 
+export function talleresCacheKey(): string {
+  return 'talleres:list';
+}
+
+export async function talleresData(): Promise<Provider[]> {
+  return providersApi.list(undefined, 'taller');
+}
+
 export function warmDataCaches(): void {
   getListCache<Client[]>(clientsCacheKey()).fetch(() => clientsData()).catch(() => {});
   getListCache<{ sales: Sale[]; meta: SaleListMeta | null }>(salesCacheKey({ page: 1, limit: 10 }))
@@ -176,5 +186,8 @@ export function warmDataCaches(): void {
     .catch(() => {});
   getListCache<{ repairs: Repair[]; total: number }>(repairsCacheKey())
     .fetch(() => repairsData())
+    .catch(() => {});
+  getListCache<Provider[]>(talleresCacheKey())
+    .fetch(() => talleresData())
     .catch(() => {});
 }

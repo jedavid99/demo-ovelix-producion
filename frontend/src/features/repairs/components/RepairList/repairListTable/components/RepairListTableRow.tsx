@@ -46,9 +46,10 @@ export function RepairListTableRow({ repair, onPreview, onEdit, onPDF, onThermal
         )}
       </td>
       <td className="px-3 py-2.5">
-        <Badge className="px-2 py-0.5 text-[11px] font-semibold rounded-full border-0 shadow-none whitespace-nowrap" style={{ backgroundColor: config.color, color: config.textColor === '#FFFFFF' ? 'white' : '#111' }}>
+        <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap border" style={{ backgroundColor: config.bgColor, color: config.textColor, borderColor: config.color + '33' }}>
+          <span className="h-1.5 w-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: config.color }} />
           {config.label}
-        </Badge>
+        </span>
       </td>
       <td className="hidden sm:table-cell px-3 py-2.5">
         <Badge variant="outline" className={`${priorityStyle.bg} ${priorityStyle.text} ${priorityStyle.border} border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap`}>

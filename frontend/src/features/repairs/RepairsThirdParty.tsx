@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -7,7 +7,6 @@ import {
   CheckCircle, AlertCircle, FileText, DollarSign, Download
 } from 'lucide-react'
 import { Badge } from '@/shared/components/ui/badge'
-import { LoadingState } from '@/shared/components/async/LoadingState'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
@@ -23,6 +22,8 @@ import { providersApi, Provider } from '@/services/providersService'
 import { tallerRepairsApi, TallerRepair } from '@/services/tallerRepairsService'
 import { useToast } from '@/shared/components/ui/use-toast'
 import { generateTallerRepairPDF, generateMultiTallerRepairPDF } from './hooks/useRepairPDF/tallerRepairPDF'
+import { useListCache } from '@/shared/hooks/useListCache'
+import { talleresCacheKey, talleresData } from '@/shared/lib/dataCaches'
 
 // ============================================================
 // 1. TIPOS
@@ -70,15 +71,29 @@ const ESTADO_REPARACION_CREACION: { value: EstadoReparacion; label: string }[] =
 // Usamos el tipo del API
 type Repair = TallerRepair
 
-type Taller = Pick<Provider, 'id' | 'nombre' | 'contacto' | 'telefono' | 'activo'>
+type Taller = Pick<Provider, 'id' | 'nombre' | 'contacto' | 'telefono' | 'dni' | 'activo'>
 
 // ============================================================
 // 2. COMPONENTE PRINCIPAL
 // ============================================================
 export default function RepairsThirdParty() {
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
-  const [talleres, setTalleres] = useState<Taller[]>([])
+  const { data: rawProviders, loading, error, refresh: refreshTalleres } = useListCache<Provider[]>(
+    talleresCacheKey(),
+    () => talleresData(),
+  )
+
+  const talleres = useMemo<Taller[]>(() => {
+    return (rawProviders ?? []).map(p => ({
+      id: p.id,
+      nombre: p.nombre,
+      contacto: p.contacto || '',
+      telefono: p.telefono || '',
+      dni: p.dni || '',
+      activo: p.activo,
+    }))
+  }, [rawProviders])
+
   const [repairsByTaller, setRepairsByTaller] = useState<Record<string, Repair[]>>({})
   const [selectedTallerId, setSelectedTallerId] = useState<string | null>(null)
 
@@ -86,7 +101,7 @@ export default function RepairsThirdParty() {
   const [showTallerModal, setShowTallerModal] = useState(false)
   const [showEditTallerModal, setShowEditTallerModal] = useState(false)
   const [editTallerData, setEditTallerData] = useState<Taller | null>(null)
-  const [newTaller, setNewTaller] = useState({ nombre: '', contacto: '', telefono: '' })
+  const [newTaller, setNewTaller] = useState({ nombre: '', contacto: '', telefono: '', dni_cuit_cuil: '' })
 
   // Estados para formularios inline de reparaciones
   const [showRepairForm, setShowRepairForm] = useState<string | null>(null) // tallerId o null
@@ -105,22 +120,6 @@ export default function RepairsThirdParty() {
 
   const { toast } = useToast()
 
-  // Cargar solo talleres (tipo_mercancia: 'taller')
-  useEffect(() => {
-    const fetchTalleres = async () => {
-      try {
-        const data = await providersApi.list(undefined, 'taller')
-        setTalleres(data.map(p => ({ id: p.id, nombre: p.nombre, contacto: p.contacto || '', telefono: p.telefono || '', activo: p.activo })))
-      } catch (error) {
-        console.error('Error cargando talleres:', error)
-        toast({ title: 'Error', description: 'No se pudieron cargar los talleres', variant: 'destructive' })
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchTalleres()
-  }, [])
-
   // --- MANEJADORES PARA TALLERES ---
   const handleAddTaller = async () => {
     if (!newTaller.nombre.trim()) return
@@ -129,10 +128,12 @@ export default function RepairsThirdParty() {
         nombre: newTaller.nombre,
         contacto: newTaller.contacto || undefined,
         telefono: newTaller.telefono || undefined,
+        dni: newTaller.dni_cuit_cuil || undefined,
+        cuit: newTaller.dni_cuit_cuil || undefined,
         tipo_mercancia: 'taller',
       })
-      setTalleres([...talleres, { id: created.id, nombre: created.nombre, contacto: created.contacto || '', telefono: created.telefono || '', activo: created.activo }])
-      setNewTaller({ nombre: '', contacto: '', telefono: '' })
+      await refreshTalleres()
+      setNewTaller({ nombre: '', contacto: '', telefono: '', dni_cuit_cuil: '' })
       setShowTallerModal(false)
       toast({ title: 'Éxito', description: 'Taller creado correctamente' })
     } catch (error: any) {
@@ -152,9 +153,11 @@ export default function RepairsThirdParty() {
         nombre: editTallerData.nombre,
         contacto: editTallerData.contacto,
         telefono: editTallerData.telefono,
+        dni: editTallerData.dni || undefined,
+        cuit: editTallerData.dni || undefined,
         activo: editTallerData.activo,
       })
-      setTalleres(talleres.map(t => t.id === editTallerData.id ? editTallerData : t))
+      await refreshTalleres()
       setShowEditTallerModal(false)
       setEditTallerData(null)
       toast({ title: 'Éxito', description: 'Taller actualizado correctamente' })
@@ -167,7 +170,7 @@ export default function RepairsThirdParty() {
     if (!confirm('¿Eliminar este taller y todas sus reparaciones?')) return
     try {
       await providersApi.delete(id)
-      setTalleres(talleres.filter(t => t.id !== id))
+      await refreshTalleres()
       const newRepairs = { ...repairsByTaller }
       delete newRepairs[id]
       setRepairsByTaller(newRepairs)
@@ -183,7 +186,7 @@ export default function RepairsThirdParty() {
     if (!taller) return
     try {
       await providersApi.update(id, { activo: !taller.activo })
-      setTalleres(talleres.map(t => t.id === id ? { ...t, activo: !t.activo } : t))
+      await refreshTalleres()
       toast({ title: 'Éxito', description: taller.activo ? 'Taller desactivado' : 'Taller activado' })
     } catch (error: any) {
       toast({ title: 'Error', description: error?.response?.data?.message || 'Error al cambiar estado', variant: 'destructive' })
@@ -412,8 +415,46 @@ export default function RepairsThirdParty() {
   // --- RENDER ---
   if (loading) {
     return (
+      <div className="max-w-[1120px] mx-auto space-y-5 animate-pulse">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <div className="h-3 w-48 rounded bg-muted" />
+            <div className="h-2.5 w-32 rounded bg-muted/60" />
+          </div>
+          <div className="h-9 w-32 rounded-lg bg-muted" />
+        </div>
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="border rounded-xl bg-card shadow-sm overflow-hidden p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-9 w-9 rounded-lg bg-muted shrink-0" />
+                <div className="min-w-0 space-y-1.5">
+                  <div className="h-3.5 w-40 rounded bg-muted" />
+                  <div className="h-2.5 w-56 rounded bg-muted/60" />
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <div className="h-5 w-20 rounded-full bg-muted" />
+                <div className="h-5 w-5 rounded bg-muted" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
       <div className="max-w-[1120px] mx-auto">
-        <div className="p-10"><LoadingState /></div>
+        <div className="border rounded-xl bg-card shadow-sm p-10 text-center">
+          <AlertCircle className="h-8 w-8 text-destructive mx-auto mb-3" />
+          <p className="text-sm font-medium">Error al cargar los talleres</p>
+          <p className="text-xs text-muted-foreground mt-1">{error}</p>
+          <Button variant="outline" size="sm" className="mt-4" onClick={() => refreshTalleres()}>
+            Reintentar
+          </Button>
+        </div>
       </div>
     )
   }
@@ -1068,6 +1109,15 @@ export default function RepairsThirdParty() {
                 placeholder="Teléfono"
               />
             </div>
+            <div>
+              <Label htmlFor="dni_cuit_cuil">DNI / CUIT / CUIL</Label>
+              <Input
+                id="dni_cuit_cuil"
+                value={newTaller.dni_cuit_cuil}
+                onChange={(e) => setNewTaller({ ...newTaller, dni_cuit_cuil: e.target.value })}
+                placeholder="Número de documento"
+              />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowTallerModal(false)}>Cancelar</Button>
@@ -1106,6 +1156,15 @@ export default function RepairsThirdParty() {
                   id="edit-telefono"
                   value={editTallerData.telefono}
                   onChange={(e) => setEditTallerData({ ...editTallerData, telefono: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="edit-dni">DNI / CUIT / CUIL</Label>
+                <Input
+                  id="edit-dni"
+                  value={editTallerData.dni || ''}
+                  onChange={(e) => setEditTallerData({ ...editTallerData, dni: e.target.value })}
+                  placeholder="Número de documento"
                 />
               </div>
               <div className="flex items-center gap-2">
