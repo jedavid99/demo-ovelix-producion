@@ -287,6 +287,121 @@ export async function generateTallerRepairPDF(repair: TallerRepair): Promise<jsP
   pdf.setDrawColor(200, 200, 200);
   pdf.line(margin + 10, y, margin + contentWidth * 0.5 - 5, y);
   pdf.line(margin + contentWidth * 0.5 + 5, y, margin + contentWidth - 10, y);
+  y += 10;
+
+  // ═══ LÍNEA DE CORTE ═══
+  if (y + 65 > pdf.internal.pageSize.getHeight() - 12) { pdf.addPage(); y = 12; }
+  pdf.setDrawColor(115, 118, 134);
+  pdf.setLineDashPattern([3, 3], 0);
+  pdf.line(margin, y, margin + contentWidth, y);
+  pdf.setLineDashPattern([], 0);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(6);
+  pdf.setTextColor(115, 118, 134);
+  pdf.text('✂ Cortar aquí para copia técnica — conservar para el técnico', pageWidth / 2, y - 1.5, { align: 'center' });
+  y += 6;
+
+  // Fondo para copia técnica
+  pdf.setFillColor(248, 250, 252);
+  pdf.roundedRect(margin - 1, y, contentWidth + 2, 60, 2, 2, 'F');
+  y += 6;
+
+  // ═══ COPIA DE RUTA TÉCNICA ═══
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(6);
+  pdf.setTextColor(...mutedColor);
+  pdf.text('COPIA DE RUTA TÉCNICA — TALLER EXTERNO', margin, y);
+  pdf.setFontSize(10);
+  pdf.setTextColor(...textColor);
+  pdf.text(orderNumber, margin, y + 5);
+
+  // Badge prioridad
+  pdf.setFillColor(219, 234, 254);
+  pdf.roundedRect(pageWidth - margin - 22, y + 1, 22, 6, 2, 2, 'F');
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(6);
+  pdf.setTextColor(30, 64, 175);
+  pdf.text(prioridad.toUpperCase(), pageWidth - margin - 11, y + 5, { align: 'center' });
+  pdf.setTextColor(...mutedColor);
+  pdf.text('PRIORIDAD', pageWidth - margin - 11, y - 1, { align: 'center' });
+  y += 14;
+
+  // ═══ DATOS DEL TALLER Y DISPOSITIVO ═══
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(6);
+  pdf.setTextColor(...mutedColor);
+  pdf.text('DATOS DEL TALLER', margin, y);
+  y += 4;
+
+  pdf.setDrawColor(230, 230, 230);
+  pdf.line(margin, y, margin + contentWidth, y);
+  y += 4;
+
+  const half = contentWidth / 2;
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(7);
+  pdf.setTextColor(...mutedColor);
+  pdf.text('TALLER', margin, y);
+  pdf.text('CONTACTO', margin + half, y);
+  y += 4;
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(8);
+  pdf.setTextColor(...textColor);
+  pdf.text(tallerName, margin, y);
+  pdf.text(tallerContacto, margin + half, y);
+  y += 7;
+
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(7);
+  pdf.setTextColor(...mutedColor);
+  pdf.text('DISPOSITIVO', margin, y);
+  pdf.text('ESTADO', margin + half, y);
+  y += 4;
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(8);
+  pdf.setTextColor(...textColor);
+  pdf.text(deviceName, margin, y);
+  pdf.text(statusText.replace(/_/g, ' '), margin + half, y);
+  y += 8;
+
+  // ═══ DESCRIPCIÓN DEL PROBLEMA ═══
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(6);
+  pdf.setTextColor(...mutedColor);
+  pdf.text('DESCRIPCIÓN DEL PROBLEMA', margin, y);
+  pdf.setDrawColor(148, 163, 184);
+  pdf.rect(margin, y + 3, contentWidth, 10);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(6);
+  pdf.setTextColor(...grayColor);
+  const techDescLines = pdf.splitTextToSize(problemDesc, contentWidth - 4);
+  pdf.text(techDescLines.slice(0, 3), margin + 2, y + 7);
+  y += 16;
+
+  // ═══ NOTAS ═══
+  if (repair.notas) {
+    pdf.setFont('helvetica', 'bold');
+    pdf.setFontSize(6);
+    pdf.setTextColor(...mutedColor);
+    pdf.text('NOTAS', margin, y);
+    y += 4;
+    pdf.setFont('helvetica', 'normal');
+    pdf.setFontSize(7);
+    pdf.setTextColor(...grayColor);
+    const notasLines = pdf.splitTextToSize(repair.notas, contentWidth);
+    pdf.text(notasLines.slice(0, 2), margin, y);
+    y += Math.min(notasLines.length, 2) * 3 + 4;
+  }
+
+  // ═══ NOMBRE DEL TÉCNICO ASIGNADO ═══
+  pdf.setFont('helvetica', 'bold');
+  pdf.setFontSize(6);
+  pdf.setTextColor(...mutedColor);
+  pdf.text('NOMBRE DEL TÉCNICO ASIGNADO', margin, y);
+  pdf.setFont('helvetica', 'normal');
+  pdf.setFontSize(7);
+  pdf.setTextColor(...grayColor);
+  pdf.text('________________________', margin, y + 5);
 
   return pdf;
 }

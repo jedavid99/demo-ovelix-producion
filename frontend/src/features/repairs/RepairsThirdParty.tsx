@@ -2,15 +2,17 @@ import React, { useState, useMemo, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  User, Hash, Clock, Eye, Edit, ChevronDown, ChevronRight,
+  User, Hash, Eye, Edit, ChevronDown, ChevronRight,
   Building, Plus, X, Save, PlusCircle, Trash2, Power, PowerOff, Pencil,
-  CheckCircle, AlertCircle, FileText, DollarSign, Download
+  CheckCircle, AlertCircle, FileText, DollarSign, Download, Printer,
+  Smartphone, Wrench, Calendar
 } from 'lucide-react'
 import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { Label } from '@/shared/components/ui/label'
 import { Checkbox } from '@/shared/components/ui/checkbox'
+import { Card, CardContent } from '@/shared/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -22,8 +24,11 @@ import { providersApi, Provider } from '@/services/providersService'
 import { tallerRepairsApi, TallerRepair } from '@/services/tallerRepairsService'
 import { useToast } from '@/shared/components/ui/use-toast'
 import { generateTallerRepairPDF, generateMultiTallerRepairPDF } from './hooks/useRepairPDF/tallerRepairPDF'
+import { generateTallerThermalLabelPDF } from './hooks/useRepairPDF/tallerThermalLabelPDF'
 import { useListCache } from '@/shared/hooks/useListCache'
 import { talleresCacheKey, talleresData } from '@/shared/lib/dataCaches'
+import { getEstadoConfig } from '@/config/estadosReparacion.config'
+import { getPriorityBadge } from './constants/repairs.constants'
 
 // ============================================================
 // 1. TIPOS
@@ -94,7 +99,7 @@ export default function RepairsThirdParty() {
     }))
   }, [rawProviders])
 
-  const [repairsByTaller, setRepairsByTaller] = useState<Record<string, Repair[]>>({})
+  const [repairsByTaller, setRepairsByTaller] = useState<Record<string, TallerRepair[]>>({})
   const [selectedTallerId, setSelectedTallerId] = useState<string | null>(null)
 
   // Estados para modales de taller (solo estos usan modal)
@@ -111,7 +116,7 @@ export default function RepairsThirdParty() {
 
   // Estados para edición inline de reparación
   const [editingRepairId, setEditingRepairId] = useState<string | null>(null)
-  const [editRepairData, setEditRepairData] = useState<Repair | null>(null)
+  const [editRepairData, setEditRepairData] = useState<TallerRepair | null>(null)
 
   // Estados para selección y PDF
   const [selectedRepairIds, setSelectedRepairIds] = useState<Set<string>>(new Set())
@@ -255,10 +260,9 @@ export default function RepairsThirdParty() {
   }
 
   // --- MANEJADORES PARA EDICIÓN INLINE DE REPARACIÓN ---
-  const handleStartEditRepair = (repair: Repair) => {
+  const handleStartEditRepair = (repair: any) => {
     setEditingRepairId(repair.id)
-    setEditRepairData({ ...repair })
-    // Cerrar formulario de creación si estaba abierto
+    setEditRepairData({ ...repair } as TallerRepair)
     setShowRepairForm(null)
   }
 
@@ -276,10 +280,10 @@ export default function RepairsThirdParty() {
         estado: editRepairData.estado,
         prioridad: editRepairData.prioridad,
         pagado: editRepairData.pagado,
-        precio: editRepairData.precio,
-        descuento: editRepairData.descuento,
+        precio: Number(editRepairData.precio) || 0,
+        descuento: Number(editRepairData.descuento) || 0,
         tiene_garantia: editRepairData.tiene_garantia,
-        garantia_meses: editRepairData.garantia_meses,
+        garantia_meses: Number(editRepairData.garantia_meses) || 0,
       })
 
       // Actualizar el estado local
@@ -390,6 +394,23 @@ export default function RepairsThirdParty() {
     }
   }
 
+  const [generatingThermalId, setGeneratingThermalId] = useState<string | null>(null)
+
+  const handleThermalPrint = async (repair: Repair) => {
+    setGeneratingThermalId(repair.id)
+    try {
+      const pdf = await generateTallerThermalLabelPDF(repair)
+      const orderNumber = repair.numero_reparacion || repair.id.slice(0, 8)
+      pdf.save(`etiqueta-${String(orderNumber).replace(/[^a-zA-Z0-9-]/g, '')}.pdf`)
+      toast({ title: 'Etiqueta generada', description: 'Lista para imprimir (compatible con impresoras térmicas)' })
+    } catch (error) {
+      console.error('Error al generar etiqueta térmica:', error)
+      toast({ title: 'Error', description: 'No se pudo generar la etiqueta', variant: 'destructive' })
+    } finally {
+      setGeneratingThermalId(null)
+    }
+  }
+
   // --- TOGGLE EXPANSIÓN ---
   const toggleTaller = async (tallerId: string) => {
     const willExpand = selectedTallerId !== tallerId
@@ -459,30 +480,102 @@ export default function RepairsThirdParty() {
     )
   }
 
+  // --- KPIs ---
+  const kpis = useMemo(() => {
+    const allRepairs = Object.values(repairsByTaller).flat()
+    const activos = talleres.filter(t => t.activo).length
+    const totalRepairs = allRepairs.length
+    const uniqueDevices = new Set(allRepairs.map(r => r.dispositivo)).size
+    const totalBudget = allRepairs.reduce((sum, r) => sum + (r.precio || 0), 0)
+    return { activos, totalRepairs, uniqueDevices, totalBudget }
+  }, [talleres, repairsByTaller])
+
+  const formatCurrency = (n: number) =>
+    new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n)
+
   return (
-    <div className="max-w-[1120px] mx-auto">
+    <div className="space-y-4">
       {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-        className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-5"
-      >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-[11px] font-semibold tracking-[0.14em] uppercase text-primary">
-            Reparaciones Tercerizadas
-          </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-primary mb-1">Operación · Taller</p>
+          <h1 className="text-[22px] font-bold tracking-tight text-foreground leading-none">Reparaciones Tercerizadas</h1>
+          <p className="text-[13px] text-muted-foreground mt-1">
             {talleres.filter(t => t.activo).length} taller{ talleres.filter(t => t.activo).length !== 1 ? 'es' : '' } activo{ talleres.filter(t => t.activo).length !== 1 ? 's' : '' }
-            {talleres.filter(t => !t.activo).length > 0 && ` (${talleres.filter(t => !t.activo).length} inactivo${talleres.filter(t => !t.activo).length !== 1 ? 's' : ''})`}
+            {talleres.filter(t => !t.activo).length > 0 && ` · ${talleres.filter(t => !t.activo).length} inactivo${talleres.filter(t => !t.activo).length !== 1 ? 's' : ''}`}
           </p>
         </div>
-        <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
-          <Button size="sm" className="h-9 shadow-sm" onClick={() => setShowTallerModal(true)}>
-            <Plus size={16} className="mr-1" /> Nuevo Taller
-          </Button>
-        </motion.div>
-      </motion.div>
+        <div className="flex gap-2 shrink-0">
+          <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+            <Button size="sm" className="h-8 text-xs shadow-sm" onClick={() => setShowTallerModal(true)}>
+              <Plus size={14} className="mr-1.5" /> Nuevo Taller
+            </Button>
+          </motion.div>
+        </div>
+      </div>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Card className="border-l-4 border-l-primary">
+          <CardContent className="p-3.5">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-[11px] font-semibold tracking-wide uppercase text-muted-foreground leading-none">Talleres activos</p>
+              <div className="h-6 w-6 rounded-md bg-primary/10 flex items-center justify-center">
+                <Building className="h-3.5 w-3.5 text-primary" />
+              </div>
+            </div>
+            <p className="text-[22px] font-bold leading-none tracking-tight">{kpis.activos}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              de {talleres.length} totales
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-amber-500">
+          <CardContent className="p-3.5">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-[11px] font-semibold tracking-wide uppercase text-muted-foreground leading-none">Total reparaciones</p>
+              <div className="h-6 w-6 rounded-md bg-amber-500/10 flex items-center justify-center">
+                <Wrench className="h-3.5 w-3.5 text-amber-600" />
+              </div>
+            </div>
+            <p className="text-[22px] font-bold leading-none tracking-tight">{kpis.totalRepairs}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              en todos los talleres
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-emerald-500">
+          <CardContent className="p-3.5">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-[11px] font-semibold tracking-wide uppercase text-muted-foreground leading-none">Equipos distintos</p>
+              <div className="h-6 w-6 rounded-md bg-emerald-500/10 flex items-center justify-center">
+                <Smartphone className="h-3.5 w-3.5 text-emerald-600" />
+              </div>
+            </div>
+            <p className="text-[22px] font-bold leading-none tracking-tight">{kpis.uniqueDevices}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              dispositivos únicos
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-rose-500">
+          <CardContent className="p-3.5">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-[11px] font-semibold tracking-wide uppercase text-muted-foreground leading-none">Presupuesto total</p>
+              <div className="h-6 w-6 rounded-md bg-rose-500/10 flex items-center justify-center">
+                <DollarSign className="h-3.5 w-3.5 text-rose-600" />
+              </div>
+            </div>
+            <p className="text-[22px] font-bold leading-none tracking-tight">{formatCurrency(kpis.totalBudget)}</p>
+            <p className="text-[11px] text-muted-foreground mt-1">
+              sin descuentos
+            </p>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Lista de talleres (acordeón) */}
       <div className="space-y-3">
@@ -661,8 +754,8 @@ export default function RepairsThirdParty() {
                                           <Input
                                             id={`inline-precio-${index}`}
                                             type="number"
-                                            value={rep.precio || ''}
-                                            onChange={(e) => handleRepairChange(index, 'precio', parseFloat(e.target.value) || 0)}
+                                            value={rep.precio ?? ''}
+                                            onChange={(e) => handleRepairChange(index, 'precio', e.target.value === '' ? 0 : Number(e.target.value))}
                                             placeholder="0"
                                           />
                                         </div>
@@ -673,8 +766,8 @@ export default function RepairsThirdParty() {
                                             type="number"
                                             min="0"
                                             max="100"
-                                            value={rep.descuento || ''}
-                                            onChange={(e) => handleRepairChange(index, 'descuento', parseFloat(e.target.value) || 0)}
+                                            value={rep.descuento ?? ''}
+                                            onChange={(e) => handleRepairChange(index, 'descuento', e.target.value === '' ? 0 : Number(e.target.value))}
                                             placeholder="0"
                                           />
                                         </div>
@@ -693,7 +786,7 @@ export default function RepairsThirdParty() {
                                             type="number"
                                             min="0"
                                             value={rep.garantia_meses || ''}
-                                            onChange={(e) => handleRepairChange(index, 'garantia_meses', parseInt(e.target.value) || 0)}
+                                            onChange={(e) => handleRepairChange(index, 'garantia_meses', e.target.value === '' ? 0 : Number(e.target.value))}
                                             placeholder="0"
                                             disabled={!rep.tiene_garantia}
                                           />
@@ -764,8 +857,8 @@ export default function RepairsThirdParty() {
                             {/* Tabla (escritorio) */}
                             <div className="hidden sm:block overflow-x-auto">
                               <table className="w-full text-sm">
-                                <thead className="bg-muted/40 border-b text-[11px] font-semibold tracking-wide uppercase text-muted-foreground">
-                                  <tr>
+                                <thead className="sticky top-0 bg-card/80 backdrop-blur-sm">
+                                  <tr className="border-b">
                                     <th className="px-3 py-2 text-center w-8">
                                       <Checkbox
                                         checked={(() => {
@@ -776,16 +869,28 @@ export default function RepairsThirdParty() {
                                         onCheckedChange={() => toggleAllRepairsInTaller(taller.id)}
                                       />
                                     </th>
-                                    <th className="px-3 py-2 text-left">Nro. Orden</th>
-                                    <th className="px-3 py-2 text-left"><span className="inline-flex items-center gap-1.5"><Hash size={12} /> Dispositivo</span></th>
-                                    <th className="px-3 py-2 text-left">Falla</th>
-                                    <th className="px-3 py-2 text-left">Estado</th>
-                                    <th className="px-3 py-2 text-left">Prioridad</th>
-                                    <th className="px-3 py-2 text-left"><span className="inline-flex items-center gap-1.5"><Clock size={12} /> Ingreso</span></th>
-                                    <th className="px-3 py-2 text-left">Precio</th>
-                                    <th className="px-3 py-2 text-left">Garantía</th>
-                                    <th className="px-3 py-2 text-center">Pago</th>
-                                    <th className="px-3 py-2 text-right">Acciones</th>
+                                    <th className="px-3 py-2 text-left font-medium text-muted-foreground uppercase tracking-wider w-20">
+                                      <span className="flex items-center gap-1"><Hash size={12} /> Orden</span>
+                                    </th>
+                                    <th className="px-3 py-2 text-left font-medium text-muted-foreground uppercase tracking-wider w-28">
+                                      <span className="flex items-center gap-1"><Smartphone size={12} /> Dispositivo</span>
+                                    </th>
+                                    <th className="px-3 py-2 text-left font-medium text-muted-foreground uppercase tracking-wider w-28">
+                                      <span className="flex items-center gap-1"><Wrench size={12} /> Falla</span>
+                                    </th>
+                                    <th className="px-3 py-2 text-left font-medium text-muted-foreground uppercase tracking-wider w-24">Estado</th>
+                                    <th className="px-3 py-2 text-left font-medium text-muted-foreground uppercase tracking-wider w-20">Prioridad</th>
+                                    <th className="px-3 py-2 text-left font-medium text-muted-foreground uppercase tracking-wider w-24">
+                                      <span className="flex items-center gap-1"><Calendar size={12} /> Ingreso</span>
+                                    </th>
+                                    <th className="px-3 py-2 text-right font-medium text-muted-foreground uppercase tracking-wider w-20">
+                                      <span className="flex items-center justify-end gap-1"><DollarSign size={12} /> Precio</span>
+                                    </th>
+                                    <th className="px-3 py-2 text-left font-medium text-muted-foreground uppercase tracking-wider w-20">Garantía</th>
+                                    <th className="px-3 py-2 text-center font-medium text-muted-foreground uppercase tracking-wider w-20">
+                                      <span className="flex items-center justify-center gap-1"><CheckCircle size={12} /> Pago</span>
+                                    </th>
+                                    <th className="px-3 py-2 text-right font-medium text-muted-foreground uppercase tracking-wider w-10">Acciones</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border/60">
@@ -862,8 +967,8 @@ export default function RepairsThirdParty() {
                                                     <Input
                                                       id="edit-inline-precio"
                                                       type="number"
-                                                      value={editRepairData.precio || ''}
-                                                      onChange={(e) => setEditRepairData({ ...editRepairData, precio: parseFloat(e.target.value) || 0 })}
+                                                      value={editRepairData.precio ?? ''}
+                                                      onChange={(e) => setEditRepairData({ ...editRepairData, precio: e.target.value === '' ? 0 : Number(e.target.value) })}
                                                     />
                                                   </div>
                                                   <div>
@@ -873,8 +978,8 @@ export default function RepairsThirdParty() {
                                                       type="number"
                                                       min="0"
                                                       max="100"
-                                                      value={editRepairData.descuento || ''}
-                                                      onChange={(e) => setEditRepairData({ ...editRepairData, descuento: parseFloat(e.target.value) || 0 })}
+                                                      value={editRepairData.descuento ?? ''}
+                                                      onChange={(e) => setEditRepairData({ ...editRepairData, descuento: e.target.value === '' ? 0 : Number(e.target.value) })}
                                                     />
                                                   </div>
                                                   <div className="flex items-center gap-2">
@@ -891,8 +996,8 @@ export default function RepairsThirdParty() {
                                                       id="edit-inline-garantia-meses"
                                                       type="number"
                                                       min="0"
-                                                      value={editRepairData.garantia_meses || ''}
-                                                      onChange={(e) => setEditRepairData({ ...editRepairData, garantia_meses: parseInt(e.target.value) || 0 })}
+                                                      value={editRepairData.garantia_meses ?? ''}
+                                                      onChange={(e) => setEditRepairData({ ...editRepairData, garantia_meses: e.target.value === '' ? 0 : Number(e.target.value) })}
                                                       disabled={!editRepairData.tiene_garantia}
                                                     />
                                                   </div>
@@ -930,19 +1035,33 @@ export default function RepairsThirdParty() {
                                             {rep.problema_reportado || '—'}
                                           </td>
                                           <td className="px-3 py-2.5">
-                                            <Badge variant="outline" className="text-[10px] h-5 whitespace-nowrap">
-                                              {ESTADO_REPARACION_OPTIONS.find(o => o.value === rep.estado)?.label || rep.estado}
-                                            </Badge>
+                                            {(() => {
+                                              const config = getEstadoConfig(rep.estado)
+                                              return (
+                                                <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap border" style={{ backgroundColor: config.bgColor, color: config.textColor, borderColor: config.color + '33' }}>
+                                                  <span className="h-1.5 w-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: config.color }} />
+                                                  {config.label}
+                                                </span>
+                                              )
+                                            })()}
                                           </td>
                                           <td className="px-3 py-2.5">
-                                            <Badge variant={rep.prioridad === 'ALTA' ? 'destructive' : rep.prioridad === 'NORMAL' ? 'default' : 'secondary'} className="text-[10px] h-5">
-                                              {rep.prioridad || 'BAJA'}
-                                            </Badge>
+                                            {(() => {
+                                              const ps = getPriorityBadge(rep.prioridad || 'BAJA')
+                                              return (
+                                                <Badge variant="outline" className={`${ps.bg} ${ps.text} ${ps.border} border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap`}>
+                                                  <span className="flex items-center gap-1">
+                                                    <AlertCircle className="w-2.5 h-2.5" />
+                                                    {ps.label}
+                                                  </span>
+                                                </Badge>
+                                              )
+                                            })()}
                                           </td>
                                           <td className="px-3 py-2.5 text-xs text-muted-foreground">
                                             {rep.fecha_ingreso ? new Date(rep.fecha_ingreso).toLocaleDateString('es-AR') : '—'}
                                           </td>
-                                          <td className="px-3 py-2.5 text-xs font-mono">${rep.precio?.toLocaleString() || '—'}</td>
+                                          <td className="px-3 py-2.5 text-right text-xs font-mono">${rep.precio?.toLocaleString() || '—'}</td>
                                           <td className="px-3 py-2.5 text-xs">
                                             {rep.tiene_garantia ? (
                                               <span className="text-emerald-600 font-medium">{rep.garantia_meses || 0} meses</span>
@@ -951,16 +1070,15 @@ export default function RepairsThirdParty() {
                                             )}
                                           </td>
                                           <td className="px-3 py-2.5 text-center">
-                                            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                                              <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                className={`h-6 px-2 text-[10px] font-semibold rounded-full transition-colors duration-200 ${rep.pagado ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' : 'bg-red-100 text-red-700 hover:bg-red-200'}`}
-                                                onClick={() => handleTogglePago(taller.id, rep.id)}
-                                              >
-                                                {rep.pagado ? 'Pagado' : 'No pagado'}
-                                              </Button>
-                                            </motion.div>
+                                            {rep.pagado ? (
+                                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                                <CheckCircle className="w-2.5 h-2.5" /> Sí
+                                              </span>
+                                            ) : (
+                                              <span className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300">
+                                                No
+                                              </span>
+                                            )}
                                           </td>
                                           <td className="px-3 py-2.5 text-right">
                                             <div className="flex items-center justify-end gap-1">
@@ -975,6 +1093,19 @@ export default function RepairsThirdParty() {
                                                 {generatingPdfId === rep.id
                                                   ? <span className="animate-spin h-3.5 w-3.5 border-2 border-muted-foreground border-t-transparent rounded-full" />
                                                   : <FileText size={14} className="text-muted-foreground" />
+                                                }
+                                              </Button>
+                                              <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-6 w-6"
+                                                title="Etiqueta térmica"
+                                                disabled={generatingThermalId === rep.id}
+                                                onClick={() => handleThermalPrint(rep)}
+                                              >
+                                                {generatingThermalId === rep.id
+                                                  ? <span className="animate-spin h-3.5 w-3.5 border-2 border-muted-foreground border-t-transparent rounded-full" />
+                                                  : <Printer size={14} className="text-muted-foreground" />
                                                 }
                                               </Button>
                                               <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleStartEditRepair(rep)}>
@@ -1000,7 +1131,7 @@ export default function RepairsThirdParty() {
                                   key={rep.id}
                                   initial={{ opacity: 0, y: 8 }}
                                   animate={{ opacity: 1, y: 0 }}
-                                  className={`p-3 border rounded-lg bg-background transition-colors ${selectedRepairIds.has(rep.id) ? 'border-primary/50 bg-primary/5' : ''}`}
+                                  className={`p-3 border border-border/50 rounded-lg bg-card hover:bg-muted/30 transition-colors ${selectedRepairIds.has(rep.id) ? 'border-primary/50 bg-primary/5' : ''}`}
                                 >
                                   <div className="flex items-start justify-between mb-2">
                                     <div className="flex items-center gap-2">
@@ -1027,6 +1158,18 @@ export default function RepairsThirdParty() {
                                           : <FileText size={14} />
                                         }
                                       </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-6 w-6"
+                                        disabled={generatingThermalId === rep.id}
+                                        onClick={() => handleThermalPrint(rep)}
+                                      >
+                                        {generatingThermalId === rep.id
+                                          ? <span className="animate-spin h-3.5 w-3.5 border-2 border-muted-foreground border-t-transparent rounded-full" />
+                                          : <Printer size={14} />
+                                        }
+                                      </Button>
                                       <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleStartEditRepair(rep)}>
                                         <Edit size={14} />
                                       </Button>
@@ -1036,26 +1179,39 @@ export default function RepairsThirdParty() {
                                     </div>
                                   </div>
                                   <div className="flex flex-wrap gap-2 text-xs">
-                                    <Badge variant="outline" className="text-[10px] h-5 whitespace-nowrap">
-                                      {ESTADO_REPARACION_OPTIONS.find(o => o.value === rep.estado)?.label || rep.estado}
-                                    </Badge>
-                                    <Badge variant={rep.prioridad === 'ALTA' ? 'destructive' : rep.prioridad === 'NORMAL' ? 'default' : 'secondary'} className="text-[10px] h-5">
-                                      {rep.prioridad || 'BAJA'}
-                                    </Badge>
-                                    <span className="text-muted-foreground">${rep.precio?.toLocaleString() || '—'}</span>
+                                    {(() => {
+                                      const config = getEstadoConfig(rep.estado)
+                                      return (
+                                        <span className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap border" style={{ backgroundColor: config.bgColor, color: config.textColor, borderColor: config.color + '33' }}>
+                                          <span className="h-1.5 w-1.5 rounded-full flex-shrink-0" style={{ backgroundColor: config.color }} />
+                                          {config.label}
+                                        </span>
+                                      )
+                                    })()}
+                                    {(() => {
+                                      const ps = getPriorityBadge(rep.prioridad || 'BAJA')
+                                      return (
+                                        <Badge variant="outline" className={`${ps.bg} ${ps.text} ${ps.border} border px-2 py-0.5 text-[10px] font-medium whitespace-nowrap`}>
+                                          <span className="flex items-center gap-1">
+                                            <AlertCircle className="w-2.5 h-2.5" />
+                                            {ps.label}
+                                          </span>
+                                        </Badge>
+                                      )
+                                    })()}
+                                    <span className="text-muted-foreground font-mono">${rep.precio?.toLocaleString() || '—'}</span>
                                     <span className="text-muted-foreground">
                                       {rep.fecha_ingreso ? new Date(rep.fecha_ingreso).toLocaleDateString('es-AR') : '—'}
                                     </span>
-                                    <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className={`h-5 px-1.5 text-[9px] font-semibold rounded-full ${rep.pagado ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
-                                        onClick={() => handleTogglePago(taller.id, rep.id)}
-                                      >
-                                        {rep.pagado ? 'Pagado' : 'No pagado'}
-                                      </Button>
-                                    </motion.div>
+                                    {rep.pagado ? (
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                        <CheckCircle className="w-2.5 h-2.5" /> Pagado
+                                      </span>
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300">
+                                        No pagado
+                                      </span>
+                                    )}
                                     {rep.tiene_garantia && (
                                       <span className="text-emerald-600 font-medium">{rep.garantia_meses || 0} meses</span>
                                     )}
