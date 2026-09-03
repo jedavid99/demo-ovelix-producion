@@ -433,6 +433,23 @@ export default function RepairsThirdParty() {
     }
   }
 
+  // --- KPIs ---
+  const kpis = useMemo(() => {
+    const allRepairs = Object.values(repairsByTaller).flat()
+    const activos = talleres.filter(t => t.activo).length
+    const totalRepairs = allRepairs.length
+    const uniqueDevices = new Set(allRepairs.map(r => r.dispositivo)).size
+    const ganancia = allRepairs.filter(r => r.pagado).reduce((sum, r) => {
+      const precio = r.precio || 0
+      const descuento = r.descuento || 0
+      return sum + (precio - (precio * descuento / 100))
+    }, 0)
+    return { activos, totalRepairs, uniqueDevices, ganancia }
+  }, [talleres, repairsByTaller])
+
+  const formatCurrency = (n: number) =>
+    new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n)
+
   // --- RENDER ---
   if (loading) {
     return (
@@ -479,19 +496,6 @@ export default function RepairsThirdParty() {
       </div>
     )
   }
-
-  // --- KPIs ---
-  const kpis = useMemo(() => {
-    const allRepairs = Object.values(repairsByTaller).flat()
-    const activos = talleres.filter(t => t.activo).length
-    const totalRepairs = allRepairs.length
-    const uniqueDevices = new Set(allRepairs.map(r => r.dispositivo)).size
-    const totalBudget = allRepairs.reduce((sum, r) => sum + (r.precio || 0), 0)
-    return { activos, totalRepairs, uniqueDevices, totalBudget }
-  }, [talleres, repairsByTaller])
-
-  const formatCurrency = (n: number) =>
-    new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n)
 
   return (
     <div className="space-y-4">
@@ -561,17 +565,17 @@ export default function RepairsThirdParty() {
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-rose-500">
+        <Card className="border-l-4 border-l-emerald-500">
           <CardContent className="p-3.5">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[11px] font-semibold tracking-wide uppercase text-muted-foreground leading-none">Presupuesto total</p>
-              <div className="h-6 w-6 rounded-md bg-rose-500/10 flex items-center justify-center">
-                <DollarSign className="h-3.5 w-3.5 text-rose-600" />
+              <p className="text-[11px] font-semibold tracking-wide uppercase text-muted-foreground leading-none">Ganancia total</p>
+              <div className="h-6 w-6 rounded-md bg-emerald-500/10 flex items-center justify-center">
+                <DollarSign className="h-3.5 w-3.5 text-emerald-600" />
               </div>
             </div>
-            <p className="text-[22px] font-bold leading-none tracking-tight">{formatCurrency(kpis.totalBudget)}</p>
+            <p className="text-[22px] font-bold leading-none tracking-tight">{formatCurrency(kpis.ganancia)}</p>
             <p className="text-[11px] text-muted-foreground mt-1">
-              sin descuentos
+              tras descuentos
             </p>
           </CardContent>
         </Card>
