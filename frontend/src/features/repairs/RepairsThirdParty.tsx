@@ -1076,12 +1076,17 @@ export default function RepairsThirdParty() {
                                           <td className="px-3 py-2.5 text-center">
                                             {rep.pagado ? (
                                               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                                <CheckCircle className="w-2.5 h-2.5" /> Sí
+                                                <CheckCircle className="w-2.5 h-2.5" /> Pagado
                                               </span>
                                             ) : (
-                                              <span className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300">
-                                                No
-                                              </span>
+                                              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} className="inline-block">
+                                                <button
+                                                  className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 transition-colors cursor-pointer"
+                                                  onClick={() => handleTogglePago(taller.id, rep.id)}
+                                                >
+                                                  Marcar pagado
+                                                </button>
+                                              </motion.div>
                                             )}
                                           </td>
                                           <td className="px-3 py-2.5 text-right">
@@ -1212,9 +1217,14 @@ export default function RepairsThirdParty() {
                                         <CheckCircle className="w-2.5 h-2.5" /> Pagado
                                       </span>
                                     ) : (
-                                      <span className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300">
-                                        No pagado
-                                      </span>
+                                      <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                                        <button
+                                          className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 px-2 py-0.5 text-[10px] font-semibold text-red-700 dark:text-red-300 hover:bg-red-100 transition-colors cursor-pointer"
+                                          onClick={() => handleTogglePago(taller.id, rep.id)}
+                                        >
+                                          Marcar pagado
+                                        </button>
+                                      </motion.div>
                                     )}
                                     {rep.tiene_garantia && (
                                       <span className="text-emerald-600 font-medium">{rep.garantia_meses || 0} meses</span>
