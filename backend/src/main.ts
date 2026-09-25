@@ -16,6 +16,14 @@ async function bootstrap() {
   // Graceful shutdown (cierra conexiones Prisma en SIGTERM/SIGINT)
   app.enableShutdownHooks();
 
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .set(
+      'trust proxy',
+      (ip: string) => ip.startsWith('100.') || ip.startsWith('::ffff:100.'),
+    );
+
   // Security headers
   app.use(helmet());
 
